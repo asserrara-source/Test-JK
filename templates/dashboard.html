@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titre %}Tableau de bord récolte{% endblock %}
+
+{% macro tableau(titre, colonnes, donnees, calibres) %}
+<section class="carte">
+  <h2>{{ titre }}</h2>
+  {% if donnees %}
+  <div class="defile"><table>
+    <tr>{% for c in colonnes %}<th>{{ c }}</th>{% endfor %}{% for c in calibres %}<th>{{ c }}</th>{% endfor %}<th>Total</th><th>Nb points</th></tr>
+    {% for cle, v in donnees.items() %}
+    <tr>
+      {% for k in cle %}<td>{{ k|fdate }}</td>{% endfor %}
+      {% for c in calibres %}<td>{{ v[c] }}</td>{% endfor %}
+      <td><b>{{ v['Total'] }}</b></td><td>{{ v['Nb points'] }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p>Aucune donnée.</p>{% endif %}
+</section>
+{% endmacro %}
+
+{% block contenu %}
+<section class="carte">
+  <h1>Tableau de bord de la récolte</h1>
+  <form method="get" class="filtre">
+    <label>Date :
+      <select name="date" onchange="this.form.submit()">
+        <option value="tout" {{ 'selected' if jour is none }}>Toutes les dates</option>
+        {% for d in dates %}<option value="{{ d.isoformat() }}" {{ 'selected' if d == jour }}>{{ d|fdate }}</option>{% endfor %}
+      </select>
+    </label>
+    <a class="bouton" href="{{ url_for('export') }}">⬇️ Télécharger le fichier Excel</a>
+  </form>
+
+  <div class="kpis">
+    {% for c in calibres %}
+    <div class="kpi cal-{{ loop.index }}"><span>{{ c }} calibre</span><b>{{ total[c] }}</b><small>caisses</small></div>
+    {% endfor %}
+    <div class="kpi total"><span>Total récolté</span><b>{{ total['Total'] }}</b><small>caisses</small></div>
+  </div>
+</section>
+
+{{ tableau("Par tournée", ["Date", "Tournée"], par_tournee, calibres) }}
+{{ tableau("Par voyage", ["Date", "Tournée", "Voyage"], par_voyage, calibres) }}
+{{ tableau("Par équipe", ["Équipe"], par_equipe, calibres) }}
+{{ tableau("Par tournée et par équipe", ["Date", "Tournée", "Équipe"], par_tournee_equipe, calibres) }}
+
+<section class="carte">
+  <h2>Détail des saisies ({{ saisies|length }})</h2>
+  {% if saisies %}
+  <div class="defile"><table>
+    <tr><th>N°</th><th>Date</th><th>Heure</th><th>Tournée</th><th>Voyage</th><th>Équipe</th><th>Point</th><th>Agent</th>{% for c in calibres %}<th>{{ c }}</th>{% endfor %}<th>Total</th><th>Obs.</th><th></th></tr>
+    {% for s in saisies %}
+    <tr>
+      <td>{{ s['ID'] }}</td><td>{{ s['Date']|fdate }}</td><td>{{ s['Heure'] }}</td><td>{{ s['Tournée'] }}</td><td>{{ s['Voyage'] }}</td>
+      <td>{{ s['Équipe'] }}</td><td>{{ s['Point'] }}</td><td>{{ s['Agent'] }}</td>
+      {% for c in calibres %}<td>{{ s[c] }}</td>{% endfor %}
+      <td><b>{{ s['Total'] }}</b></td><td>{{ s['Observation'] }}</td>
+      <td><form method="post" action="{{ url_for('supprimer', sid=s['ID']) }}" onsubmit="return confirm('Supprimer la saisie n°{{ s['ID'] }} ?')"><button class="suppr" title="Supprimer">✖</button></form></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p>Aucune saisie.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Récolte{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('saisie') }}" class="{{ 'actif' if request.endpoint == 'saisie' }}">📝 Saisie <small>الإدخال</small></a>
+    <a href="{{ url_for('tableau_de_bord') }}" class="{{ 'actif' if request.endpoint == 'tableau_de_bord' }}">📊 Tableau de bord</a>
+    <a href="{{ url_for('export') }}">⬇️ Excel</a>
+  </nav>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    {% block contenu %}{% endblock %}
+  </main>
+</body>
+</html>

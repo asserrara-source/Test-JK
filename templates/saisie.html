@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block titre %}Saisie des caisses{% endblock %}
+{% block contenu %}
+<form method="post" class="carte" id="form-saisie">
+  <h1>Saisie des caisses <small>إدخال الصناديق</small></h1>
+
+  <div class="grille2">
+    <label>Date
+      <input type="date" name="date" value="{{ date }}" required>
+    </label>
+    <label>Agent <small>العون</small>
+      <input type="text" name="agent" value="{{ agent }}" placeholder="Nom de l'agent">
+    </label>
+    <label>Tournée <small>الدورة</small>
+      <input type="number" name="tournee" min="1" value="{{ tournee }}" inputmode="numeric" required>
+    </label>
+    <label>Voyage <small>الرحلة</small>
+      <input type="number" name="voyage" min="1" value="{{ voyage }}" inputmode="numeric" required>
+    </label>
+  </div>
+
+  <fieldset>
+    <legend>Équipe <small>الفرقة</small></legend>
+    <div class="choix">
+      {% for e in range(1, nb_equipes + 1) %}
+      <label class="pastille"><input type="radio" name="equipe" value="{{ e }}" {{ 'checked' if e == equipe }}><span>{{ e }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Point de ramassage <small>نقطة الجمع</small></legend>
+    <div class="choix">
+      {% for p in range(1, [nb_points, point]|max + 1) %}
+      <label class="pastille"><input type="radio" name="point" value="{{ p }}" {{ 'checked' if p == point }}><span>{{ p }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Nombre de caisses par calibre <small>عدد الصناديق حسب الكاليبر</small></legend>
+    {% for c in calibres %}
+    <div class="compteur">
+      <span class="nom cal-{{ loop.index }}">{{ c }}</span>
+      <button type="button" class="moins" data-cible="{{ c|lower }}">−</button>
+      <input type="number" name="{{ c|lower }}" id="{{ c|lower }}" min="0" value="0" inputmode="numeric">
+      <button type="button" class="plus" data-cible="{{ c|lower }}">+</button>
+    </div>
+    {% endfor %}
+    <div class="total-saisie">Total : <strong id="total">0</strong> caisses</div>
+  </fieldset>
+
+  <label>Observation
+    <input type="text" name="observation" placeholder="Optionnel">
+  </label>
+
+  <button type="submit" class="valider">✔ Enregistrer <small>تسجيل</small></button>
+</form>
+
+<section class="carte">
+  <h2>Voyage en cours : tournée {{ tournee }} – voyage {{ voyage }}</h2>
+  <p class="resume">
+    {% for c in calibres %}<span class="cal-{{ loop.index }}">{{ c }} : <b>{{ total_voyage[c] }}</b></span>{% endfor %}
+    <span>Total : <b>{{ total_voyage['Total'] }}</b></span>
+  </p>
+  {% if en_cours %}
+  <table>
+    <tr><th>Heure</th><th>Éq.</th><th>Pt</th>{% for c in calibres %}<th>{{ c[0] }}</th>{% endfor %}<th>Tot.</th><th></th></tr>
+    {% for s in en_cours %}
+    <tr>
+      <td>{{ s['Heure'] }}</td><td>{{ s['Équipe'] }}</td><td>{{ s['Point'] }}</td>
+      {% for c in calibres %}<td>{{ s[c] }}</td>{% endfor %}
+      <td><b>{{ s['Total'] }}</b></td>
+      <td><form method="post" action="{{ url_for('supprimer', sid=s['ID']) }}" onsubmit="return confirm('Supprimer cette saisie ?')"><button class="suppr" title="Supprimer">✖</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p>Aucune saisie pour ce voyage.</p>{% endif %}
+</section>
+
+<script>
+  const champs = [...document.querySelectorAll('.compteur input')];
+  const maj = () => document.getElementById('total').textContent =
+    champs.reduce((t, i) => t + (parseInt(i.value) || 0), 0);
+  document.querySelectorAll('.compteur button').forEach(b => b.addEventListener('click', () => {
+    const i = document.getElementById(b.dataset.cible);
+    i.value = Math.max(0, (parseInt(i.value) || 0) + (b.classList.contains('plus') ? 1 : -1));
+    maj();
+  }));
+  champs.forEach(i => { i.addEventListener('input', maj); i.addEventListener('focus', () => i.select()); });
+  document.getElementById('form-saisie').addEventListener('submit', e => {
+    const t = parseInt(document.getElementById('total').textContent);
+    const eq = document.querySelector('[name=equipe]:checked')?.value;
+    const pt = document.querySelector('[name=point]:checked')?.value;
+    if (!eq || !pt) { alert('Choisissez l\'équipe et le point.'); e.preventDefault(); return; }
+    if (!confirm(`Équipe ${eq} – Point ${pt} : ${t} caisses. Confirmer ?`)) e.preventDefault();
+  });
+</script>
+{% endblock %}
