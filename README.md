@@ -45,3 +45,10 @@ réseau Wi-Fi (ou `http://localhost:5000` sur le PC).
 
 > Ne pas garder le fichier Excel ouvert dans Excel pendant les saisies :
 > le télécharger via le bouton « Excel » pour le consulter.
+
+## Version site web (sans serveur)
+
+`web/index.html` est la même application sous forme de page web hébergée sur
+claude.ai : les saisies sont stockées dans une base partagée en direct entre
+l'agent et le responsable, et l'export Excel est généré dans le navigateur
+(onglet « Tableau de bord » → « Excel — ce jour » / « Excel — toutes les dates »).

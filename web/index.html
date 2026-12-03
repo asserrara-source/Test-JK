@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Récolte – saisie des caisses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Cairo:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de terrain, net et rassurant, chiffres gros et lisibles en plein soleil
+   IDEA: le bon de ramassage en caisses — tampon, colonnes, total au pied
+   PICTURE: les trois compteurs de caisses par calibre, grands, au centre de l'écran
+   COLOUR and TYPE: vert feuille dominant, bois de caisse en appui, rouge tomate pour le total; Barlow Condensed / Barlow
+   LAYOUT: une colonne au téléphone; au PC, tableau de bord en grille, tableaux alignés à droite */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f1,#121612);--card:light-dark(#fff,#1b211b);--ink:light-dark(#18231a,#e6ece5);--mute:light-dark(#5d6b5f,#9aab9c);
+--line:light-dark(#dfe5dc,#2c352c);--leaf:light-dark(#1f6b35,#4caf6a);--leaf2:light-dark(#e3f1e5,#1f3324);--wood:light-dark(#b9793c,#d39a5e);
+--accent:light-dark(#c8362b,#ff6b5e);--p:light-dark(#a87a00,#e3b53c);--m:light-dark(#c25b0c,#f08a3a);--g:light-dark(#b3261e,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.ar{font-family:Cairo,system-ui,sans-serif;font-size:.85em;color:var(--mute);font-weight:500}
+header{background:var(--leaf);color:#fff;padding:10px max(4vw,12px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1 1 auto;letter-spacing:.01em}
+header nav{display:flex;gap:6px}
+header nav a{color:#fff;text-decoration:none;font-weight:600;padding:9px 14px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+header nav a[aria-current]{background:rgba(255,255,255,.22)}
+#etat{font-size:13px;opacity:.9;width:100%}
+main{max-width:1180px;margin:0 auto;padding:14px max(3vw,10px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+h3{font:700 19px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+label{display:block;font-weight:600;font-size:15px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+@media(max-width:700px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lg{font-weight:700;margin:16px 0 8px;display:flex;gap:8px;align-items:baseline}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{min-width:52px;height:52px;border-radius:12px;border:2px solid var(--leaf);background:transparent;color:var(--leaf);font:700 22px "Barlow Condensed",sans-serif;cursor:pointer}
+.pill[aria-pressed=true]{background:var(--leaf);color:#fff}
+.pill.plus{border-style:dashed;font-size:18px}
+.crates{display:grid;gap:10px;margin-top:6px}
+.crate{display:grid;grid-template-columns:6.5em 56px minmax(0,1fr) 56px;gap:8px;align-items:center;padding:8px;border-radius:12px;background:var(--leaf2);border-left:6px solid var(--c)}
+.crate b{font:700 20px "Barlow Condensed",sans-serif;color:var(--c)}
+.crate button{height:60px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:30px;cursor:pointer}
+.crate button:active{transform:scale(.96)}
+.crate input{height:60px;text-align:center;font:700 32px "Barlow Condensed",sans-serif;margin:0;background:var(--card)}
+.c1{--c:var(--p)}.c2{--c:var(--m)}.c3{--c:var(--g)}
+.tot{display:flex;justify-content:flex-end;align-items:baseline;gap:8px;margin:12px 4px 0;font-weight:600}
+.tot span{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
+.go{width:100%;min-height:60px;margin-top:14px;border:0;border-radius:14px;background:var(--leaf);color:#fff;font:700 24px "Barlow Condensed",sans-serif;cursor:pointer}
+.go:disabled{opacity:.55;cursor:default}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--leaf);background:var(--card);color:var(--leaf);font:600 15px Barlow,sans-serif;cursor:pointer}
+.btn.pri{background:var(--leaf);color:#fff}
+.x{border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer;min-height:36px;padding:4px 8px}
+.msg{padding:12px 14px;border-radius:10px;margin-bottom:12px;font-weight:600;display:none}
+.msg.ok{display:block;background:var(--leaf2);color:var(--leaf)}
+.msg.err{display:block;background:light-dark(#fdecea,#3a1d1b);color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+td.t{font-weight:700}
+tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border-radius:12px;padding:12px 14px;background:var(--leaf2);border-left:6px solid var(--c,var(--leaf))}
+.kpi small{display:block;color:var(--mute);font-weight:600}
+.kpi strong{font:700 clamp(30px,6vw,46px)/1.05 "Barlow Condensed",sans-serif;color:var(--c,var(--ink))}
+.kpi.all{--c:var(--accent)}
+.bar{height:10px;border-radius:5px;background:var(--line);display:flex;overflow:hidden;margin:12px 0 2px}
+.bar i{display:block;height:100%;background:var(--c)}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dash .card{margin:0}.dash .wide{grid-column:1/-1}
+@media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.tools label{flex:1 1 200px}
+.empty{color:var(--mute);margin:4px 0}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal.on{display:flex}
+#modal .card{max-width:420px;width:100%;margin:0}
+#modal p{font-size:18px;margin:0 0 16px}
+#modal .row{display:flex;gap:10px;justify-content:flex-end}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:14px}th,td{padding:7px 6px}.crate{grid-template-columns:5em 50px minmax(0,1fr) 50px}}
+@media(prefers-reduced-motion:reduce){.crate button:active{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Récolte — caisses par point <span class="ar" style="color:#d8efd9">صناديق الجني</span></h1>
+  <nav>
+    <a href="#saisie" id="nav-saisie">Saisie</a>
+    <a href="#tableau" id="nav-tableau">Tableau de bord</a>
+  </nav>
+  <div id="etat">Connexion à la base…</div>
+</header>
+
+<main>
+<!-- ===================== SAISIE ===================== -->
+<section id="v-saisie">
+  <div id="msg" class="msg" role="status"></div>
+  <form class="card" id="f">
+    <h2>Saisie au point de ramassage <span class="ar">الإدخال في نقطة الجمع</span></h2>
+    <div class="g4">
+      <label>Date<input type="date" id="f-date" required></label>
+      <label>Tournée <span class="ar">الدورة</span><input type="number" id="f-tour" min="1" value="1" inputmode="numeric" required></label>
+      <label>Voyage <span class="ar">الرحلة</span><input type="number" id="f-voy" min="1" value="1" inputmode="numeric" required></label>
+      <label>Agent <span class="ar">العون</span><input type="text" id="f-agent" placeholder="Nom" autocomplete="name"></label>
+    </div>
+
+    <div class="lg">Équipe <span class="ar">الفرقة</span></div>
+    <div class="pills" id="eq"></div>
+
+    <div class="lg">Point de ramassage <span class="ar">نقطة الجمع</span></div>
+    <div class="pills" id="pt"></div>
+
+    <div class="lg">Caisses par calibre <span class="ar">عدد الصناديق حسب الكاليبر</span></div>
+    <div class="crates" id="crates"></div>
+    <div class="tot">Total <span id="f-tot">0</span> caisses</div>
+
+    <label style="margin-top:12px">Observation<input type="text" id="f-obs" placeholder="Optionnel"></label>
+    <button class="go" id="go" type="submit" disabled>Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
+  </form>
+
+  <div class="card">
+    <h3 id="cur-title">Voyage en cours</h3>
+    <div id="cur-sum" class="note" style="font-size:15px;margin:0 0 8px"></div>
+    <div class="scroll"><table id="cur"></table></div>
+  </div>
+</section>
+
+<!-- ===================== TABLEAU DE BORD ===================== -->
+<section id="v-tableau" hidden>
+  <div class="card">
+    <div class="tools">
+      <label>Date affichée
+        <select id="d-date"></select>
+      </label>
+      <button class="btn pri" type="button" id="x-jour">Excel — ce jour</button>
+      <button class="btn" type="button" id="x-tout">Excel — toutes les dates</button>
+    </div>
+    <h2 style="margin-top:16px" id="d-title">Récolte du jour</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar" id="bar"></div>
+    <p class="note" id="d-note"></p>
+  </div>
+  <div class="dash">
+    <div class="card"><h3>Par tournée</h3><div class="scroll"><table id="t-tour"></table></div></div>
+    <div class="card"><h3>Par équipe</h3><div class="scroll"><table id="t-eq"></table></div></div>
+    <div class="card wide"><h3>Par voyage</h3><div class="scroll"><table id="t-voy"></table></div></div>
+    <div class="card wide"><h3>Par tournée et par équipe</h3><div class="scroll"><table id="t-te"></table></div></div>
+    <div class="card wide"><h3>Détail des saisies</h3><div class="scroll"><table id="t-det"></table></div></div>
+  </div>
+</section>
+</main>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="card"><p id="m-txt"></p><div class="row"><button class="btn" id="m-no" type="button">Annuler</button><button class="btn pri" id="m-yes" type="button">Confirmer</button></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const CAL=[["petit","Petit"],["moyen","Moyen"],["gros","Gros"]];
+const NB_EQ=5;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=v=>Math.max(0,parseInt(v,10)||0);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:esc(s)};
+let pref={};try{pref=JSON.parse(localStorage.getItem("recolte-pref")||"{}")}catch(e){}
+const savePref=()=>{try{localStorage.setItem("recolte-pref",JSON.stringify(pref))}catch(e){}};
+
+let db=null,dl=null,rows=[],days=[],jour=today(),unsub=null,canWrite=true;
+let eq=pref.eq||1,pt=pref.pt||1,nbPts=Math.max(10,pt);
+$("f-date").value=jour;$("f-tour").value=pref.tour||1;$("f-voy").value=pref.voy||1;$("f-agent").value=pref.agent||"";
+
+/* ---------- confirmation ---------- */
+let mRes=null;
+const ask=t=>new Promise(r=>{$("m-txt").textContent=t;$("modal").classList.add("on");mRes=r;$("m-yes").focus()});
+const close=v=>{$("modal").classList.remove("on");mRes&&mRes(v);mRes=null};
+$("m-yes").onclick=()=>close(true);$("m-no").onclick=()=>close(false);
+$("modal").onclick=e=>{if(e.target.id==="modal")close(false)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mRes)close(false)});
+const flash=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k;clearTimeout(flash.t);flash.t=setTimeout(()=>m.className="msg",6000)};
+
+/* ---------- formulaire ---------- */
+function drawPills(){
+  $("eq").innerHTML=Array.from({length:NB_EQ},(_,i)=>`<button type="button" class="pill" data-eq="${i+1}" aria-pressed="${i+1===eq}">${i+1}</button>`).join("");
+  $("pt").innerHTML=Array.from({length:nbPts},(_,i)=>`<button type="button" class="pill" data-pt="${i+1}" aria-pressed="${i+1===pt}">${i+1}</button>`).join("")+`<button type="button" class="pill plus" id="addpt" aria-label="Ajouter un point">+</button>`;
+}
+$("eq").onclick=e=>{const b=e.target.closest("[data-eq]");if(b){eq=+b.dataset.eq;drawPills()}};
+$("pt").onclick=e=>{if(e.target.id==="addpt"){nbPts++;pt=nbPts;drawPills();return}const b=e.target.closest("[data-pt]");if(b){pt=+b.dataset.pt;drawPills()}};
+$("crates").innerHTML=CAL.map(([k,l],i)=>`<div class="crate c${i+1}"><b>${l}</b><button type="button" data-k="${k}" data-d="-1" aria-label="${l} moins un">−</button><input type="number" id="q-${k}" min="0" value="0" inputmode="numeric" aria-label="${l}"><button type="button" data-k="${k}" data-d="1" aria-label="${l} plus un">+</button></div>`).join("");
+const qty=()=>Object.fromEntries(CAL.map(([k])=>[k,n($("q-"+k).value)]));
+const updTot=()=>{const q=qty();$("f-tot").textContent=q.petit+q.moyen+q.gros};
+$("crates").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$("q-"+b.dataset.k);i.value=Math.max(0,n(i.value)+ +b.dataset.d);updTot()};
+$("crates").oninput=updTot;
+$("crates").addEventListener("focusin",e=>{if(e.target.tagName==="INPUT")e.target.select()});
+$("f-date").onchange=()=>{if($("f-date").value){setJour($("f-date").value)}};
+["f-tour","f-voy"].forEach(id=>$(id).addEventListener("input",renderCur));
+
+$("f").onsubmit=async e=>{
+  e.preventDefault();
+  if(!db)return flash("Base non disponible : la saisie ne peut pas être enregistrée.","err");
+  const q=qty(),total=q.petit+q.moyen+q.gros;
+  if(!total)return flash("Aucune caisse saisie : entrez au moins une quantité.","err");
+  const r={date:$("f-date").value||today(),tournee:Math.max(1,n($("f-tour").value)),voyage:Math.max(1,n($("f-voy").value)),
+    equipe:eq,point:pt,agent:$("f-agent").value.trim().slice(0,60),obs:$("f-obs").value.trim().slice(0,200),...q,total};
+  if(!await ask(`Équipe ${r.equipe} – Point ${r.point} : ${total} caisses (P ${q.petit} / M ${q.moyen} / G ${q.gros}). Confirmer ?`))return;
+  const d=new Date();r.heure=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");r.ts=Date.now();
+  $("go").disabled=true;
+  try{
+    await db.collection("saisies").add(r);
+    if(!days.includes(r.date))await db.doc("jours/"+r.date).set({date:r.date});
+    flash(`Enregistré : Équipe ${r.equipe} – Point ${r.point} – ${total} caisses.`,"ok");
+    CAL.forEach(([k])=>$("q-"+k).value=0);$("f-obs").value="";updTot();
+    pt++;if(pt>nbPts)nbPts=pt;drawPills();
+    Object.assign(pref,{eq,pt,tour:r.tournee,voy:r.voyage,agent:r.agent});savePref();
+  }catch(err){flash(err&&err.code==="invalid_argument"?"Vous n'avez pas le droit d'écrire : demandez au responsable l'accès « Contributeur ».":"Erreur d'enregistrement ("+(err&&err.code||"inconnue")+"). Réessayez.","err")}
+  $("go").disabled=!db||!canWrite;
+};
+
+/* ---------- calculs ---------- */
+const sum=list=>{const t={petit:0,moyen:0,gros:0,total:0,nb:0};for(const r of list){for(const k of ["petit","moyen","gros","total"])t[k]+=n(r[k]);t.nb++}return t};
+function group(list,keys){const m=new Map();for(const r of list){const k=keys.map(x=>r[x]).join("|");if(!m.has(k))m.set(k,{key:keys.map(x=>r[x]),items:[]});m.get(k).items.push(r)}
+  return [...m.values()].sort((a,b)=>{for(let i=0;i<keys.length;i++){if(a.key[i]<b.key[i])return -1;if(a.key[i]>b.key[i])return 1}return 0}).map(g=>({key:g.key,...sum(g.items)}))}
+const sorted=list=>[...list].sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:0)||n(a.ts)-n(b.ts));
+
+function table(el,heads,groups,fmt){
+  if(!groups.length){$(el).innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;return}
+  const t=sum(groups.map(g=>({...g,total:g.total})));
+  t.nb=groups.reduce((a,g)=>a+g.nb,0);
+  $(el).innerHTML=`<thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}<th>Petit</th><th>Moyen</th><th>Gros</th><th>Total</th><th>Points</th></tr></thead><tbody>`+
+    groups.map(g=>`<tr>${g.key.map((k,i)=>`<td>${fmt&&fmt[i]?fmt[i](k):esc(k)}</td>`).join("")}<td>${g.petit}</td><td>${g.moyen}</td><td>${g.gros}</td><td class="t">${g.total}</td><td>${g.nb}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total</td>${heads.slice(1).map(()=>"<td></td>").join("")}<td>${t.petit}</td><td>${t.moyen}</td><td>${t.gros}</td><td>${t.total}</td><td>${t.nb}</td></tr></tfoot>`;
+}
+
+function renderCur(){
+  const tr=n($("f-tour").value),vy=n($("f-voy").value);
+  const list=sorted(rows.filter(r=>r.date===$("f-date").value&&n(r.tournee)===tr&&n(r.voyage)===vy)).reverse();
+  const t=sum(list);
+  $("cur-title").textContent=`Voyage en cours — ${fd($("f-date").value).replace(/&.*?;/g,"")} · tournée ${tr} · voyage ${vy}`;
+  $("cur-sum").textContent=`Petit ${t.petit} · Moyen ${t.moyen} · Gros ${t.gros} · Total ${t.total} caisses (${t.nb} points)`;
+  $("cur").innerHTML=list.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Point</th><th>P</th><th>M</th><th>G</th><th>Total</th><th></th></tr></thead><tbody>`+
+    list.map(r=>`<tr><td>${esc(r.heure)}</td><td>${n(r.equipe)}</td><td>${n(r.point)}</td><td>${n(r.petit)}</td><td>${n(r.moyen)}</td><td>${n(r.gros)}</td><td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
+    :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
+}
+
+function renderDash(){
+  const list=rows.filter(r=>r.date===jour);
+  const t=sum(list);
+  $("d-title").textContent=`Récolte du ${fd(jour).replace(/&.*?;/g,"")}`;
+  $("kpis").innerHTML=CAL.map(([k,l],i)=>`<div class="kpi c${i+1}"><small>${l} calibre</small><strong>${t[k]}</strong></div>`).join("")+`<div class="kpi all"><small>Total caisses</small><strong>${t.total}</strong></div>`;
+  $("bar").innerHTML=t.total?CAL.map(([k],i)=>`<i class="c${i+1}" style="width:${(t[k]/t.total*100).toFixed(2)}%"></i>`).join(""):"";
+  $("d-note").textContent=t.total?CAL.map(([k,l])=>`${l} ${Math.round(t[k]/t.total*100)} %`).join(" · ")+` — ${t.nb} points saisis`:"Aucune caisse saisie pour cette date.";
+  table("t-tour",["Tournée"],group(list,["tournee"]));
+  table("t-eq",["Équipe"],group(list,["equipe"]));
+  table("t-voy",["Tournée","Voyage"],group(list,["tournee","voyage"]));
+  table("t-te",["Tournée","Équipe"],group(list,["tournee","equipe"]));
+  const det=sorted(list).reverse();
+  $("t-det").innerHTML=det.length?`<thead><tr><th>Heure</th><th>Tournée</th><th>Voyage</th><th>Équipe</th><th>Point</th><th>Agent</th><th>Petit</th><th>Moyen</th><th>Gros</th><th>Total</th><th>Observation</th><th></th></tr></thead><tbody>`+
+    det.map(r=>`<tr><td>${esc(r.heure)}</td><td>${n(r.tournee)}</td><td>${n(r.voyage)}</td><td>${n(r.equipe)}</td><td>${n(r.point)}</td><td>${esc(r.agent)}</td><td>${n(r.petit)}</td><td>${n(r.moyen)}</td><td>${n(r.gros)}</td><td class="t">${n(r.total)}</td><td>${esc(r.obs)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
+    :`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;
+}
+function renderDays(){
+  const all=[...new Set([...days,jour,today()])].sort().reverse();
+  $("d-date").innerHTML=all.map(d=>`<option value="${esc(d)}"${d===jour?" selected":""}>${fd(d)}</option>`).join("");
+}
+const render=()=>{renderCur();renderDash();renderDays()};
+$("d-date").onchange=()=>setJour($("d-date").value);
+
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-del]");if(!b||!db)return;
+  const r=rows.find(x=>x.id===b.dataset.del);if(!r)return;
+  if(!await ask(`Supprimer la saisie Équipe ${r.equipe} – Point ${r.point} (${r.total} caisses) ?`))return;
+  try{await db.collection("saisies").doc(r.id).delete()}catch(err){flash("Suppression impossible ("+(err&&err.code||"erreur")+").","err")}
+});
+
+/* ---------- export Excel ---------- */
+function sheet(heads,data){const ws=XLSX.utils.aoa_to_sheet([heads,...data]);ws["!cols"]=heads.map(h=>({wch:Math.max(10,String(h).length+3)}));return ws}
+function aggSheet(list,keys,labels){const g=group(list,keys);const t=sum(list);
+  return sheet([...labels,"Petit","Moyen","Gros","Total"],[...g.map(x=>[...x.key.map((k,i)=>keys[i]==="date"?fd(k):k),x.petit,x.moyen,x.gros,x.total]),["TOTAL",...labels.slice(1).map(()=>""),t.petit,t.moyen,t.gros,t.total]])}
+async function exportXlsx(all){
+  if(typeof XLSX==="undefined")return flash("Le module Excel n'a pas pu se charger. Rechargez la page.","err");
+  if(!dl)return flash("Le téléchargement n'est pas disponible dans cette vue.","err");
+  let list=rows.filter(r=>r.date===jour);
+  if(all){try{const s=await db.collection("saisies").get();list=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){return flash("Lecture impossible pour l'export.","err")}}
+  list=sorted(list);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,sheet(["N°","Date","Heure","Tournée","Voyage","Équipe","Point","Agent","Petit","Moyen","Gros","Total","Observation"],
+    list.map((r,i)=>[i+1,fd(r.date),r.heure||"",n(r.tournee),n(r.voyage),n(r.equipe),n(r.point),r.agent||"",n(r.petit),n(r.moyen),n(r.gros),n(r.total),r.obs||""])),"Saisies");
+  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date"],["Date"]),"Par date");
+  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee"],["Date","Tournée"]),"Par tournée");
+  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee","voyage"],["Date","Tournée","Voyage"]),"Par voyage");
+  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee","equipe"],["Date","Tournée","Équipe"]),"Par équipe");
+  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee","voyage","equipe","point"],["Date","Tournée","Voyage","Équipe","Point"]),"Par point");
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  try{await dl.save({filename:all?`recolte_complete_${today()}.xlsx`:`recolte_${jour}.xlsx`,data:buf})}
+  catch(e){if(e&&e.code!=="declined")flash("Téléchargement impossible ("+(e.code||"erreur")+").","err")}
+}
+$("x-jour").onclick=()=>exportXlsx(false);
+$("x-tout").onclick=()=>exportXlsx(true);
+
+/* ---------- navigation ---------- */
+function route(){const v=location.hash==="#tableau"?"tableau":"saisie";
+  $("v-saisie").hidden=v!=="saisie";$("v-tableau").hidden=v!=="tableau";
+  $("nav-saisie").toggleAttribute("aria-current",v==="saisie");$("nav-tableau").toggleAttribute("aria-current",v==="tableau")}
+addEventListener("hashchange",route);route();
+
+/* ---------- base de données ---------- */
+function setJour(d){
+  jour=d;$("f-date").value=d;
+  if(unsub)unsub();
+  rows=[];render();
+  if(!db)return;
+  const timer=setTimeout(()=>$("etat").textContent="Les données ne sont pas encore joignables — vérifiez le réseau.",10000);
+  unsub=db.collection("saisies").where("date","==",d).onSnapshot(s=>{
+    rows=s.docs.map(x=>({id:x.id,...x.data()}));
+    if(!s.metadata.fromCache){clearTimeout(timer);$("etat").textContent="Connecté — données partagées en direct"}
+    render();
+  },err=>{clearTimeout(timer);$("etat").textContent="Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page."});
+}
+drawPills();updTot();render();
+(async()=>{
+  db=await claude.use("db");dl=await claude.use("downloads");
+  if(!db){$("etat").textContent="Base indisponible : connectez-vous à Claude pour saisir et voir les données.";return}
+  const user=await claude.use("user");
+  if(user&&user.can){try{const c=await user.can("data.write");if(c===false)canWrite=false}catch(e){}}
+  $("go").disabled=!canWrite;
+  if(!canWrite)flash("Accès en lecture seule : la saisie est réservée aux contributeurs.","err");
+  db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderDays()},()=>{});
+  setJour(jour);
+})();
+}
+</script>
+</body>
+</html>
