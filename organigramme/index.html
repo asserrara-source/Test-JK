@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organigramme de la ferme</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: document de direction, clair et sobre
+   IDEA: l'organigramme affiché au bureau de la ferme
+   PICTURE: l'arbre hiérarchique, couleurs par pôle
+   COLOUR and TYPE: vert feuille (technique), bois (production), rouge (HSE), encre sombre (direction); Barlow
+   LAYOUT: titre, organigramme pleine largeur, puis tableau des rattachements */
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f2,#121512);--card:light-dark(#fff,#1b1f1b);--ink:light-dark(#18231a,#e6ece5);--mute:light-dark(#5d6b5f,#9aab9c);--line:light-dark(#d9dfd5,#2f382f);
+--n0:light-dark(#18231a,#e6ece5);--n0t:light-dark(#fff,#121512);--tech:light-dark(#e2f0e3,#1d3322);--techb:light-dark(#1f6b35,#5cbf78);--prod:light-dark(#f6ebdc,#3a2c1c);--prodb:light-dark(#a9682c,#d9a066);--hse:light-dark(#fbe7e5,#3a1f1d);--hseb:light-dark(#b3261e,#ff7b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:70ch}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:900px;height:auto}
+.ln path{fill:none;stroke:var(--mute);stroke-width:1.6}
+rect{stroke-width:2}
+.n0{fill:var(--n0);stroke:var(--n0)}.n0+text,.n0+text+text{fill:var(--n0t)}
+.tech{fill:var(--tech);stroke:var(--techb)}.prod{fill:var(--prod);stroke:var(--prodb)}.hse{fill:var(--hse);stroke:var(--hseb)}
+text{text-anchor:middle;fill:var(--ink)}
+.t1{font:700 17px "Barlow Condensed",sans-serif}.t2{font:500 12.5px Barlow,sans-serif;fill:var(--mute)}
+
+figcaption{margin-top:12px;color:var(--mute);font-size:14px}
+.leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:16px;height:16px;border-radius:4px;border:2px solid;display:inline-block}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;color:var(--mute);font-weight:500}}
+</style></head><body>
+<div class="band">
+<h1>Organigramme de la ferme</h1>
+<p class="lead">Organisation actuelle : le manager de ferme s'appuie sur trois responsables. Le responsable technique coordonne l'irrigation et les traitements, le coordinateur de production encadre les chefs de secteur.</p>
+<figure>
+<div class="scroll"><svg viewBox="0 0 1230 372" role="img" aria-label="Organigramme : le manager de ferme dirige le responsable technique, le responsable HSE et le coordinateur de production. Le responsable technique coordonne l'irrigation et les traitements ; le coordinateur encadre 5 chefs de secteur et l'agent administratif de pointage.">
+<g class="ln"><path d="M615 88V116" /><path d="M153 116H813" /><path d="M153 116V146" /><path d="M351 116V146" /><path d="M813 116V146" /><path d="M153 208V240" /><path d="M87.0 240H219.0" /><path d="M87.0 240V270" /><path d="M219.0 240V270" /><path d="M813 208V240" /><path d="M483.0 240H1143.0" /><path d="M483.0 240V270" /><path d="M615.0 240V270" /><path d="M747.0 240V270" /><path d="M879.0 240V270" /><path d="M1011.0 240V270" /><path d="M1143.0 240V270" /></g><rect x="495" y="22" width="240" height="66" rx="10" class="n0"/><text x="615.0" y="51.0" class="t1">Manager de ferme</text><text x="615.0" y="70.0" class="t2">Direction</text><rect x="65.0" y="146" width="176" height="62" rx="10" class="tech"/><text x="153.0" y="173.0" class="t1">Responsable technique</text><text x="153.0" y="192.0" class="t2">Adjoint du manager</text><rect x="263.0" y="146" width="176" height="62" rx="10" class="hse"/><text x="351.0" y="173.0" class="t1">Responsable HSE</text><text x="351.0" y="192.0" class="t2">Sécurité · conformité</text><rect x="725.0" y="146" width="176" height="62" rx="10" class="prod"/><text x="813.0" y="173.0" class="t1">Coordinateur</text><text x="813.0" y="192.0" class="t2">de production</text><rect x="28" y="270" width="118" height="62" rx="10" class="tech"/><text x="87.0" y="306.0" class="t1">Resp. irrigation</text><rect x="160" y="270" width="118" height="62" rx="10" class="tech"/><text x="219.0" y="306.0" class="t1">Resp. traitement</text><rect x="424" y="270" width="118" height="62" rx="10" class="prod"/><text x="483.0" y="306.0" class="t1">Chef secteur 1</text><rect x="556" y="270" width="118" height="62" rx="10" class="prod"/><text x="615.0" y="306.0" class="t1">Chef secteur 2</text><rect x="688" y="270" width="118" height="62" rx="10" class="prod"/><text x="747.0" y="306.0" class="t1">Chef secteur 3</text><rect x="820" y="270" width="118" height="62" rx="10" class="prod"/><text x="879.0" y="306.0" class="t1">Chef secteur 4</text><rect x="952" y="270" width="118" height="62" rx="10" class="prod"/><text x="1011.0" y="306.0" class="t1">Chef secteur 5</text><rect x="1084" y="270" width="118" height="62" rx="10" class="prod" stroke-dasharray="6 4"/><text x="1143.0" y="297.0" class="t1">Agent admin.</text><text x="1143.0" y="316.0" class="t2">pointage · planif.</text></svg></div>
+<figcaption>Trois pôles rattachés au manager : technique, HSE et production. Sur téléphone, faites défiler l'organigramme horizontalement.</figcaption>
+<div class="leg"><span><i style="background:var(--tech);border-color:var(--techb)"></i>Pôle technique</span><span><i style="background:var(--prod);border-color:var(--prodb)"></i>Pôle production</span><span><i style="background:var(--hse);border-color:var(--hseb)"></i>HSE</span><span><i style="background:transparent;border:2px dashed var(--prodb)"></i>Fonction support (administratif)</span></div>
+</figure>
+</div>
+<div class="band" style="padding-top:0">
+<h2>Qui rend compte à qui</h2>
+<table class="stack"><thead><tr><th>Poste</th><th>Rend compte à</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Poste">Manager de ferme</td><td data-l="Rend compte à">Direction</td><td data-l="Rôle">Pilote l'ensemble de la ferme</td></tr>
+<tr><td data-l="Poste">Responsable technique</td><td data-l="Rend compte à">Manager de ferme</td><td data-l="Rôle">Adjoint du manager. Coordonne l'irrigation et les traitements</td></tr>
+<tr><td data-l="Poste">Responsable irrigation</td><td data-l="Rend compte à">Responsable technique</td><td data-l="Rôle">Irrigation</td></tr>
+<tr><td data-l="Poste">Responsable traitement</td><td data-l="Rend compte à">Responsable technique</td><td data-l="Rôle">Traitements phytosanitaires</td></tr>
+<tr><td data-l="Poste">Responsable HSE</td><td data-l="Rend compte à">Manager de ferme</td><td data-l="Rôle">Hygiène, sécurité, environnement</td></tr>
+<tr><td data-l="Poste">Coordinateur de production</td><td data-l="Rend compte à">Manager de ferme</td><td data-l="Rôle">Coordonne la production et les secteurs</td></tr>
+<tr><td data-l="Poste">Chefs de secteur (5)</td><td data-l="Rend compte à">Coordinateur de production</td><td data-l="Rôle">Encadrent les équipes de leur secteur</td></tr>
+<tr><td data-l="Poste">Agent administratif de pointage</td><td data-l="Rend compte à">Coordinateur de production</td><td data-l="Rôle">Pointage, préparation et suivi de la planification</td></tr>
+</tbody></table>
+<p class="note">Établi d'après la description du manager de ferme. À vérifier : l'agent d'irrigation et la responsable d'irrigation sont-ils une seule personne ou deux postes ?</p>
+</div>
+</body></html>
