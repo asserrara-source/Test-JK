@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Récolte – transfert des caisses</title>
+<title>Récolte – fichier de transfert</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Cairo:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: outil de terrain, net, chiffres gros et lisibles en plein soleil
-   IDEA: le fichier de transfert — INFO du jour, la base des voyages, les tableaux DR (résultats)
+   IDEA: le fichier de transfert — information du jour, la base des voyages, les résultats
    PICTURE: les compteurs de caisses par calibre, grands, au centre de l'écran
    COLOUR and TYPE: vert feuille dominant, bois de caisse en appui, rouge tomate pour les totaux; Barlow Condensed / Barlow
    LAYOUT: une colonne au téléphone; au PC, résultats en tableaux pleine largeur, chiffres alignés à droite */
@@ -37,9 +37,8 @@ label{display:block;font-weight:600;font-size:15px}
 label small{font-weight:400;color:var(--mute)}
 input,select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
-.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
-@media(max-width:700px){.g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lg{font-weight:700;margin:16px 0 8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
 .lg small{font-weight:500;color:var(--mute)}
 .pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -47,7 +46,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .pill[aria-pressed=true]{background:var(--leaf);color:#fff}
 .pill.done::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--wood)}
 .pill.wood{border-color:var(--wood);color:var(--wood)}.pill.wood[aria-pressed=true]{background:var(--wood);color:#fff}
+.pill.ink{border-color:var(--ink);color:var(--ink)}.pill.ink[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .pills input{width:7em;margin:0}
+.hrs{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px;font-size:15px;color:var(--mute)}
+.hrs b{font:700 22px "Barlow Condensed",sans-serif;color:var(--ink);margin-left:4px}
 .crates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
 @media(max-width:760px){.crates{grid-template-columns:minmax(0,1fr)}}
 .crate{display:grid;grid-template-columns:6.4em 54px minmax(0,1fr) 54px;gap:8px;align-items:center;padding:8px;border-radius:12px;background:var(--leaf2)}
@@ -76,9 +78,8 @@ th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white
 th{font-weight:600;color:var(--mute);font-size:13px}
 th:first-child,td:first-child{text-align:left}
 td.t{font-weight:700}td.l{text-align:left}
-td.neg{color:var(--accent);font-weight:700}
+td.best{color:var(--leaf);font-weight:700}
 tr.pend td{background:var(--warn)}
-tr.sub td{color:var(--mute);font-size:13px}
 tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .scroll{overflow-x:auto}
 .efft td input{margin:0;min-height:40px;padding:6px 8px}
@@ -128,14 +129,12 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 <section id="v-information" data-view hidden>
   <div class="card">
     <h2>Information du jour <span class="ar">معلومات اليوم</span></h2>
-    <p class="note" style="margin:-6px 0 12px">À remplir une fois en début de journée, pour chaque tournée (R01, R02…).</p>
-    <div class="g4">
+    <p class="note" style="margin:-6px 0 12px">À remplir une fois en début de journée, pour chaque parcours.</p>
+    <div class="g3">
       <label>Date<input type="date" id="i-date"></label>
-      <label>Tournée (R)<select id="i-tour"></select></label>
-      <label>Nom<input type="text" id="i-nom" placeholder="ex. Souad"></label>
       <label>Parcours<input type="text" id="i-prc" list="dl-prc" placeholder="ex. P01"></label>
-      <label>Chef secteur<input type="text" id="i-chef"></label>
       <label>Agent de transfert<input type="text" id="i-agent"></label>
+      <label>Chef secteur<input type="text" id="i-chef"></label>
       <label>Tracteur<input type="text" id="i-trac" placeholder="ex. ESH01"></label>
       <label>Nbre d'équipes chargées<input type="number" id="i-nbeq" min="0" inputmode="numeric"></label>
     </div>
@@ -155,13 +154,13 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 <section id="v-base" data-view hidden>
   <form class="card" id="f">
     <h2>La base — saisie des voyages <span class="ar">الإدخال</span></h2>
-    <div class="g4">
-      <label>Date<input type="date" id="f-date" required></label>
-      <label>Tournée (R)<select id="f-tour"></select></label>
-      <label>Voyage<input type="number" id="f-voy" min="1" value="1" inputmode="numeric" required></label>
-      <label>Heure <small>auto si vide</small><input type="time" id="f-heure"></label>
-    </div>
+    <div class="lg">Parcours <span class="ar">المسار</span> <small id="f-jour"></small></div>
+    <div class="pills" id="pr"></div>
     <div id="f-fiche" class="fiche" style="margin-top:12px"></div>
+
+    <div class="lg">Voyage <span class="ar">الرحلة</span></div>
+    <div class="pills" id="vy"></div>
+    <div class="hrs" id="f-hrs"></div>
 
     <div class="lg">Équipe <span class="ar">الفرقة</span> <small id="eq-info"></small></div>
     <div class="pills" id="eq"></div>
@@ -173,10 +172,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div class="crates" id="crates"></div>
     <div class="tot">Total <span id="f-tot">0</span> caisses · <span id="f-kg" style="font-size:26px;color:var(--ink)">0</span> kg</div>
 
-    <div class="g3" style="margin-top:12px">
-      <label>Caisses comptées par l'équipe <small>(optionnel, pour l'écart)</small><input type="number" id="f-decl" min="0" inputmode="numeric"></label>
-      <label style="grid-column:span 2">Observation<input type="text" id="f-obs" placeholder="Optionnel"></label>
-    </div>
+    <label style="margin-top:12px">Observation<input type="text" id="f-obs" placeholder="Optionnel"></label>
     <button class="go" id="go" type="submit">Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
   </form>
 
@@ -192,7 +188,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
   <div class="card">
     <div class="tools">
       <label>Date<select id="d-date"></select></label>
-      <label>Tournée<select id="d-tour"></select></label>
+      <label>Parcours<select id="d-prc"></select></label>
       <label>Voyage<select id="d-voy"></select></label>
       <button class="btn pri" type="button" id="x-jour">Excel — ce jour</button>
       <button class="btn" type="button" id="x-tout">Excel — toutes les dates</button>
@@ -203,10 +199,9 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div class="cal" id="cal"></div>
   </div>
   <div class="card"><h3>Tonnage / Parcelle</h3><div class="scroll"><table id="t-par"></table></div></div>
-  <div class="card"><h3>Rendement des équipes</h3><div class="scroll"><table id="t-rdt"></table></div><p class="note" id="rdt-note"></p></div>
+  <div class="card"><h3>Rendement des équipes <small style="font:500 14px Barlow,sans-serif;color:var(--mute)">— du meilleur au moins bon</small></h3><div class="scroll"><table id="t-rdt"></table></div><p class="note" id="rdt-note"></p></div>
   <div class="card"><h3>Quantité et heures des voyages</h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
   <div class="card"><h3>Synthèse</h3><div class="scroll"><table id="t-syn"></table></div></div>
-  <div class="card"><h3>Détail des saisies</h3><div class="scroll"><table id="t-det"></table></div></div>
 </section>
 
 <!-- ===================== PARAMÈTRES ===================== -->
@@ -217,12 +212,6 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <h3 style="margin-top:14px">Calibres et poids d'une caisse</h3>
     <div id="p-cal"></div>
     <button class="btn" type="button" id="p-addcal">Ajouter un calibre</button>
-    <h3 style="margin-top:20px">Voyages</h3>
-    <div class="g3">
-      <label>Heure objectif du 1er voyage<input type="time" id="p-v1"></label>
-      <label>Intervalle entre voyages (minutes)<input type="number" id="p-vint" min="5" inputmode="numeric"></label>
-      <label>Nombre de tournées (R)<input type="number" id="p-nbr" min="1" max="20" inputmode="numeric"></label>
-    </div>
     <h3 style="margin-top:20px">Parcours (valeurs proposées dans la page Information)</h3>
     <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61).</p>
     <div id="p-prc" style="margin-top:8px"></div>
@@ -248,41 +237,40 @@ const nowHM=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinute
 const fd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:String(s||"")};
 const toMin=h=>{const m=/^(\d\d?):(\d\d)/.exec(h||"");return m?+m[1]*60+ +m[2]:null};
 const fromMin=x=>x==null?"":pad(Math.floor(x/60)%24)+":"+pad(x%60);
-const R=t=>"R"+pad(n(t));
+const dur=x=>x==null?"":x<0?"—":x<60?x+" min":Math.floor(x/60)+" h "+pad(x%60);
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
 const list=s=>String(s||"").split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean).slice(0,60);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const ncmp=(a,b)=>{const x=parseFloat(a),y=parseFloat(b);return !isNaN(x)&&!isNaN(y)&&x!==y?x-y:String(a).localeCompare(String(b),"fr",{numeric:true})};
-const ficheId=(d,t)=>`${d}_${R(t)}`;
+const seg=s=>String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,"_");
+const ficheId=(d,p)=>`${d}_${seg(p)}`;
 
 /* ---------- configuration ---------- */
 const DEFAUT={calibres:[{id:"brq400",label:"BRQ 400g",kg:4},{id:"brq500",label:"BRQ 500g",kg:5},{id:"c1216",label:"(12-16)",kg:3},{id:"c1620",label:"(16-20)",kg:3},{id:"c20",label:"(+20)",kg:3},{id:"cat2",label:"CAT2",kg:3}],
-  voyage:{debut:"08:10",intervalle:60},nbR:5,
   parcours:[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};
 function cleanCfg(c){
-  const o={calibres:[],voyage:{},nbR:Math.min(20,Math.max(1,n(c&&c.nbR)||5)),parcours:[]};
+  const o={calibres:[],parcours:[]};
   for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0)})}
   if(!o.calibres.length)o.calibres=DEFAUT.calibres;
-  const v=c&&c.voyage||{};o.voyage={debut:/^\d\d:\d\d$/.test(v.debut)?v.debut:"08:10",intervalle:Math.max(5,n(v.intervalle)||60)};
   for(const p of (Array.isArray(c&&c.parcours)?c.parcours:[]).slice(0,30)){const code=String(p.code||"").trim().slice(0,20);if(!code||o.parcours.some(q=>q.code===code))continue;
     o.parcours.push({code,chef:String(p.chef||"").slice(0,40),agent:String(p.agent||"").slice(0,40),tracteur:String(p.tracteur||"").slice(0,20),equipes:(Array.isArray(p.equipes)?p.equipes:list(p.equipes)).map(String).slice(0,60),parcelles:(Array.isArray(p.parcelles)?p.parcelles:list(p.parcelles)).map(String).slice(0,60)})}
   if(!o.parcours.length)o.parcours=DEFAUT.parcours;
   return o}
-let cfg=cleanCfg(store.get("recolte-cfg2",DEFAUT));
+let cfg=cleanCfg(store.get("recolte-cfg3",DEFAUT));
 const prcOf=code=>cfg.parcours.find(p=>p.code===code);
 const kgOf=q=>cfg.calibres.reduce((a,c)=>a+n(q&&q[c.id])*c.kg,0);
 const totOf=q=>Object.values(q||{}).reduce((a,v)=>a+n(v),0);
-const norm=r=>{if(!r.q)r.q={petit:n(r.petit),moyen:n(r.moyen),gros:n(r.gros)};r.total=n(r.total)||totOf(r.q);r.kg=r.kg!=null?+r.kg||0:kgOf(r.q);r.equipe=String(r.equipe??"");r.parcelle=r.parcelle||"—";r.tournee=n(r.tournee)||1;return r};
-const cleanFiche=f=>({date:String(f.date||""),tournee:n(f.tournee)||1,nom:String(f.nom||"").slice(0,40),parcours:String(f.parcours||"").slice(0,20),chef:String(f.chef||"").slice(0,40),agent:String(f.agent||"").slice(0,40),tracteur:String(f.tracteur||"").slice(0,20),nbEquipes:n(f.nbEquipes),
+const norm=r=>{r.q=r.q||{};r.total=n(r.total)||totOf(r.q);r.kg=r.kg!=null?+r.kg||0:kgOf(r.q);r.equipe=String(r.equipe??"");r.parcelle=r.parcelle||"—";r.parcours=String(r.parcours||"—");r.voyage=n(r.voyage)||1;return r};
+const cleanFiche=f=>({date:String(f.date||""),parcours:String(f.parcours||"").trim().slice(0,20),agent:String(f.agent||"").slice(0,40),chef:String(f.chef||"").slice(0,40),tracteur:String(f.tracteur||"").slice(0,20),nbEquipes:n(f.nbEquipes),
   equipes:(Array.isArray(f.equipes)?f.equipes:[]).map(e=>({equipe:String(e.equipe||"").trim().slice(0,10),effectif:n(e.effectif)})).filter(e=>e.equipe).slice(0,60),ts:n(f.ts)});
 
 /* ---------- état ---------- */
 let db=null,dl=null,canWrite=true,canAdmin=false;
 let rows=[],fiches=[],days=[],jour=today(),subs=[];
-let outbox=store.get("recolte-outbox2",[]);           /* [{path, data}] */
-let pref=store.get("recolte-pref2",{});
-let tour=n(pref.tour)||1,eq="",pa="";
-$("f-voy").value=pref.voy||1;
+let outbox=store.get("recolte-outbox3",[]);           /* [{path, data}] */
+let pref=store.get("recolte-pref3",{});
+let prc=pref.prc||"",voy=n(pref.voy)||1,eq="",pa="";
+if(pref.jour!==today()){voy=1}
 
 /* ---------- messages & confirmation ---------- */
 let mRes=null;
@@ -294,20 +282,28 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mRes)close(false)})
 const flash=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k;clearTimeout(flash.t);flash.t=setTimeout(()=>m.className="msg",7000);m.scrollIntoView({block:"nearest"})};
 let etatTxt="Connexion à la base…";
 function etat(t){if(t)etatTxt=t;const p=outbox.length;$("etat").innerHTML=esc(etatTxt)+(p?`<b>${p} envoi${p>1?"s":""} en attente</b>`:"")}
+const savePref=()=>{pref={prc,voy,jour:today()};store.set("recolte-pref3",pref)};
 
 /* ---------- données combinées (base + en attente) ---------- */
 const pendOf=pre=>outbox.filter(o=>o.path.startsWith(pre)).map(o=>o.data);
 function allRows(){const ids=new Set(rows.map(r=>r.id));return [...rows,...pendOf("saisies/").filter(r=>!ids.has(r.id)).map(r=>norm({...r,pend:true}))]}
-function allFiches(){const m=new Map(fiches.map(f=>[ficheId(f.date,f.tournee),f]));for(const f of pendOf("fiches/"))m.set(ficheId(f.date,f.tournee),{...cleanFiche(f),pend:true});return [...m.values()]}
-const ficheOf=(d,t)=>allFiches().find(f=>f.date===d&&f.tournee===n(t));
-const effOf=(d,t,e)=>{const f=ficheOf(d,t);const x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
-const sortR=l=>[...l].sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:0)||a.tournee-b.tournee||n(a.voyage)-n(b.voyage)||(toMin(a.heure)??0)-(toMin(b.heure)??0)||n(a.ts)-n(b.ts));
-function agg(l){const t={q:{},total:0,kg:0,nb:0,decl:0,ndecl:0,ram:0};for(const r of l){for(const k in r.q)t.q[k]=(t.q[k]||0)+n(r.q[k]);t.total+=n(r.total);t.kg+=+r.kg||0;t.nb++;if(r.declare!=null){t.decl+=n(r.declare);t.ram+=n(r.total);t.ndecl++}}return t}
+function allFiches(){const m=new Map(fiches.map(f=>[ficheId(f.date,f.parcours),f]));for(const f of pendOf("fiches/"))m.set(ficheId(f.date,f.parcours),{...cleanFiche(f),pend:true});return [...m.values()]}
+const ficheOf=(d,p)=>allFiches().find(f=>f.date===d&&f.parcours===p);
+const effOf=(d,p,e)=>{const f=ficheOf(d,p);const x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
+const sortR=l=>[...l].sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:0)||a.parcours.localeCompare(b.parcours)||a.voyage-b.voyage||(toMin(a.heure)??0)-(toMin(b.heure)??0)||n(a.ts)-n(b.ts));
+function agg(l){const t={q:{},total:0,kg:0,nb:0};for(const r of l){for(const k in r.q)t.q[k]=(t.q[k]||0)+n(r.q[k]);t.total+=n(r.total);t.kg+=+r.kg||0;t.nb++}return t}
 function group(l,f){const m=new Map();for(const r of l){const k=f(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m}
-const tourOpts=(sel,all)=>(all?`<option value="">Toutes</option>`:"")+Array.from({length:cfg.nbR},(_,i)=>i+1).map(t=>`<option value="${t}"${t===n(sel)?" selected":""}>${R(t)}${ficheOf(jour,t)?" — "+esc(ficheOf(jour,t).nom||ficheOf(jour,t).parcours):""}</option>`).join("");
+const prcsOfDay=d=>[...new Set([...allFiches().filter(f=>f.date===d).map(f=>f.parcours),...allRows().filter(r=>r.date===d).map(r=>r.parcours)])].filter(x=>x&&x!=="—").sort(ncmp);
+/* heures d'un voyage : entrée = 1re saisie, sortie = dernière saisie */
+function hrsOf(l){const hs=l.map(r=>toMin(r.heure)).filter(x=>x!=null);return hs.length?{deb:Math.min(...hs),fin:Math.max(...hs)}:{deb:null,fin:null}}
+function voyTable(l){/* l = saisies d'un parcours et d'un jour */
+  const vs=[...new Set(l.map(r=>r.voyage))].sort((a,b)=>a-b);
+  const out=vs.map(v=>{const x=l.filter(r=>r.voyage===v);return {v,...hrsOf(x),cais:agg(x).total,kg:agg(x).kg,eqs:new Set(x.map(r=>r.equipe)).size}});
+  out.forEach((o,i)=>{o.int=o.deb!=null&&o.fin!=null?o.fin-o.deb:null;const nx=out[i+1];o.ext=nx&&nx.deb!=null&&o.fin!=null?nx.deb-o.fin:null});
+  return out}
 
 /* ---------- envoi (fonctionne hors connexion) ---------- */
-function queue(path,data){outbox=outbox.filter(o=>o.path!==path);outbox.push({path,data});store.set("recolte-outbox2",outbox);etat();flush()}
+function queue(path,data){outbox=outbox.filter(o=>o.path!==path);outbox.push({path,data});store.set("recolte-outbox3",outbox);etat();flush()}
 let flushing=false;
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:"timeout"}),ms))]);
 async function flush(){
@@ -315,65 +311,78 @@ async function flush(){
   try{for(const o of [...outbox]){
     try{await timeout(db.doc(o.path).set(o.data),15000);
       const d=o.data.date;if(d&&!days.includes(d)){await timeout(db.doc("jours/"+d).set({date:d}),15000);days.push(d)}
-      outbox=outbox.filter(x=>x!==o);store.set("recolte-outbox2",outbox)}
+      outbox=outbox.filter(x=>x!==o);store.set("recolte-outbox3",outbox)}
     catch(err){if(err&&err.code==="invalid_argument"){flash("Envoi refusé : vous n'avez pas le droit d'écrire. Demandez l'accès « Contributeur ».","err");canWrite=false}break}
   }}finally{flushing=false;etat();render()}
 }
 addEventListener("online",flush);setInterval(flush,20000);
 
 /* ========== 1. INFORMATION ========== */
-let iDirty=false,iEq=[];
+let iDirty=false,iEq=[],iDate=today();
 function fillInfo(f){
-  $("i-nom").value=f.nom||"";$("i-prc").value=f.parcours||"";$("i-chef").value=f.chef||"";$("i-agent").value=f.agent||"";$("i-trac").value=f.tracteur||"";$("i-nbeq").value=f.nbEquipes||"";
+  $("i-prc").value=f.parcours||"";$("i-agent").value=f.agent||"";$("i-chef").value=f.chef||"";$("i-trac").value=f.tracteur||"";$("i-nbeq").value=f.nbEquipes||"";
   iEq=(f.equipes||[]).map(e=>({...e}));drawEff()}
 function drawEff(){
   $("i-eff").innerHTML=iEq.map((e,i)=>`<tr><td><input data-ie="${i}" data-f="equipe" value="${esc(e.equipe)}" inputmode="numeric" placeholder="N°"></td><td><input type="number" min="0" data-ie="${i}" data-f="effectif" value="${e.effectif||""}" inputmode="numeric" placeholder="0"></td><td><button type="button" class="x" data-rmi="${i}">Retirer</button></td></tr>`).join("")||`<tr><td colspan="3" class="empty">Aucune équipe : cliquez sur « Ajouter une équipe ».</td></tr>`;
   $("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes";
 }
+function fromCfg(code){const p=prcOf(code)||{code,chef:"",agent:"",tracteur:"",equipes:[]};return {parcours:p.code,agent:p.agent,chef:p.chef,tracteur:p.tracteur,nbEquipes:p.equipes.length||"",equipes:p.equipes.map(e=>({equipe:e,effectif:0}))}}
 function renderInfo(){
   if(iDirty)return;
-  $("i-date").value=jour;$("i-tour").innerHTML=tourOpts(tour);
+  $("i-date").value=iDate;
   $("dl-prc").innerHTML=cfg.parcours.map(p=>`<option value="${esc(p.code)}">`).join("");
-  const f=ficheOf(jour,tour);
-  if(f)fillInfo(f);
-  else{const prev=lastFiche();const p=prev?null:cfg.parcours[0];
-    fillInfo(prev?{...prev,date:jour}:{parcours:p.code,chef:p.chef,agent:p.agent,tracteur:p.tracteur,nbEquipes:p.equipes.length,equipes:p.equipes.map(e=>({equipe:e,effectif:0}))})}
+  const code=$("i-prc").value.trim()||prc||cfg.parcours[0].code;
+  const f=ficheOf(iDate,code);
+  fillInfo(f||(store.get("recolte-last-"+seg(code),null)?{...store.get("recolte-last-"+seg(code),null)}:fromCfg(code)));
+  $("i-prc").value=code;
   $("i-save").textContent=f?"Mettre à jour l'information du jour":"Enregistrer l'information du jour";
 }
-function lastFiche(){return store.get("recolte-last-"+R(tour),null)}
-$("v-information").addEventListener("input",e=>{iDirty=true;const t=e.target;
-  if(t.dataset.ie!=null){const x=iEq[+t.dataset.ie];if(t.dataset.f==="effectif")x.effectif=n(t.value);else x.equipe=t.value.trim();$("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes"}
-  if(t.id==="i-prc"){const p=prcOf(t.value.trim());if(p){$("i-chef").value=p.chef;$("i-agent").value=p.agent;$("i-trac").value=p.tracteur;if(p.equipes.length&&!iEq.some(e=>e.effectif)){iEq=p.equipes.map(e=>({equipe:e,effectif:0}));$("i-nbeq").value=p.equipes.length;drawEff()}}}});
+$("v-information").addEventListener("input",e=>{const t=e.target;
+  if(t.dataset.ie!=null){iDirty=true;const x=iEq[+t.dataset.ie];if(t.dataset.f==="effectif")x.effectif=n(t.value);else x.equipe=t.value.trim();$("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes";return}
+  if(t.id==="i-prc"){const code=t.value.trim(),f=ficheOf(iDate,code);if(f){iDirty=false;fillInfo(f);$("i-save").textContent="Mettre à jour l'information du jour"}else if(prcOf(code)){const keep=iEq.some(e=>e.effectif);const c=fromCfg(code);$("i-agent").value=c.agent;$("i-chef").value=c.chef;$("i-trac").value=c.tracteur;if(!keep&&c.equipes.length){iEq=c.equipes;$("i-nbeq").value=c.nbEquipes;drawEff()}}return}
+  iDirty=true});
 $("v-information").addEventListener("click",e=>{const t=e.target;if(t.dataset.rmi!=null){iEq.splice(+t.dataset.rmi,1);iDirty=true;drawEff()}});
 $("i-add").onclick=()=>{iEq.push({equipe:"",effectif:0});iDirty=true;drawEff();const ins=$("i-eff").querySelectorAll("input[data-f=equipe]");ins[ins.length-1].focus()};
-$("i-prev").onclick=()=>{const p=lastFiche();if(!p)return flash("Aucune fiche précédente pour "+R(tour)+" sur ce téléphone.","info");iDirty=true;fillInfo(p)};
-$("i-tour").onchange=()=>{tour=n($("i-tour").value);iDirty=false;renderInfo();drawForm();renderCur()};
-$("i-date").onchange=()=>{if($("i-date").value){iDirty=false;setJour($("i-date").value)}};
+$("i-prev").onclick=()=>{const code=$("i-prc").value.trim(),p=store.get("recolte-last-"+seg(code),null);if(!p)return flash("Aucune fiche précédente pour le parcours "+code+" sur ce téléphone.","info");iDirty=true;fillInfo(p);$("i-prc").value=code};
+$("i-date").onchange=()=>{if($("i-date").value){iDate=$("i-date").value;iDirty=false;subscribe(iDate);renderInfo()}};
 $("i-save").onclick=async()=>{
   if(!canWrite)return flash("Accès en lecture seule.","err");
   const eqs=iEq.filter(e=>e.equipe);
-  if(new Set(eqs.map(e=>e.equipe)).size!==eqs.length)return flash("Une équipe apparaît deux fois dans le tableau.","err");
-  const f=cleanFiche({date:jour,tournee:tour,nom:$("i-nom").value.trim(),parcours:$("i-prc").value.trim(),chef:$("i-chef").value.trim(),agent:$("i-agent").value.trim(),tracteur:$("i-trac").value.trim(),nbEquipes:$("i-nbeq").value,equipes:eqs,ts:Date.now()});
+  const f=cleanFiche({date:iDate,parcours:$("i-prc").value,agent:$("i-agent").value.trim(),chef:$("i-chef").value.trim(),tracteur:$("i-trac").value.trim(),nbEquipes:$("i-nbeq").value,equipes:eqs,ts:Date.now()});
+  if(!f.parcours)return flash("Indiquez le parcours.","err");
+  if(new Set(f.equipes.map(e=>e.equipe)).size!==f.equipes.length)return flash("Une équipe apparaît deux fois dans le tableau.","err");
   if(!f.equipes.length)return flash("Ajoutez au moins une équipe avec son effectif.","err");
-  queue("fiches/"+ficheId(f.date,f.tournee),f);store.set("recolte-last-"+R(tour),f);
-  iDirty=false;flash(`Information ${R(tour)} du ${fd(jour)} enregistrée : ${f.equipes.length} équipes, ${f.equipes.reduce((a,e)=>a+e.effectif,0)} personnes. Passez à « La base ».`,"ok");
-  pref.tour=tour;store.set("recolte-pref2",pref);render();
+  queue("fiches/"+ficheId(f.date,f.parcours),f);store.set("recolte-last-"+seg(f.parcours),f);
+  iDirty=false;prc=f.parcours;savePref();
+  flash(`Information du ${fd(f.date)} enregistrée pour ${f.parcours} : ${f.equipes.length} équipes, ${f.equipes.reduce((a,e)=>a+e.effectif,0)} personnes. Passez à « La base ».`,"ok");
+  render();
 };
 
-/* ========== 2. LA BASE ========== */
-function curRows(){const vy=n($("f-voy").value);return allRows().filter(r=>r.date===jour&&r.tournee===tour&&n(r.voyage)===vy)}
+/* ========== 2. LA BASE (date du jour automatique) ========== */
+const baseDay=()=>today();
+function curRows(){return allRows().filter(r=>r.date===baseDay()&&r.parcours===prc&&r.voyage===voy)}
 function drawForm(){
-  $("f-date").value=jour;$("f-tour").innerHTML=tourOpts(tour);
-  const f=ficheOf(jour,tour),p=f&&prcOf(f.parcours);
+  const d=baseDay(),ps=[...new Set([...allFiches().filter(f=>f.date===d).map(f=>f.parcours)])].sort(ncmp);
+  const choix=ps.length?ps:cfg.parcours.map(p=>p.code);
+  if(!choix.includes(prc))prc=choix[0]||"";
+  $("f-jour").textContent="· "+fd(d);
+  $("pr").innerHTML=choix.map(p=>`<button type="button" class="pill ink" data-pr="${esc(p)}" aria-pressed="${p===prc}">${esc(p)}</button>`).join("");
+  const f=ficheOf(d,prc),p=prcOf(prc);
   $("f-fiche").className="fiche"+(f?"":" no");
-  $("f-fiche").innerHTML=f?`<span>Nom <b>${esc(f.nom)||"—"}</b></span><span>Parcours <b>${esc(f.parcours)||"—"}</b></span><span>Chef secteur <b>${esc(f.chef)||"—"}</b></span><span>Agent <b>${esc(f.agent)||"—"}</b></span><span>Tracteur <b>${esc(f.tracteur)||"—"}</b></span><span>Effectif <b>${f.equipes.reduce((a,e)=>a+e.effectif,0)}</b></span>`
-    :`<span>Pas encore d'information pour ${R(tour)} le ${esc(fd(jour))}. <a href="#information">Remplir la page Information</a> d'abord (équipes et effectifs).</span>`;
+  $("f-fiche").innerHTML=f?`<span>Agent <b>${esc(f.agent)||"—"}</b></span><span>Chef secteur <b>${esc(f.chef)||"—"}</b></span><span>Tracteur <b>${esc(f.tracteur)||"—"}</b></span><span>Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span><span>Effectif <b>${f.equipes.reduce((a,e)=>a+e.effectif,0)}</b></span>`
+    :`<span>Pas encore d'information du jour pour ${esc(prc)}. <a href="#information">Remplir la page Information</a> d'abord (équipes et effectifs).</span>`;
+  /* voyages */
+  const dayP=allRows().filter(r=>r.date===d&&r.parcours===prc),vs=new Set(dayP.map(r=>r.voyage)),mx=Math.max(0,...vs,voy);
+  $("vy").innerHTML=Array.from({length:Math.max(9,mx+1)},(_,i)=>i+1).map(v=>`<button type="button" class="pill${vs.has(v)?" done":""}" data-vy="${v}" aria-pressed="${v===voy}">${v}</button>`).join("");
+  const h=hrsOf(curRows());
+  $("f-hrs").innerHTML=`<span>Heure d'entrée <b>${h.deb==null?"—":fromMin(h.deb)}</b></span><span>Heure de sortie <b>${h.fin==null?"—":fromMin(h.fin)}</b></span><span>Durée <b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></span>`;
+  /* équipes */
   const teams=f?f.equipes.map(e=>e.equipe):(p?p.equipes:[]);
   if(!teams.includes(eq))eq=teams[0]||"";
   const done=new Set(curRows().map(r=>r.equipe));
   $("eq").innerHTML=teams.map(e=>`<button type="button" class="pill${done.has(e)?" done":""}" data-eq="${esc(e)}" aria-pressed="${e===eq}">${esc(e)}</button>`).join("")||`<span class="empty">Aucune équipe : remplissez la page Information.</span>`;
   $("eq-info").textContent=done.size?`· ${done.size}/${teams.length} déjà saisies pour ce voyage (point orange)`:"";
-  const parc=[...new Set([...(p?p.parcelles:[]),...allRows().filter(r=>r.date===jour&&r.tournee===tour).map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
+  const parc=[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
   if(!pa&&parc.length)pa=parc[0];
   $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`;
   $("go").disabled=!canWrite;
@@ -384,116 +393,109 @@ function drawCrates(){
   updTot()}
 function qty(){const q={};for(const c of cfg.calibres){const i=$("q-"+c.id);q[c.id]=i?n(i.value):0}return q}
 function updTot(){const q=qty();$("f-tot").textContent=totOf(q);$("f-kg").textContent=kgOf(q)}
-$("eq").onclick=e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;
-  const last=sortR(allRows().filter(r=>r.date===jour&&r.tournee===tour&&r.equipe===eq)).pop();if(last&&last.parcelle!=="—")pa=last.parcelle;drawForm()};
+const lastParcelle=()=>{const last=sortR(allRows().filter(r=>r.date===baseDay()&&r.parcours===prc&&r.equipe===eq)).pop();if(last&&last.parcelle!=="—")pa=last.parcelle};
+$("pr").onclick=e=>{const b=e.target.closest("[data-pr]");if(!b)return;prc=b.dataset.pr;eq="";pa="";const vs=allRows().filter(r=>r.date===baseDay()&&r.parcours===prc).map(r=>r.voyage);voy=vs.length?Math.max(...vs):1;savePref();drawForm();renderCur()};
+$("vy").onclick=e=>{const b=e.target.closest("[data-vy]");if(!b)return;voy=+b.dataset.vy;savePref();drawForm();renderCur()};
+$("eq").onclick=e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;lastParcelle();drawForm()};
 $("pa").onclick=e=>{const b=e.target.closest("[data-pa]");if(b){pa=b.dataset.pa;drawForm()}};
 $("pa").oninput=e=>{if(e.target.id==="pa-new"){pa=e.target.value.trim().slice(0,12);$("pa").querySelectorAll("[data-pa]").forEach(b=>b.setAttribute("aria-pressed","false"))}};
-$("f-tour").onchange=()=>{tour=n($("f-tour").value);pref.tour=tour;store.set("recolte-pref2",pref);eq="";pa="";drawForm();renderCur()};
 $("crates").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$("q-"+b.dataset.k);i.value=Math.max(0,n(i.value)+ +b.dataset.d);updTot()};
 $("crates").oninput=updTot;
 $("crates").addEventListener("focusin",e=>{if(e.target.tagName==="INPUT")e.target.select()});
-$("f-date").onchange=()=>{if($("f-date").value)setJour($("f-date").value)};
-$("f-voy").addEventListener("input",()=>{drawForm();renderCur()});
 
 $("f").onsubmit=async e=>{
   e.preventDefault();
   if(!canWrite)return flash("Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");
-  const f=ficheOf(jour,tour);
-  if(!f&&!await ask(`Aucune information du jour pour ${R(tour)} (équipes, effectifs). Enregistrer quand même ?`))return;
+  const d=baseDay(),f=ficheOf(d,prc);
+  if(!prc)return flash("Choisissez le parcours.","err");
+  if(!f&&!await ask(`Aucune information du jour pour ${prc} (équipes, effectifs). Enregistrer quand même ?`))return;
   const q=qty(),total=totOf(q);
   if(!eq||!pa)return flash("Choisissez l'équipe et la parcelle.","err");
   if(!total)return flash("Aucune caisse saisie : entrez au moins une quantité.","err");
-  const declV=$("f-decl").value.trim();
-  const r={id:uid(),date:jour,tournee:tour,voyage:Math.max(1,n($("f-voy").value)),parcours:f?f.parcours:"",equipe:eq,parcelle:pa,q,total,kg:kgOf(q),
-    declare:declV===""?null:n(declV),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:$("f-heure").value||nowHM(),ts:Date.now()};
+  const r={id:uid(),date:d,parcours:prc,voyage:voy,equipe:eq,parcelle:pa,q,total,kg:kgOf(q),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:nowHM(),ts:Date.now()};
   const det=cfg.calibres.filter(c=>q[c.id]).map(c=>`${c.label} ${q[c.id]}`).join(" · ");
-  if(!await ask(`${R(r.tournee)} voyage ${r.voyage} — équipe ${r.equipe}, parcelle ${r.parcelle} : ${total} caisses (${det}). Confirmer ?`))return;
+  if(!await ask(`${prc} — voyage ${voy} — équipe ${eq}, parcelle ${pa} : ${total} caisses (${det}). Confirmer ?`))return;
   queue("saisies/"+r.id,r);
-  flash(`Enregistré : équipe ${r.equipe} – ${total} caisses${db&&navigator.onLine?"":" (envoi dès que le réseau revient)"}.`,"ok");
-  for(const c of cfg.calibres)$("q-"+c.id).value=0;$("f-decl").value="";$("f-obs").value="";$("f-heure").value="";updTot();
+  flash(`Enregistré à ${r.heure} : équipe ${eq} – ${total} caisses${db&&navigator.onLine?"":" (envoi dès que le réseau revient)"}.`,"ok");
+  for(const c of cfg.calibres)$("q-"+c.id).value=0;$("f-obs").value="";updTot();
   const teams=f?f.equipes.map(x=>x.equipe):[],done=new Set([...curRows().map(x=>x.equipe),r.equipe]);
   const next=teams.find(x=>!done.has(x));
-  if(next){eq=next}else if(teams.length){$("f-voy").value=r.voyage+1;eq=teams[0];flash(`Toutes les équipes du voyage ${r.voyage} sont saisies : passage au voyage ${r.voyage+1}.`,"ok")}
-  const last=sortR(allRows().filter(x=>x.date===jour&&x.tournee===tour&&x.equipe===eq)).pop();if(last&&last.parcelle!=="—")pa=last.parcelle;
-  pref.voy=n($("f-voy").value);store.set("recolte-pref2",pref);render();
+  if(next){eq=next}else if(teams.length){voy=r.voyage+1;eq=teams[0];flash(`Toutes les équipes du voyage ${r.voyage} sont saisies : passage au voyage ${voy}.`,"ok")}
+  lastParcelle();savePref();render();
 };
 
 function renderCur(){
   const l=sortR(curRows()).reverse(),t=agg(l);
-  $("cur-title").textContent=`Voyage en cours — ${fd(jour)} · ${R(tour)} · voyage ${n($("f-voy").value)}`;
+  $("cur-title").textContent=`Voyage en cours — ${prc} · voyage ${voy}`;
   $("cur-sum").textContent=`${t.total} caisses · ${t.kg} kg · ${t.nb} équipe${t.nb>1?"s":""}`;
-  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th>Écart</th><th></th></tr></thead><tbody>`+
-    l.map(r=>{const ec=r.declare==null?"":n(r.total)-n(r.declare);return `<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cfg.calibres.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td class="${ec<0?"neg":""}">${ec===""?"":ec>0?"+"+ec:ec}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`}).join("")+"</tbody>"
+  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th></th></tr></thead><tbody>`+
+    l.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cfg.calibres.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
 }
 
 /* ========== 3. RÉSULTAT ========== */
 const none=()=>`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
 function renderDash(){
-  const dt=$("d-tour").value,dv=$("d-voy").value;
-  const day=allRows().filter(r=>r.date===jour&&(!dt||r.tournee===n(dt)));
-  const l=day.filter(r=>!dv||n(r.voyage)===n(dv)),t=agg(l);
-  $("d-title").textContent=`Résultat du ${fd(jour)} — ${dt?R(dt):"toutes les tournées"} — ${dv?"voyage "+dv:"tous les voyages"}`;
-  const fs=allFiches().filter(f=>f.date===jour&&(!dt||f.tournee===n(dt))).sort((a,b)=>a.tournee-b.tournee);
+  const dp=$("d-prc").value,dv=$("d-voy").value;
+  const day=allRows().filter(r=>r.date===jour&&(!dp||r.parcours===dp));
+  const l=day.filter(r=>!dv||r.voyage===n(dv)),t=agg(l);
+  $("d-title").textContent=`Résultat du ${fd(jour)} — ${dp||"tous les parcours"} — ${dv?"voyage "+dv:"tous les voyages"}`;
+  const fs=allFiches().filter(f=>f.date===jour&&(!dp||f.parcours===dp)).sort((a,b)=>ncmp(a.parcours,b.parcours));
   $("d-fiche").hidden=!fs.length;
-  $("d-fiche").innerHTML=fs.map(f=>`<span><b>${R(f.tournee)}</b> ${esc(f.nom)} · Parcours <b>${esc(f.parcours)||"—"}</b> · Chef secteur <b>${esc(f.chef)||"—"}</b> · Agent <b>${esc(f.agent)||"—"}</b> · Tracteur <b>${esc(f.tracteur)||"—"}</b> · Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span>`).join("");
-  /* rendement des équipes */
-  const byEq=[...group(l,r=>r.tournee+"|"+r.equipe).entries()].sort((a,b)=>{const x=a[0].split("|"),y=b[0].split("|");return x[0]-y[0]||ncmp(x[1],y[1])});
+  $("d-fiche").innerHTML=fs.map(f=>`<span>Parcours <b>${esc(f.parcours)}</b> · Agent <b>${esc(f.agent)||"—"}</b> · Chef secteur <b>${esc(f.chef)||"—"}</b> · Tracteur <b>${esc(f.tracteur)||"—"}</b> · Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span>`).join("");
+  /* rendement des équipes, du meilleur au moins bon */
+  const byEq=[...group(l,r=>r.parcours+"|"+r.equipe).entries()];
   let effTot=0,cE=0,kE=0;
-  const rdt=byEq.map(([k,v])=>{const [tr,e]=k.split("|"),a=agg(v),ef=effOf(jour,tr,e);if(ef){effTot+=ef;cE+=a.total;kE+=a.kg}return {tr,e,a,ef}});
+  const rdt=byEq.map(([k,v])=>{const i=k.indexOf("|"),pp=k.slice(0,i),e=k.slice(i+1),a=agg(v),ef=effOf(jour,pp,e);if(ef){effTot+=ef;cE+=a.total;kE+=a.kg}return {e,a,ef,rf:ef?a.total/ef:-1}})
+    .sort((x,y)=>y.rf-x.rf||y.a.total-x.a.total);
   const cpf=effTot?r1(cE/effTot):null,kpf=effTot?r1(kE/effTot):null;
   $("kpis").innerHTML=`<div class="kpi a"><small>Caisses</small><strong>${t.total}</strong></div><div class="kpi"><small>Tonnage</small><strong>${(t.kg/1000).toFixed(2)} t</strong></div><div class="kpi"><small>Effectif</small><strong>${effTot||"—"}</strong></div><div class="kpi"><small>Rdmt / femme</small><strong>${cpf??"—"}</strong></div><div class="kpi"><small>Rdmt / kg</small><strong>${kpf??"—"}</strong></div>`;
   $("cal").innerHTML=t.total?cfg.calibres.map(c=>{const v=t.q[c.id]||0,pc=v/t.total*100;return `<div><span>${esc(c.label)}</span><i style="width:${pc.toFixed(1)}%"></i><span>${v} · ${Math.round(pc)} %</span></div>`}).join(""):"";
   /* tonnage / parcelle */
   const byP=[...group(l,r=>r.parcelle).entries()].sort((a,b)=>ncmp(a[0],b[0]));
-  $("t-par").innerHTML=l.length?`<thead><tr><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Nombre d'équipes</th><th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
-    byP.map(([k,v])=>{const a=agg(v);return `<tr><td>${esc(k)}</td>${cfg.calibres.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td>${new Set(v.map(r=>r.tournee+"|"+r.equipe)).size}</td><td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
-    `</tbody><tfoot><tr><td>Total général</td>${cfg.calibres.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${new Set(l.map(r=>r.tournee+"|"+r.equipe)).size}</td><td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
-  $("t-rdt").innerHTML=rdt.length?`<thead><tr>${dt?"":"<th>Tournée</th>"}<th>Équipe</th><th>Caisses</th><th>Kg</th><th>Effectif</th><th>Rdmt/Femme</th><th>Rdmt/Kg</th><th>Comptées équipe</th><th>Écart</th></tr></thead><tbody>`+
-    rdt.map(({tr,e,a,ef})=>{const ec=a.ndecl?a.ram-a.decl:"";return `<tr>${dt?"":`<td>${R(tr)}</td>`}<td${dt?"":' class="l"'}>${esc(e)}</td><td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||"—"}</td><td>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td><td>${a.ndecl?a.decl:""}</td><td class="${ec<0?"neg":""}">${ec===""?"":ec>0?"+"+ec:ec}</td></tr>`}).join("")+
-    `</tbody><tfoot><tr><td>Total général</td>${dt?"":"<td></td>"}<td>${t.total}</td><td>${t.kg}</td><td>${effTot||""}</td><td>${cpf??""}</td><td>${kpf??""}</td><td>${t.ndecl?t.decl:""}</td><td>${t.ndecl?t.ram-t.decl:""}</td></tr></tfoot>`:none();
-  $("rdt-note").textContent="Rdmt/Femme = caisses ÷ effectif de l'équipe ; Rdmt/Kg = kg ÷ effectif. Effectifs pris dans la page Information. Écart = caisses ramassées − caisses comptées par l'équipe (rouge : manquantes).";
-  /* quantité et heures des voyages : équipes x voyages (tous les voyages de la sélection de tournée) */
-  const maxV=Math.max(0,...day.map(r=>n(r.voyage))),vs=Array.from({length:maxV},(_,i)=>i+1);
-  const v0=toMin(cfg.voyage.debut),vi=cfg.voyage.intervalle;
-  const deb=v=>{const hs=day.filter(r=>n(r.voyage)===v).map(r=>toMin(r.heure)).filter(x=>x!=null);return hs.length?Math.min(...hs):null};
-  const byE=[...group(day,r=>(dt?"":R(r.tournee)+" · ")+r.equipe).entries()].sort((a,b)=>ncmp(a[0],b[0]));
-  $("t-voy").innerHTML=day.length?`<thead><tr><th>Équipe</th>${vs.map(v=>`<th>V${v}</th>`).join("")}<th>Total général</th></tr></thead><tbody>`+
-    `<tr class="sub"><td>Heure début</td>${vs.map(v=>{const d=deb(v),o=v0+(v-1)*vi;return `<td class="${d!=null&&d-o>15?"neg":""}">${fromMin(d)}</td>`}).join("")}<td></td></tr>`+
-    `<tr class="sub"><td>Heure objectif</td>${vs.map(v=>`<td>${fromMin(v0+(v-1)*vi)}</td>`).join("")}<td></td></tr>`+
-    byE.map(([k,v])=>`<tr><td>${esc(k)}</td>${vs.map(x=>`<td>${agg(v.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td class="t">${agg(v).total}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total général</td>${vs.map(x=>`<td>${agg(day.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td>${agg(day).total}</td></tr></tfoot>`:none();
-  $("voy-note").textContent=`Ce tableau montre tous les voyages de la tournée choisie. Heure début = première saisie du voyage ; en rouge si plus de 15 min après l'objectif (1er voyage ${cfg.voyage.debut}, puis toutes les ${vi} min).`;
-  /* synthèse R x V */
-  const all=allRows().filter(r=>r.date===jour),mV=Math.max(1,...all.map(r=>n(r.voyage))),vv=Array.from({length:Math.max(mV,1)},(_,i)=>i+1);
-  const Rs=Array.from({length:cfg.nbR},(_,i)=>i+1);
-  const syn=Rs.map(tr=>{const v=all.filter(r=>r.tournee===tr),a=agg(v),f=ficheOf(jour,tr),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return {tr,v,a,ef}});
+  $("t-par").innerHTML=l.length?`<thead><tr><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
+    byP.map(([k,v])=>{const a=agg(v);return `<tr><td>${esc(k)}</td>${cfg.calibres.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
+    `</tbody><tfoot><tr><td>Total général</td>${cfg.calibres.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
+  $("t-rdt").innerHTML=rdt.length?`<thead><tr><th>Équipe</th><th>Caisses</th><th>Kg</th><th>Effectif</th><th>Rdmt/Femme</th><th>Rdmt/Kg</th></tr></thead><tbody>`+
+    rdt.map(({e,a,ef},i)=>`<tr><td${i===0&&ef?' class="best"':""}>${esc(e)}${i===0&&ef?" ★":""}</td><td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||"—"}</td><td${i===0&&ef?' class="best"':""}>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total général</td><td>${t.total}</td><td>${t.kg}</td><td>${effTot||""}</td><td>${cpf??""}</td><td>${kpf??""}</td></tr></tfoot>`:none();
+  $("rdt-note").textContent="Classement par rendement par femme (caisses ÷ effectif). Rdmt/Kg = kg ÷ effectif. Effectifs pris dans la page Information.";
+  /* quantité et heures des voyages */
+  const ps=dp?[dp]:[...new Set(day.map(r=>r.parcours))].sort(ncmp);
+  const vrows=ps.flatMap(p=>voyTable(day.filter(r=>r.parcours===p)).map(o=>({p,...o})));
+  const sel=dv?vrows.filter(o=>o.v===n(dv)):vrows;
+  const sumI=sel.reduce((a,o)=>a+(o.int||0),0),sumE=sel.reduce((a,o)=>a+(o.ext>0?o.ext:0),0);
+  $("t-voy").innerHTML=sel.length?`<thead><tr>${dp?"":"<th>Parcours</th>"}<th>Voyage</th><th>Heure début</th><th>Heure fin</th><th>Durée (temps interne)</th><th>Temps externe</th><th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
+    sel.map(o=>`<tr>${dp?"":`<td>${esc(o.p)}</td>`}<td${dp?"":' class="l"'}>Voyage ${o.v}</td><td>${fromMin(o.deb)}</td><td>${fromMin(o.fin)}</td><td>${dur(o.int)}</td><td>${o.ext==null?"":dur(o.ext)}</td><td class="t">${o.cais}</td><td>${o.kg}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total</td>${dp?"":"<td></td>"}<td></td><td></td><td>${dur(sumI)}</td><td>${dur(sumE)}</td><td>${agg(dv?l:day).total}</td><td>${agg(dv?l:day).kg}</td></tr></tfoot>`:none();
+  $("voy-note").textContent="Heure début = première saisie du voyage ; heure fin = dernière saisie. Durée (temps interne) = fin − début. Temps externe = temps entre la fin de ce voyage et le début du voyage suivant (transfert du tracteur vers la station).";
+  /* synthèse parcours x voyages */
+  const all=allRows().filter(r=>r.date===jour),mV=Math.max(1,...all.map(r=>r.voyage)),vv=Array.from({length:mV},(_,i)=>i+1);
+  const P=prcsOfDay(jour);
+  const syn=P.map(p=>{const v=all.filter(r=>r.parcours===p),a=agg(v),f=ficheOf(jour,p),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return {p,v,a,ef}});
   const sT=agg(all),sE=syn.reduce((s,x)=>s+x.ef,0);
-  $("t-syn").innerHTML=`<thead><tr><th>Tournée</th>${vv.map(v=>`<th>V ${v}</th>`).join("")}<th>Caisse</th><th>Kg</th><th>Effectif</th><th>Rdmt</th></tr></thead><tbody>`+
-    syn.map(({tr,v,a,ef})=>`<tr><td>${R(tr)}</td>${vv.map(x=>`<td>${agg(v.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||""}</td><td>${ef&&a.total?r1(a.total/ef):""}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total</td>${vv.map(x=>`<td>${agg(all.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td>${sT.total}</td><td>${sT.kg}</td><td>${sE||""}</td><td>${sE&&sT.total?r1(sT.total/sE):""}</td></tr></tfoot>`;
-  const det=sortR(l).reverse();
-  $("t-det").innerHTML=det.length?`<thead><tr><th>Heure</th><th>Tournée</th><th>Voyage</th><th>Équipe</th><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th>Kg</th><th>Comptées</th><th>Observation</th><th></th></tr></thead><tbody>`+
-    det.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${R(r.tournee)}</td><td>${n(r.voyage)}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cfg.calibres.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${+r.kg||0}</td><td>${r.declare==null?"":n(r.declare)}</td><td class="l">${esc(r.obs)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>":none();
+  $("t-syn").innerHTML=P.length?`<thead><tr><th>Parcours</th>${vv.map(v=>`<th>V ${v}</th>`).join("")}<th>Caisse</th><th>Kg</th><th>Effectif</th><th>Rdmt</th></tr></thead><tbody>`+
+    syn.map(({p,v,a,ef})=>`<tr><td>${esc(p)}</td>${vv.map(x=>`<td>${agg(v.filter(r=>r.voyage===x)).total||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||""}</td><td>${ef&&a.total?r1(a.total/ef):""}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total</td>${vv.map(x=>`<td>${agg(all.filter(r=>r.voyage===x)).total||""}</td>`).join("")}<td>${sT.total}</td><td>${sT.kg}</td><td>${sE||""}</td><td>${sE&&sT.total?r1(sT.total/sE):""}</td></tr></tfoot>`:none();
 }
 function renderSel(){
   const all=[...new Set([...days,jour,today()])].sort().reverse();
   $("d-date").innerHTML=all.map(d=>`<option value="${esc(d)}"${d===jour?" selected":""}>${esc(fd(d))}</option>`).join("");
-  const dt=$("d-tour").value;$("d-tour").innerHTML=tourOpts(dt,true);
-  const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>n(r.voyage)));
+  const dp=$("d-prc").value;$("d-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===dp?" selected":""}>${esc(p)}</option>`).join("");
+  const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>r.voyage));
   $("d-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===dv?" selected":""}>Voyage ${v}</option>`).join("");
 }
 const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash()};
-$("d-date").onchange=()=>setJour($("d-date").value);
-$("d-tour").onchange=renderDash;$("d-voy").onchange=renderDash;
+$("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
+$("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
 
 /* ---------- suppression ---------- */
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-del]");if(!b)return;
   const r=allRows().find(x=>x.id===b.dataset.del);if(!r)return;
-  if(!await ask(`Supprimer la saisie équipe ${r.equipe}, ${R(r.tournee)} voyage ${r.voyage} (${r.total} caisses) ?`))return;
+  if(!await ask(`Supprimer la saisie équipe ${r.equipe}, ${r.parcours} voyage ${r.voyage} (${r.total} caisses) ?`))return;
   const path="saisies/"+r.id;
-  if(r.pend){outbox=outbox.filter(x=>x.path!==path);store.set("recolte-outbox2",outbox);etat();render();return}
+  if(r.pend){outbox=outbox.filter(x=>x.path!==path);store.set("recolte-outbox3",outbox);etat();render();return}
   try{await timeout(db.doc(path).delete(),15000)}catch(err){flash("Suppression impossible ("+(err&&err.code||"erreur")+"). Vérifiez le réseau.","err")}
 });
 
@@ -502,13 +504,11 @@ let draft=null;
 function drawParams(){
   draft=JSON.parse(JSON.stringify(cfg));
   $("p-droits").textContent=canAdmin?"Ces paramètres s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seuls le propriétaire et les éditeurs de la page peuvent modifier les paramètres.";
-  $("p-v1").value=draft.voyage.debut;$("p-vint").value=draft.voyage.intervalle;$("p-nbr").value=draft.nbR;
   drawCal();drawPrc();
   document.querySelectorAll("#v-parametres input, #v-parametres button").forEach(x=>x.disabled=!canAdmin);
 }
 function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
-function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g4"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Chef secteur<input data-p="${i}" data-f="chef" value="${esc(p.chef)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label></div>
-  <div class="g3" style="margin-top:8px"><label style="grid-column:span 2">Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
+function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g3"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Chef secteur<input data-p="${i}" data-f="chef" value="${esc(p.chef)}"></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label><label>Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
   <button class="x" type="button" data-rmp="${i}">Retirer ce parcours</button></div>`).join("")}
 $("v-parametres").addEventListener("input",e=>{const t=e.target;
   if(t.dataset.c!=null){const c=draft.calibres[+t.dataset.c];if(t.dataset.f==="kg")c.kg=+t.value||0;else c.label=t.value}
@@ -520,14 +520,13 @@ $("p-addcal").onclick=()=>{draft.calibres.push({id:"cal"+Date.now().toString(36)
 $("p-addprc").onclick=()=>{draft.parcours.push({code:"P"+pad(draft.parcours.length+1),chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]});drawPrc()};
 $("p-save").onclick=async()=>{
   if(!db||!canAdmin)return flash("Modification impossible : base indisponible ou droits insuffisants.","err");
-  draft.voyage={debut:$("p-v1").value||"08:10",intervalle:n($("p-vint").value)||60};draft.nbR=n($("p-nbr").value)||5;
   const c=cleanCfg(draft);
-  if(!await ask(`Enregistrer ${c.calibres.length} calibres, ${c.nbR} tournées et ${c.parcours.length} parcours pour tous les utilisateurs ?`))return;
+  if(!await ask(`Enregistrer ${c.calibres.length} calibres et ${c.parcours.length} parcours pour tous les utilisateurs ?`))return;
   try{await timeout(db.doc("config/ferme").set(c),15000);flash("Paramètres enregistrés.","ok")}
   catch(err){flash("Paramètres non enregistrés ("+(err&&err.code||"erreur")+").","err")}
 };
 
-/* ---------- export Excel (même structure que le fichier de transfert) ---------- */
+/* ---------- export Excel ---------- */
 function sheet(a){const ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=(a[0]||[]).map(h=>({wch:Math.max(9,String(h??"").length+3)}));return ws}
 async function exportXlsx(all){
   if(typeof XLSX==="undefined")return flash("Le module Excel n'a pas pu se charger. Rechargez la page avec du réseau.","err");
@@ -536,25 +535,25 @@ async function exportXlsx(all){
   if(all){if(!db)return flash("Base indisponible.","err");
     try{const [s,f]=await Promise.all([db.collection("saisies").get(),db.collection("fiches").get()]);
       const ids=new Set();l=s.docs.map(d=>{ids.add(d.id);return norm({id:d.id,...d.data()})}).concat(pendOf("saisies/").filter(r=>!ids.has(r.id)).map(r=>norm({...r})));
-      const m=new Map(f.docs.map(d=>{const x=cleanFiche(d.data());return [ficheId(x.date,x.tournee),x]}));for(const x of pendOf("fiches/"))m.set(ficheId(x.date,x.tournee),cleanFiche(x));F=[...m.values()]}
+      const m=new Map(f.docs.map(d=>{const x=cleanFiche(d.data());return [ficheId(x.date,x.parcours),x]}));for(const x of pendOf("fiches/"))m.set(ficheId(x.date,x.parcours),cleanFiche(x));F=[...m.values()]}
     catch(e){return flash("Lecture impossible pour l'export.","err")}}
-  l=sortR(l);F.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.tournee-b.tournee);
-  const C=cfg.calibres,fOf=(d,t)=>F.find(f=>f.date===d&&f.tournee===n(t)),eff=(d,t,e)=>{const f=fOf(d,t),x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
+  l=sortR(l);F.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:ncmp(a.parcours,b.parcours));
+  const C=cfg.calibres,fOf=(d,p)=>F.find(f=>f.date===d&&f.parcours===p),eff=(d,p,e)=>{const f=fOf(d,p),x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
   const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Nom","Parcours","Chef sectéur","Agent de transfer","Tracteur","Nbre d'equipe Charge","Equipe","Effectif"],
-    ...F.flatMap(f=>f.equipes.map((e,i)=>[fd(f.date),R(f.tournee),i?"":f.nom,i?"":f.parcours,i?"":f.chef,i?"":f.agent,i?"":f.tracteur,i?null:(f.nbEquipes||f.equipes.length),e.equipe,e.effectif]))]),"INFO");
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Voyage","Equipe","Parcelle",...C.map(c=>c.label),"Total","Kg","Heur","Caisses comptées équipe","Écart","Observation"],
-    ...l.map(r=>[fd(r.date),R(r.tournee),n(r.voyage),r.equipe,r.parcelle,...C.map(c=>n(r.q[c.id])||null),n(r.total),+r.kg||0,r.heure||"",r.declare==null?null:n(r.declare),r.declare==null?null:n(r.total)-n(r.declare),r.obs||""])]),"la base");
-  const tp=[...group(l,r=>fd(r.date)+"|"+R(r.tournee)+"|"+n(r.voyage)+"|"+r.parcelle).entries()].map(([k,v])=>{const a=agg(v),[d,t,vy,p]=k.split("|");return [d,t,+vy,p,...C.map(c=>a.q[c.id]||null),new Set(v.map(r=>r.equipe)).size,a.total,a.kg]});
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Voyage","Parcelle",...C.map(c=>c.label),"Nombre de Equipe","Caisses","Kg"],...tp]),"Tonnage-Parcelle");
-  const rd=[...group(l,r=>r.date+"|"+r.tournee+"|"+r.equipe).entries()].map(([k,v])=>{const [d,t,e]=k.split("|"),a=agg(v),ef=eff(d,t,e);return [fd(d),R(t),e,a.total,a.kg,ef||null,ef?r1(a.total/ef):null,ef?r1(a.kg/ef):null,a.ndecl?a.decl:null,a.ndecl?a.ram-a.decl:null]});
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Equipe","Caisses","Kg","Effectif","Rdmt/Femme","Rdmt/Kg","Caisses comptées équipe","Écart"],...rd]),"Rendement");
-  const mV=Math.max(1,...l.map(r=>n(r.voyage))),vs=Array.from({length:mV},(_,i)=>i+1),v0=toMin(cfg.voyage.debut),vi=cfg.voyage.intervalle;
-  const qv=[...group(l,r=>fd(r.date)+"|"+R(r.tournee)+"|"+r.equipe).entries()].map(([k,v])=>[...k.split("|"),...vs.map(x=>agg(v.filter(r=>n(r.voyage)===x)).total||null),agg(v).total]);
-  const hv=[...group(l,r=>fd(r.date)+"|"+R(r.tournee)).entries()].map(([k,v])=>[...k.split("|"),"Heure début",...vs.map(x=>{const hs=v.filter(r=>n(r.voyage)===x).map(r=>toMin(r.heure)).filter(h=>h!=null);return hs.length?fromMin(Math.min(...hs)):""}),""]);
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Equipe",...vs.map(v=>"V"+v),"Total général"],["","","Heure objectif",...vs.map(v=>fromMin(v0+(v-1)*vi)),""],...hv,...qv]),"Voyage");
-  const sy=[...group(l,r=>r.date+"|"+r.tournee).entries()].map(([k,v])=>{const [d,t]=k.split("|"),a=agg(v),f=fOf(d,t),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return [fd(d),R(t),...vs.map(x=>agg(v.filter(r=>n(r.voyage)===x)).total||null),a.total,a.kg,ef||null,ef?r1(a.total/ef):null]});
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée",...vs.map(v=>"V "+v),"Caisse","Kg","effectif","Rdmt"],...sy]),"Synthes");
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Agent de transfer","Chef sectéur","Tracteur","Nbre d'equipe Charge","Equipe","Effectif"],
+    ...F.flatMap(f=>f.equipes.map((e,i)=>[fd(f.date),i?"":f.parcours,i?"":f.agent,i?"":f.chef,i?"":f.tracteur,i?null:(f.nbEquipes||f.equipes.length),e.equipe,e.effectif]))]),"INFO");
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Voyage","Equipe","Parcelle",...C.map(c=>c.label),"Total","Kg","Heur","Observation"],
+    ...l.map(r=>[fd(r.date),r.parcours,r.voyage,r.equipe,r.parcelle,...C.map(c=>n(r.q[c.id])||null),n(r.total),+r.kg||0,r.heure||"",r.obs||""])]),"la base");
+  const tp=[...group(l,r=>fd(r.date)+"|"+r.parcours+"|"+r.parcelle).entries()].map(([k,v])=>{const a=agg(v);return [...k.split("|"),...C.map(c=>a.q[c.id]||null),a.total,a.kg]});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Parcelle",...C.map(c=>c.label),"Caisses","Kg"],...tp]),"Tonnage-Parcelle");
+  const rd=[...group(l,r=>r.date+"|"+r.parcours+"|"+r.equipe).entries()].map(([k,v])=>{const [d,p,e]=k.split("|"),a=agg(v),ef=eff(d,p,e);return {d,row:[fd(d),p,e,a.total,a.kg,ef||null,ef?r1(a.total/ef):null,ef?r1(a.kg/ef):null],rf:ef?a.total/ef:-1}})
+    .sort((x,y)=>(x.d<y.d?-1:x.d>y.d?1:0)||y.rf-x.rf).map(x=>x.row);
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Equipe","Caisses","Kg","Effectif","Rdmt/Femme","Rdmt/Kg"],...rd]),"Rendement");
+  const vy=[...group(l,r=>r.date+"|"+r.parcours).entries()].flatMap(([k,v])=>{const [d,p]=k.split("|");return voyTable(v).map(o=>[fd(d),p,o.v,fromMin(o.deb),fromMin(o.fin),o.int,o.ext,o.cais,o.kg])});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Voyage","Heure début","Heure fin","Durée / temps interne (min)","Temps externe (min)","Caisses","Kg"],...vy]),"Voyage");
+  const mV=Math.max(1,...l.map(r=>r.voyage)),vs=Array.from({length:mV},(_,i)=>i+1);
+  const sy=[...group(l,r=>r.date+"|"+r.parcours).entries()].map(([k,v])=>{const [d,p]=k.split("|"),a=agg(v),f=fOf(d,p),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return [fd(d),p,...vs.map(x=>agg(v.filter(r=>r.voyage===x)).total||null),a.total,a.kg,ef||null,ef?r1(a.total/ef):null]});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours",...vs.map(v=>"V "+v),"Caisse","Kg","effectif","Rdmt"],...sy]),"Synthes");
   const ta=agg(l);
   XLSX.utils.book_append_sheet(wb,sheet([["Calibre","Caisses","Kg par caisse","Total Kg","% calibre"],...C.map(c=>[c.label,ta.q[c.id]||0,c.kg,(ta.q[c.id]||0)*c.kg,ta.total?Math.round((ta.q[c.id]||0)/ta.total*1000)/10:0]),["Total",ta.total,null,ta.kg,100]]),"Calibre");
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
@@ -566,24 +565,25 @@ $("x-tout").onclick=()=>exportXlsx(true);
 
 /* ---------- navigation ---------- */
 function route(){const v=(location.hash||"").slice(1);
-  const ok=["information","base","resultat","parametres"].includes(v)?v:(ficheOf(jour,tour)?"base":"information");
+  const ok=["information","base","resultat","parametres"].includes(v)?v:(allFiches().some(f=>f.date===today())?"base":"information");
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
   document.querySelectorAll("header nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
   if(ok==="parametres")drawParams();if(ok==="information"){iDirty=false;renderInfo()}}
 addEventListener("hashchange",route);
 
-/* ---------- base de données ---------- */
-function setJour(d){
-  jour=d;iDirty=false;
-  subs.forEach(u=>u());subs=[];rows=[];fiches=[];render();
-  if(!db)return;
+/* ---------- base de données : on écoute aujourd'hui (saisie) + le jour affiché ---------- */
+const subsByDay=new Map(),dataByDay=new Map();
+function rebuild(){rows=[...dataByDay.values()].flatMap(x=>x.rows);fiches=[...dataByDay.values()].flatMap(x=>x.fiches);render()}
+function subscribe(d){
+  if(!db||subsByDay.has(d))return;
+  const keep=new Set([today(),jour,iDate]);
+  for(const [k,u] of subsByDay)if(!keep.has(k)){u.forEach(f=>f());subsByDay.delete(k);dataByDay.delete(k)}
+  const slot={rows:[],fiches:[]};dataByDay.set(d,slot);
   const timer=setTimeout(()=>etat("Données pas encore joignables — les saisies restent sur le téléphone et partiront dès que le réseau revient."),10000);
-  subs.push(db.collection("saisies").where("date","==",d).onSnapshot(s=>{
-    rows=s.docs.map(x=>norm({id:x.id,...x.data()}));
-    if(!s.metadata.fromCache){clearTimeout(timer);etat("Connecté — données partagées en direct")}
-    render();
-  },err=>{clearTimeout(timer);etat("Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page quand le réseau revient.")}));
-  subs.push(db.collection("fiches").where("date","==",d).onSnapshot(s=>{fiches=s.docs.map(x=>cleanFiche(x.data()));render()},()=>{}));
+  subsByDay.set(d,[
+    db.collection("saisies").where("date","==",d).onSnapshot(s=>{slot.rows=s.docs.map(x=>norm({id:x.id,...x.data()}));if(!s.metadata.fromCache){clearTimeout(timer);etat("Connecté — données partagées en direct")}rebuild()},
+      err=>{clearTimeout(timer);etat("Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page quand le réseau revient.")}),
+    db.collection("fiches").where("date","==",d).onSnapshot(s=>{slot.fiches=s.docs.map(x=>cleanFiche(x.data()));rebuild()},()=>{})]);
 }
 drawCrates();render();route();etat();
 (async()=>{
@@ -592,9 +592,9 @@ drawCrates();render();route();etat();
   const user=await claude.use("user");
   if(user){try{if(user.can&&await user.can("data.write")===false)canWrite=false}catch(e){}try{canAdmin=user.canEdit?!!(await user.canEdit()):false}catch(e){}}
   if(!canWrite)flash("Accès en lecture seule : la saisie est réservée aux contributeurs.","info");
-  db.doc("config/ferme").onSnapshot(s=>{if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg2",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
+  db.doc("config/ferme").onSnapshot(s=>{if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
   db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderSel()},()=>{});
-  setJour(jour);flush();
+  subscribe(today());flush();route();
 })();
 }
 </script>
