@@ -3,128 +3,181 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Récolte – saisie des caisses</title>
+<title>Récolte – transfert des caisses</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Cairo:wght@500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: outil de terrain, net et rassurant, chiffres gros et lisibles en plein soleil
-   IDEA: le bon de ramassage en caisses — tampon, colonnes, total au pied
-   PICTURE: les trois compteurs de caisses par calibre, grands, au centre de l'écran
-   COLOUR and TYPE: vert feuille dominant, bois de caisse en appui, rouge tomate pour le total; Barlow Condensed / Barlow
-   LAYOUT: une colonne au téléphone; au PC, tableau de bord en grille, tableaux alignés à droite */
+/* VOICE: outil de terrain, net, chiffres gros et lisibles en plein soleil
+   IDEA: le fichier de transfert — INFO du jour, la base des voyages, les tableaux DR (résultats)
+   PICTURE: les compteurs de caisses par calibre, grands, au centre de l'écran
+   COLOUR and TYPE: vert feuille dominant, bois de caisse en appui, rouge tomate pour les totaux; Barlow Condensed / Barlow
+   LAYOUT: une colonne au téléphone; au PC, résultats en tableaux pleine largeur, chiffres alignés à droite */
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f6f1,#121612);--card:light-dark(#fff,#1b211b);--ink:light-dark(#18231a,#e6ece5);--mute:light-dark(#5d6b5f,#9aab9c);
 --line:light-dark(#dfe5dc,#2c352c);--leaf:light-dark(#1f6b35,#4caf6a);--leaf2:light-dark(#e3f1e5,#1f3324);--wood:light-dark(#b9793c,#d39a5e);
---accent:light-dark(#c8362b,#ff6b5e);--p:light-dark(#a87a00,#e3b53c);--m:light-dark(#c25b0c,#f08a3a);--g:light-dark(#b3261e,#ff6b5e)}
+--accent:light-dark(#c8362b,#ff6b5e);--warn:light-dark(#fdf1d8,#3a2f16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 .ar{font-family:Cairo,system-ui,sans-serif;font-size:.85em;color:var(--mute);font-weight:500}
-header{background:var(--leaf);color:#fff;padding:10px max(4vw,12px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;position:sticky;top:0;z-index:5}
-header h1{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1 1 auto;letter-spacing:.01em}
-header nav{display:flex;gap:6px}
-header nav a{color:#fff;text-decoration:none;font-weight:600;padding:9px 14px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+header{background:var(--leaf);color:#fff;padding:8px max(3vw,10px);position:sticky;top:0;z-index:5}
+.hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;max-width:1180px;margin:0 auto}
+header h1{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1 1 auto}
+header nav{display:flex;flex-wrap:wrap;gap:4px}
+header nav a{color:#fff;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:8px;min-height:44px;display:flex;align-items:center;gap:6px}
+header nav a i{font-style:normal;background:rgba(255,255,255,.25);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px}
 header nav a[aria-current]{background:rgba(255,255,255,.22)}
-#etat{font-size:13px;opacity:.9;width:100%}
+#etat{font-size:13px;opacity:.95;width:100%}
+#etat b{background:#fff;color:var(--accent);border-radius:6px;padding:0 6px;margin-left:6px}
 main{max-width:1180px;margin:0 auto;padding:14px max(3vw,10px) 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
 h3{font:700 19px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
 label{display:block;font-weight:600;font-size:15px}
-input,select{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
+label small{font-weight:400;color:var(--mute)}
+input,select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
-.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
-@media(max-width:700px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.lg{font-weight:700;margin:16px 0 8px;display:flex;gap:8px;align-items:baseline}
-.pills{display:flex;flex-wrap:wrap;gap:8px}
-.pill{min-width:52px;height:52px;border-radius:12px;border:2px solid var(--leaf);background:transparent;color:var(--leaf);font:700 22px "Barlow Condensed",sans-serif;cursor:pointer}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+@media(max-width:700px){.g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lg{font-weight:700;margin:16px 0 8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.lg small{font-weight:500;color:var(--mute)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{min-width:56px;height:52px;padding:0 10px;border-radius:12px;border:2px solid var(--leaf);background:transparent;color:var(--leaf);font:700 21px "Barlow Condensed",sans-serif;cursor:pointer;position:relative}
 .pill[aria-pressed=true]{background:var(--leaf);color:#fff}
-.pill.plus{border-style:dashed;font-size:18px}
-.crates{display:grid;gap:10px;margin-top:6px}
-.crate{display:grid;grid-template-columns:6.5em 56px minmax(0,1fr) 56px;gap:8px;align-items:center;padding:8px;border-radius:12px;background:var(--leaf2);border-left:6px solid var(--c)}
-.crate b{font:700 20px "Barlow Condensed",sans-serif;color:var(--c)}
-.crate button{height:60px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:30px;cursor:pointer}
+.pill.done::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--wood)}
+.pill.wood{border-color:var(--wood);color:var(--wood)}.pill.wood[aria-pressed=true]{background:var(--wood);color:#fff}
+.pills input{width:7em;margin:0}
+.crates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+@media(max-width:760px){.crates{grid-template-columns:minmax(0,1fr)}}
+.crate{display:grid;grid-template-columns:6.4em 54px minmax(0,1fr) 54px;gap:8px;align-items:center;padding:8px;border-radius:12px;background:var(--leaf2)}
+.crate b{font:700 19px/1.05 "Barlow Condensed",sans-serif}
+.crate b small{display:block;font:500 12px Barlow,sans-serif;color:var(--mute)}
+.crate button{height:56px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:28px;cursor:pointer}
 .crate button:active{transform:scale(.96)}
-.crate input{height:60px;text-align:center;font:700 32px "Barlow Condensed",sans-serif;margin:0;background:var(--card)}
-.c1{--c:var(--p)}.c2{--c:var(--m)}.c3{--c:var(--g)}
-.tot{display:flex;justify-content:flex-end;align-items:baseline;gap:8px;margin:12px 4px 0;font-weight:600}
-.tot span{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
-.go{width:100%;min-height:60px;margin-top:14px;border:0;border-radius:14px;background:var(--leaf);color:#fff;font:700 24px "Barlow Condensed",sans-serif;cursor:pointer}
+.crate input{height:56px;text-align:center;font:700 30px "Barlow Condensed",sans-serif;margin:0;background:var(--card)}
+.tot{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:4px 16px;margin:12px 4px 0;font-weight:600}
+.tot span{font:700 38px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
+.go{width:100%;min-height:58px;margin-top:14px;border:0;border-radius:14px;background:var(--leaf);color:#fff;font:700 23px "Barlow Condensed",sans-serif;cursor:pointer}
 .go:disabled{opacity:.55;cursor:default}
-.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--leaf);background:var(--card);color:var(--leaf);font:600 15px Barlow,sans-serif;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--leaf);background:var(--card);color:var(--leaf);font:600 15px Barlow,sans-serif;cursor:pointer}
 .btn.pri{background:var(--leaf);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
 .x{border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer;min-height:36px;padding:4px 8px}
 .msg{padding:12px 14px;border-radius:10px;margin-bottom:12px;font-weight:600;display:none}
 .msg.ok{display:block;background:var(--leaf2);color:var(--leaf)}
 .msg.err{display:block;background:light-dark(#fdecea,#3a1d1b);color:var(--accent)}
+.msg.info{display:block;background:var(--warn);color:var(--ink)}
+.fiche{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 12px;border-radius:10px;background:var(--leaf2);font-size:15px;margin-bottom:12px}
+.fiche b{font-weight:700}
+.fiche.no{background:var(--warn)}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th{font-weight:600;color:var(--mute);font-size:13px;text-align:right}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px}
 th:first-child,td:first-child{text-align:left}
-td.t{font-weight:700}
+td.t{font-weight:700}td.l{text-align:left}
+td.neg{color:var(--accent);font-weight:700}
+tr.pend td{background:var(--warn)}
+tr.sub td{color:var(--mute);font-size:13px}
 tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .scroll{overflow-x:auto}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 4px}
-@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.kpi{border-radius:12px;padding:12px 14px;background:var(--leaf2);border-left:6px solid var(--c,var(--leaf))}
+.efft td input{margin:0;min-height:40px;padding:6px 8px}
+.efft td:first-child{width:45%}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border-radius:12px;padding:12px 14px;background:var(--leaf2)}
 .kpi small{display:block;color:var(--mute);font-weight:600}
-.kpi strong{font:700 clamp(30px,6vw,46px)/1.05 "Barlow Condensed",sans-serif;color:var(--c,var(--ink))}
-.kpi.all{--c:var(--accent)}
-.bar{height:10px;border-radius:5px;background:var(--line);display:flex;overflow:hidden;margin:12px 0 2px}
-.bar i{display:block;height:100%;background:var(--c)}
-.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.dash .card{margin:0}.dash .wide{grid-column:1/-1}
-@media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
+.kpi strong{font:700 clamp(28px,5vw,42px)/1.05 "Barlow Condensed",sans-serif}
+.kpi.a strong{color:var(--accent)}
+.cal{display:grid;gap:6px;margin-top:12px}
+.cal div{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.cal i{display:block;height:12px;border-radius:6px;background:var(--wood)}
+.cal span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.tools label{flex:1 1 200px}
+.tools label{flex:1 1 160px}
 .empty{color:var(--mute);margin:4px 0}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.prc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.calrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:6px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
 #modal.on{display:flex}
-#modal .card{max-width:420px;width:100%;margin:0}
+#modal .card{max-width:440px;width:100%;margin:0}
 #modal p{font-size:18px;margin:0 0 16px}
 #modal .row{display:flex;gap:10px;justify-content:flex-end}
 [hidden]{display:none!important}
-@media(max-width:600px){table{font-size:14px}th,td{padding:7px 6px}.crate{grid-template-columns:5em 50px minmax(0,1fr) 50px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 6px}.crate{grid-template-columns:5.6em 50px minmax(0,1fr) 50px}}
 @media(prefers-reduced-motion:reduce){.crate button:active{transform:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Récolte — caisses par point <span class="ar" style="color:#d8efd9">صناديق الجني</span></h1>
+<header><div class="hd">
+  <h1>Récolte — fichier de transfert</h1>
   <nav>
-    <a href="#saisie" id="nav-saisie">Saisie</a>
-    <a href="#tableau" id="nav-tableau">Tableau de bord</a>
+    <a href="#information" data-v="information"><i>1</i>Information</a>
+    <a href="#base" data-v="base"><i>2</i>La base</a>
+    <a href="#resultat" data-v="resultat"><i>3</i>Résultat</a>
+    <a href="#parametres" data-v="parametres">Paramètres</a>
   </nav>
   <div id="etat">Connexion à la base…</div>
-</header>
+</div></header>
 
 <main>
-<!-- ===================== SAISIE ===================== -->
-<section id="v-saisie">
-  <div id="msg" class="msg" role="status"></div>
+<div id="msg" class="msg" role="status"></div>
+
+<!-- ===================== 1. INFORMATION ===================== -->
+<section id="v-information" data-view hidden>
+  <div class="card">
+    <h2>Information du jour <span class="ar">معلومات اليوم</span></h2>
+    <p class="note" style="margin:-6px 0 12px">À remplir une fois en début de journée, pour chaque tournée (R01, R02…).</p>
+    <div class="g4">
+      <label>Date<input type="date" id="i-date"></label>
+      <label>Tournée (R)<select id="i-tour"></select></label>
+      <label>Nom<input type="text" id="i-nom" placeholder="ex. Souad"></label>
+      <label>Parcours<input type="text" id="i-prc" list="dl-prc" placeholder="ex. P01"></label>
+      <label>Chef secteur<input type="text" id="i-chef"></label>
+      <label>Agent de transfert<input type="text" id="i-agent"></label>
+      <label>Tracteur<input type="text" id="i-trac" placeholder="ex. ESH01"></label>
+      <label>Nbre d'équipes chargées<input type="number" id="i-nbeq" min="0" inputmode="numeric"></label>
+    </div>
+    <datalist id="dl-prc"></datalist>
+    <h3 style="margin-top:18px">Effectif par équipe <span class="ar">عدد العاملات</span></h3>
+    <div class="scroll"><table class="efft"><thead><tr><th>Équipe</th><th style="text-align:left">Effectif</th><th></th></tr></thead><tbody id="i-eff"></tbody>
+      <tfoot><tr><td>Total</td><td id="i-efft" style="text-align:left"></td><td></td></tr></tfoot></table></div>
+    <div class="tools" style="margin-top:10px">
+      <button class="btn" type="button" id="i-add">Ajouter une équipe</button>
+      <button class="btn" type="button" id="i-prev">Reprendre la fiche précédente</button>
+    </div>
+    <button class="go" type="button" id="i-save">Enregistrer l'information du jour</button>
+  </div>
+</section>
+
+<!-- ===================== 2. LA BASE ===================== -->
+<section id="v-base" data-view hidden>
   <form class="card" id="f">
-    <h2>Saisie au point de ramassage <span class="ar">الإدخال في نقطة الجمع</span></h2>
+    <h2>La base — saisie des voyages <span class="ar">الإدخال</span></h2>
     <div class="g4">
       <label>Date<input type="date" id="f-date" required></label>
-      <label>Tournée <span class="ar">الدورة</span><input type="number" id="f-tour" min="1" value="1" inputmode="numeric" required></label>
-      <label>Voyage <span class="ar">الرحلة</span><input type="number" id="f-voy" min="1" value="1" inputmode="numeric" required></label>
-      <label>Agent <span class="ar">العون</span><input type="text" id="f-agent" placeholder="Nom" autocomplete="name"></label>
+      <label>Tournée (R)<select id="f-tour"></select></label>
+      <label>Voyage<input type="number" id="f-voy" min="1" value="1" inputmode="numeric" required></label>
+      <label>Heure <small>auto si vide</small><input type="time" id="f-heure"></label>
     </div>
+    <div id="f-fiche" class="fiche" style="margin-top:12px"></div>
 
-    <div class="lg">Équipe <span class="ar">الفرقة</span></div>
+    <div class="lg">Équipe <span class="ar">الفرقة</span> <small id="eq-info"></small></div>
     <div class="pills" id="eq"></div>
 
-    <div class="lg">Point de ramassage <span class="ar">نقطة الجمع</span></div>
-    <div class="pills" id="pt"></div>
+    <div class="lg">Parcelle <span class="ar">القطعة</span></div>
+    <div class="pills" id="pa"></div>
 
     <div class="lg">Caisses par calibre <span class="ar">عدد الصناديق حسب الكاليبر</span></div>
     <div class="crates" id="crates"></div>
-    <div class="tot">Total <span id="f-tot">0</span> caisses</div>
+    <div class="tot">Total <span id="f-tot">0</span> caisses · <span id="f-kg" style="font-size:26px;color:var(--ink)">0</span> kg</div>
 
-    <label style="margin-top:12px">Observation<input type="text" id="f-obs" placeholder="Optionnel"></label>
-    <button class="go" id="go" type="submit" disabled>Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
+    <div class="g3" style="margin-top:12px">
+      <label>Caisses comptées par l'équipe <small>(optionnel, pour l'écart)</small><input type="number" id="f-decl" min="0" inputmode="numeric"></label>
+      <label style="grid-column:span 2">Observation<input type="text" id="f-obs" placeholder="Optionnel"></label>
+    </div>
+    <button class="go" id="go" type="submit">Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
   </form>
 
   <div class="card">
@@ -134,27 +187,47 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
   </div>
 </section>
 
-<!-- ===================== TABLEAU DE BORD ===================== -->
-<section id="v-tableau" hidden>
+<!-- ===================== 3. RÉSULTAT ===================== -->
+<section id="v-resultat" data-view hidden>
   <div class="card">
     <div class="tools">
-      <label>Date affichée
-        <select id="d-date"></select>
-      </label>
+      <label>Date<select id="d-date"></select></label>
+      <label>Tournée<select id="d-tour"></select></label>
+      <label>Voyage<select id="d-voy"></select></label>
       <button class="btn pri" type="button" id="x-jour">Excel — ce jour</button>
       <button class="btn" type="button" id="x-tout">Excel — toutes les dates</button>
     </div>
-    <h2 style="margin-top:16px" id="d-title">Récolte du jour</h2>
+    <h2 style="margin-top:16px" id="d-title">Résultat</h2>
+    <div id="d-fiche" class="fiche"></div>
     <div class="kpis" id="kpis"></div>
-    <div class="bar" id="bar"></div>
-    <p class="note" id="d-note"></p>
+    <div class="cal" id="cal"></div>
   </div>
-  <div class="dash">
-    <div class="card"><h3>Par tournée</h3><div class="scroll"><table id="t-tour"></table></div></div>
-    <div class="card"><h3>Par équipe</h3><div class="scroll"><table id="t-eq"></table></div></div>
-    <div class="card wide"><h3>Par voyage</h3><div class="scroll"><table id="t-voy"></table></div></div>
-    <div class="card wide"><h3>Par tournée et par équipe</h3><div class="scroll"><table id="t-te"></table></div></div>
-    <div class="card wide"><h3>Détail des saisies</h3><div class="scroll"><table id="t-det"></table></div></div>
+  <div class="card"><h3>Tonnage / Parcelle</h3><div class="scroll"><table id="t-par"></table></div></div>
+  <div class="card"><h3>Rendement des équipes</h3><div class="scroll"><table id="t-rdt"></table></div><p class="note" id="rdt-note"></p></div>
+  <div class="card"><h3>Quantité et heures des voyages</h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
+  <div class="card"><h3>Synthèse</h3><div class="scroll"><table id="t-syn"></table></div></div>
+  <div class="card"><h3>Détail des saisies</h3><div class="scroll"><table id="t-det"></table></div></div>
+</section>
+
+<!-- ===================== PARAMÈTRES ===================== -->
+<section id="v-parametres" data-view hidden>
+  <div class="card">
+    <h2>Paramètres de la ferme</h2>
+    <p class="note" id="p-droits"></p>
+    <h3 style="margin-top:14px">Calibres et poids d'une caisse</h3>
+    <div id="p-cal"></div>
+    <button class="btn" type="button" id="p-addcal">Ajouter un calibre</button>
+    <h3 style="margin-top:20px">Voyages</h3>
+    <div class="g3">
+      <label>Heure objectif du 1er voyage<input type="time" id="p-v1"></label>
+      <label>Intervalle entre voyages (minutes)<input type="number" id="p-vint" min="5" inputmode="numeric"></label>
+      <label>Nombre de tournées (R)<input type="number" id="p-nbr" min="1" max="20" inputmode="numeric"></label>
+    </div>
+    <h3 style="margin-top:20px">Parcours (valeurs proposées dans la page Information)</h3>
+    <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61).</p>
+    <div id="p-prc" style="margin-top:8px"></div>
+    <button class="btn" type="button" id="p-addprc">Ajouter un parcours</button>
+    <button class="go" type="button" id="p-save">Enregistrer les paramètres</button>
   </div>
 </section>
 </main>
@@ -164,176 +237,364 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 {
-const CAL=[["petit","Petit"],["moyen","Moyen"],["gros","Gros"]];
-const NB_EQ=5;
+/* ---------- utilitaires ---------- */
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const n=v=>Math.max(0,parseInt(v,10)||0);
-const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const fd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:esc(s)};
-let pref={};try{pref=JSON.parse(localStorage.getItem("recolte-pref")||"{}")}catch(e){}
-const savePref=()=>{try{localStorage.setItem("recolte-pref",JSON.stringify(pref))}catch(e){}};
+const r1=v=>Math.round(v*10)/10;
+const pad=x=>String(x).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+const fd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:String(s||"")};
+const toMin=h=>{const m=/^(\d\d?):(\d\d)/.exec(h||"");return m?+m[1]*60+ +m[2]:null};
+const fromMin=x=>x==null?"":pad(Math.floor(x/60)%24)+":"+pad(x%60);
+const R=t=>"R"+pad(n(t));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const list=s=>String(s||"").split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean).slice(0,60);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ncmp=(a,b)=>{const x=parseFloat(a),y=parseFloat(b);return !isNaN(x)&&!isNaN(y)&&x!==y?x-y:String(a).localeCompare(String(b),"fr",{numeric:true})};
+const ficheId=(d,t)=>`${d}_${R(t)}`;
 
-let db=null,dl=null,rows=[],days=[],jour=today(),unsub=null,canWrite=true;
-let eq=pref.eq||1,pt=pref.pt||1,nbPts=Math.max(10,pt);
-$("f-date").value=jour;$("f-tour").value=pref.tour||1;$("f-voy").value=pref.voy||1;$("f-agent").value=pref.agent||"";
+/* ---------- configuration ---------- */
+const DEFAUT={calibres:[{id:"brq400",label:"BRQ 400g",kg:4},{id:"brq500",label:"BRQ 500g",kg:5},{id:"c1216",label:"(12-16)",kg:3},{id:"c1620",label:"(16-20)",kg:3},{id:"c20",label:"(+20)",kg:3},{id:"cat2",label:"CAT2",kg:3}],
+  voyage:{debut:"08:10",intervalle:60},nbR:5,
+  parcours:[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};
+function cleanCfg(c){
+  const o={calibres:[],voyage:{},nbR:Math.min(20,Math.max(1,n(c&&c.nbR)||5)),parcours:[]};
+  for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0)})}
+  if(!o.calibres.length)o.calibres=DEFAUT.calibres;
+  const v=c&&c.voyage||{};o.voyage={debut:/^\d\d:\d\d$/.test(v.debut)?v.debut:"08:10",intervalle:Math.max(5,n(v.intervalle)||60)};
+  for(const p of (Array.isArray(c&&c.parcours)?c.parcours:[]).slice(0,30)){const code=String(p.code||"").trim().slice(0,20);if(!code||o.parcours.some(q=>q.code===code))continue;
+    o.parcours.push({code,chef:String(p.chef||"").slice(0,40),agent:String(p.agent||"").slice(0,40),tracteur:String(p.tracteur||"").slice(0,20),equipes:(Array.isArray(p.equipes)?p.equipes:list(p.equipes)).map(String).slice(0,60),parcelles:(Array.isArray(p.parcelles)?p.parcelles:list(p.parcelles)).map(String).slice(0,60)})}
+  if(!o.parcours.length)o.parcours=DEFAUT.parcours;
+  return o}
+let cfg=cleanCfg(store.get("recolte-cfg2",DEFAUT));
+const prcOf=code=>cfg.parcours.find(p=>p.code===code);
+const kgOf=q=>cfg.calibres.reduce((a,c)=>a+n(q&&q[c.id])*c.kg,0);
+const totOf=q=>Object.values(q||{}).reduce((a,v)=>a+n(v),0);
+const norm=r=>{if(!r.q)r.q={petit:n(r.petit),moyen:n(r.moyen),gros:n(r.gros)};r.total=n(r.total)||totOf(r.q);r.kg=r.kg!=null?+r.kg||0:kgOf(r.q);r.equipe=String(r.equipe??"");r.parcelle=r.parcelle||"—";r.tournee=n(r.tournee)||1;return r};
+const cleanFiche=f=>({date:String(f.date||""),tournee:n(f.tournee)||1,nom:String(f.nom||"").slice(0,40),parcours:String(f.parcours||"").slice(0,20),chef:String(f.chef||"").slice(0,40),agent:String(f.agent||"").slice(0,40),tracteur:String(f.tracteur||"").slice(0,20),nbEquipes:n(f.nbEquipes),
+  equipes:(Array.isArray(f.equipes)?f.equipes:[]).map(e=>({equipe:String(e.equipe||"").trim().slice(0,10),effectif:n(e.effectif)})).filter(e=>e.equipe).slice(0,60),ts:n(f.ts)});
 
-/* ---------- confirmation ---------- */
+/* ---------- état ---------- */
+let db=null,dl=null,canWrite=true,canAdmin=false;
+let rows=[],fiches=[],days=[],jour=today(),subs=[];
+let outbox=store.get("recolte-outbox2",[]);           /* [{path, data}] */
+let pref=store.get("recolte-pref2",{});
+let tour=n(pref.tour)||1,eq="",pa="";
+$("f-voy").value=pref.voy||1;
+
+/* ---------- messages & confirmation ---------- */
 let mRes=null;
 const ask=t=>new Promise(r=>{$("m-txt").textContent=t;$("modal").classList.add("on");mRes=r;$("m-yes").focus()});
 const close=v=>{$("modal").classList.remove("on");mRes&&mRes(v);mRes=null};
 $("m-yes").onclick=()=>close(true);$("m-no").onclick=()=>close(false);
 $("modal").onclick=e=>{if(e.target.id==="modal")close(false)};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mRes)close(false)});
-const flash=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k;clearTimeout(flash.t);flash.t=setTimeout(()=>m.className="msg",6000)};
+const flash=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k;clearTimeout(flash.t);flash.t=setTimeout(()=>m.className="msg",7000);m.scrollIntoView({block:"nearest"})};
+let etatTxt="Connexion à la base…";
+function etat(t){if(t)etatTxt=t;const p=outbox.length;$("etat").innerHTML=esc(etatTxt)+(p?`<b>${p} envoi${p>1?"s":""} en attente</b>`:"")}
 
-/* ---------- formulaire ---------- */
-function drawPills(){
-  $("eq").innerHTML=Array.from({length:NB_EQ},(_,i)=>`<button type="button" class="pill" data-eq="${i+1}" aria-pressed="${i+1===eq}">${i+1}</button>`).join("");
-  $("pt").innerHTML=Array.from({length:nbPts},(_,i)=>`<button type="button" class="pill" data-pt="${i+1}" aria-pressed="${i+1===pt}">${i+1}</button>`).join("")+`<button type="button" class="pill plus" id="addpt" aria-label="Ajouter un point">+</button>`;
+/* ---------- données combinées (base + en attente) ---------- */
+const pendOf=pre=>outbox.filter(o=>o.path.startsWith(pre)).map(o=>o.data);
+function allRows(){const ids=new Set(rows.map(r=>r.id));return [...rows,...pendOf("saisies/").filter(r=>!ids.has(r.id)).map(r=>norm({...r,pend:true}))]}
+function allFiches(){const m=new Map(fiches.map(f=>[ficheId(f.date,f.tournee),f]));for(const f of pendOf("fiches/"))m.set(ficheId(f.date,f.tournee),{...cleanFiche(f),pend:true});return [...m.values()]}
+const ficheOf=(d,t)=>allFiches().find(f=>f.date===d&&f.tournee===n(t));
+const effOf=(d,t,e)=>{const f=ficheOf(d,t);const x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
+const sortR=l=>[...l].sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:0)||a.tournee-b.tournee||n(a.voyage)-n(b.voyage)||(toMin(a.heure)??0)-(toMin(b.heure)??0)||n(a.ts)-n(b.ts));
+function agg(l){const t={q:{},total:0,kg:0,nb:0,decl:0,ndecl:0,ram:0};for(const r of l){for(const k in r.q)t.q[k]=(t.q[k]||0)+n(r.q[k]);t.total+=n(r.total);t.kg+=+r.kg||0;t.nb++;if(r.declare!=null){t.decl+=n(r.declare);t.ram+=n(r.total);t.ndecl++}}return t}
+function group(l,f){const m=new Map();for(const r of l){const k=f(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m}
+const tourOpts=(sel,all)=>(all?`<option value="">Toutes</option>`:"")+Array.from({length:cfg.nbR},(_,i)=>i+1).map(t=>`<option value="${t}"${t===n(sel)?" selected":""}>${R(t)}${ficheOf(jour,t)?" — "+esc(ficheOf(jour,t).nom||ficheOf(jour,t).parcours):""}</option>`).join("");
+
+/* ---------- envoi (fonctionne hors connexion) ---------- */
+function queue(path,data){outbox=outbox.filter(o=>o.path!==path);outbox.push({path,data});store.set("recolte-outbox2",outbox);etat();flush()}
+let flushing=false;
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:"timeout"}),ms))]);
+async function flush(){
+  if(flushing||!db||!outbox.length)return;flushing=true;
+  try{for(const o of [...outbox]){
+    try{await timeout(db.doc(o.path).set(o.data),15000);
+      const d=o.data.date;if(d&&!days.includes(d)){await timeout(db.doc("jours/"+d).set({date:d}),15000);days.push(d)}
+      outbox=outbox.filter(x=>x!==o);store.set("recolte-outbox2",outbox)}
+    catch(err){if(err&&err.code==="invalid_argument"){flash("Envoi refusé : vous n'avez pas le droit d'écrire. Demandez l'accès « Contributeur ».","err");canWrite=false}break}
+  }}finally{flushing=false;etat();render()}
 }
-$("eq").onclick=e=>{const b=e.target.closest("[data-eq]");if(b){eq=+b.dataset.eq;drawPills()}};
-$("pt").onclick=e=>{if(e.target.id==="addpt"){nbPts++;pt=nbPts;drawPills();return}const b=e.target.closest("[data-pt]");if(b){pt=+b.dataset.pt;drawPills()}};
-$("crates").innerHTML=CAL.map(([k,l],i)=>`<div class="crate c${i+1}"><b>${l}</b><button type="button" data-k="${k}" data-d="-1" aria-label="${l} moins un">−</button><input type="number" id="q-${k}" min="0" value="0" inputmode="numeric" aria-label="${l}"><button type="button" data-k="${k}" data-d="1" aria-label="${l} plus un">+</button></div>`).join("");
-const qty=()=>Object.fromEntries(CAL.map(([k])=>[k,n($("q-"+k).value)]));
-const updTot=()=>{const q=qty();$("f-tot").textContent=q.petit+q.moyen+q.gros};
+addEventListener("online",flush);setInterval(flush,20000);
+
+/* ========== 1. INFORMATION ========== */
+let iDirty=false,iEq=[];
+function fillInfo(f){
+  $("i-nom").value=f.nom||"";$("i-prc").value=f.parcours||"";$("i-chef").value=f.chef||"";$("i-agent").value=f.agent||"";$("i-trac").value=f.tracteur||"";$("i-nbeq").value=f.nbEquipes||"";
+  iEq=(f.equipes||[]).map(e=>({...e}));drawEff()}
+function drawEff(){
+  $("i-eff").innerHTML=iEq.map((e,i)=>`<tr><td><input data-ie="${i}" data-f="equipe" value="${esc(e.equipe)}" inputmode="numeric" placeholder="N°"></td><td><input type="number" min="0" data-ie="${i}" data-f="effectif" value="${e.effectif||""}" inputmode="numeric" placeholder="0"></td><td><button type="button" class="x" data-rmi="${i}">Retirer</button></td></tr>`).join("")||`<tr><td colspan="3" class="empty">Aucune équipe : cliquez sur « Ajouter une équipe ».</td></tr>`;
+  $("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes";
+}
+function renderInfo(){
+  if(iDirty)return;
+  $("i-date").value=jour;$("i-tour").innerHTML=tourOpts(tour);
+  $("dl-prc").innerHTML=cfg.parcours.map(p=>`<option value="${esc(p.code)}">`).join("");
+  const f=ficheOf(jour,tour);
+  if(f)fillInfo(f);
+  else{const prev=lastFiche();const p=prev?null:cfg.parcours[0];
+    fillInfo(prev?{...prev,date:jour}:{parcours:p.code,chef:p.chef,agent:p.agent,tracteur:p.tracteur,nbEquipes:p.equipes.length,equipes:p.equipes.map(e=>({equipe:e,effectif:0}))})}
+  $("i-save").textContent=f?"Mettre à jour l'information du jour":"Enregistrer l'information du jour";
+}
+function lastFiche(){return store.get("recolte-last-"+R(tour),null)}
+$("v-information").addEventListener("input",e=>{iDirty=true;const t=e.target;
+  if(t.dataset.ie!=null){const x=iEq[+t.dataset.ie];if(t.dataset.f==="effectif")x.effectif=n(t.value);else x.equipe=t.value.trim();$("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes"}
+  if(t.id==="i-prc"){const p=prcOf(t.value.trim());if(p){$("i-chef").value=p.chef;$("i-agent").value=p.agent;$("i-trac").value=p.tracteur;if(p.equipes.length&&!iEq.some(e=>e.effectif)){iEq=p.equipes.map(e=>({equipe:e,effectif:0}));$("i-nbeq").value=p.equipes.length;drawEff()}}}});
+$("v-information").addEventListener("click",e=>{const t=e.target;if(t.dataset.rmi!=null){iEq.splice(+t.dataset.rmi,1);iDirty=true;drawEff()}});
+$("i-add").onclick=()=>{iEq.push({equipe:"",effectif:0});iDirty=true;drawEff();const ins=$("i-eff").querySelectorAll("input[data-f=equipe]");ins[ins.length-1].focus()};
+$("i-prev").onclick=()=>{const p=lastFiche();if(!p)return flash("Aucune fiche précédente pour "+R(tour)+" sur ce téléphone.","info");iDirty=true;fillInfo(p)};
+$("i-tour").onchange=()=>{tour=n($("i-tour").value);iDirty=false;renderInfo();drawForm();renderCur()};
+$("i-date").onchange=()=>{if($("i-date").value){iDirty=false;setJour($("i-date").value)}};
+$("i-save").onclick=async()=>{
+  if(!canWrite)return flash("Accès en lecture seule.","err");
+  const eqs=iEq.filter(e=>e.equipe);
+  if(new Set(eqs.map(e=>e.equipe)).size!==eqs.length)return flash("Une équipe apparaît deux fois dans le tableau.","err");
+  const f=cleanFiche({date:jour,tournee:tour,nom:$("i-nom").value.trim(),parcours:$("i-prc").value.trim(),chef:$("i-chef").value.trim(),agent:$("i-agent").value.trim(),tracteur:$("i-trac").value.trim(),nbEquipes:$("i-nbeq").value,equipes:eqs,ts:Date.now()});
+  if(!f.equipes.length)return flash("Ajoutez au moins une équipe avec son effectif.","err");
+  queue("fiches/"+ficheId(f.date,f.tournee),f);store.set("recolte-last-"+R(tour),f);
+  iDirty=false;flash(`Information ${R(tour)} du ${fd(jour)} enregistrée : ${f.equipes.length} équipes, ${f.equipes.reduce((a,e)=>a+e.effectif,0)} personnes. Passez à « La base ».`,"ok");
+  pref.tour=tour;store.set("recolte-pref2",pref);render();
+};
+
+/* ========== 2. LA BASE ========== */
+function curRows(){const vy=n($("f-voy").value);return allRows().filter(r=>r.date===jour&&r.tournee===tour&&n(r.voyage)===vy)}
+function drawForm(){
+  $("f-date").value=jour;$("f-tour").innerHTML=tourOpts(tour);
+  const f=ficheOf(jour,tour),p=f&&prcOf(f.parcours);
+  $("f-fiche").className="fiche"+(f?"":" no");
+  $("f-fiche").innerHTML=f?`<span>Nom <b>${esc(f.nom)||"—"}</b></span><span>Parcours <b>${esc(f.parcours)||"—"}</b></span><span>Chef secteur <b>${esc(f.chef)||"—"}</b></span><span>Agent <b>${esc(f.agent)||"—"}</b></span><span>Tracteur <b>${esc(f.tracteur)||"—"}</b></span><span>Effectif <b>${f.equipes.reduce((a,e)=>a+e.effectif,0)}</b></span>`
+    :`<span>Pas encore d'information pour ${R(tour)} le ${esc(fd(jour))}. <a href="#information">Remplir la page Information</a> d'abord (équipes et effectifs).</span>`;
+  const teams=f?f.equipes.map(e=>e.equipe):(p?p.equipes:[]);
+  if(!teams.includes(eq))eq=teams[0]||"";
+  const done=new Set(curRows().map(r=>r.equipe));
+  $("eq").innerHTML=teams.map(e=>`<button type="button" class="pill${done.has(e)?" done":""}" data-eq="${esc(e)}" aria-pressed="${e===eq}">${esc(e)}</button>`).join("")||`<span class="empty">Aucune équipe : remplissez la page Information.</span>`;
+  $("eq-info").textContent=done.size?`· ${done.size}/${teams.length} déjà saisies pour ce voyage (point orange)`:"";
+  const parc=[...new Set([...(p?p.parcelles:[]),...allRows().filter(r=>r.date===jour&&r.tournee===tour).map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
+  if(!pa&&parc.length)pa=parc[0];
+  $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`;
+  $("go").disabled=!canWrite;
+}
+function drawCrates(){
+  const keep=qty();
+  $("crates").innerHTML=cfg.calibres.map(c=>`<div class="crate"><b>${esc(c.label)}<small>${c.kg} kg/caisse</small></b><button type="button" data-k="${c.id}" data-d="-1" aria-label="${esc(c.label)} moins un">−</button><input type="number" id="q-${c.id}" min="0" value="${n(keep[c.id])}" inputmode="numeric" aria-label="${esc(c.label)}"><button type="button" data-k="${c.id}" data-d="1" aria-label="${esc(c.label)} plus un">+</button></div>`).join("");
+  updTot()}
+function qty(){const q={};for(const c of cfg.calibres){const i=$("q-"+c.id);q[c.id]=i?n(i.value):0}return q}
+function updTot(){const q=qty();$("f-tot").textContent=totOf(q);$("f-kg").textContent=kgOf(q)}
+$("eq").onclick=e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;
+  const last=sortR(allRows().filter(r=>r.date===jour&&r.tournee===tour&&r.equipe===eq)).pop();if(last&&last.parcelle!=="—")pa=last.parcelle;drawForm()};
+$("pa").onclick=e=>{const b=e.target.closest("[data-pa]");if(b){pa=b.dataset.pa;drawForm()}};
+$("pa").oninput=e=>{if(e.target.id==="pa-new"){pa=e.target.value.trim().slice(0,12);$("pa").querySelectorAll("[data-pa]").forEach(b=>b.setAttribute("aria-pressed","false"))}};
+$("f-tour").onchange=()=>{tour=n($("f-tour").value);pref.tour=tour;store.set("recolte-pref2",pref);eq="";pa="";drawForm();renderCur()};
 $("crates").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$("q-"+b.dataset.k);i.value=Math.max(0,n(i.value)+ +b.dataset.d);updTot()};
 $("crates").oninput=updTot;
 $("crates").addEventListener("focusin",e=>{if(e.target.tagName==="INPUT")e.target.select()});
-$("f-date").onchange=()=>{if($("f-date").value){setJour($("f-date").value)}};
-["f-tour","f-voy"].forEach(id=>$(id).addEventListener("input",renderCur));
+$("f-date").onchange=()=>{if($("f-date").value)setJour($("f-date").value)};
+$("f-voy").addEventListener("input",()=>{drawForm();renderCur()});
 
 $("f").onsubmit=async e=>{
   e.preventDefault();
-  if(!db)return flash("Base non disponible : la saisie ne peut pas être enregistrée.","err");
-  const q=qty(),total=q.petit+q.moyen+q.gros;
+  if(!canWrite)return flash("Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");
+  const f=ficheOf(jour,tour);
+  if(!f&&!await ask(`Aucune information du jour pour ${R(tour)} (équipes, effectifs). Enregistrer quand même ?`))return;
+  const q=qty(),total=totOf(q);
+  if(!eq||!pa)return flash("Choisissez l'équipe et la parcelle.","err");
   if(!total)return flash("Aucune caisse saisie : entrez au moins une quantité.","err");
-  const r={date:$("f-date").value||today(),tournee:Math.max(1,n($("f-tour").value)),voyage:Math.max(1,n($("f-voy").value)),
-    equipe:eq,point:pt,agent:$("f-agent").value.trim().slice(0,60),obs:$("f-obs").value.trim().slice(0,200),...q,total};
-  if(!await ask(`Équipe ${r.equipe} – Point ${r.point} : ${total} caisses (P ${q.petit} / M ${q.moyen} / G ${q.gros}). Confirmer ?`))return;
-  const d=new Date();r.heure=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");r.ts=Date.now();
-  $("go").disabled=true;
-  try{
-    await db.collection("saisies").add(r);
-    if(!days.includes(r.date))await db.doc("jours/"+r.date).set({date:r.date});
-    flash(`Enregistré : Équipe ${r.equipe} – Point ${r.point} – ${total} caisses.`,"ok");
-    CAL.forEach(([k])=>$("q-"+k).value=0);$("f-obs").value="";updTot();
-    pt++;if(pt>nbPts)nbPts=pt;drawPills();
-    Object.assign(pref,{eq,pt,tour:r.tournee,voy:r.voyage,agent:r.agent});savePref();
-  }catch(err){flash(err&&err.code==="invalid_argument"?"Vous n'avez pas le droit d'écrire : demandez au responsable l'accès « Contributeur ».":"Erreur d'enregistrement ("+(err&&err.code||"inconnue")+"). Réessayez.","err")}
-  $("go").disabled=!db||!canWrite;
+  const declV=$("f-decl").value.trim();
+  const r={id:uid(),date:jour,tournee:tour,voyage:Math.max(1,n($("f-voy").value)),parcours:f?f.parcours:"",equipe:eq,parcelle:pa,q,total,kg:kgOf(q),
+    declare:declV===""?null:n(declV),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:$("f-heure").value||nowHM(),ts:Date.now()};
+  const det=cfg.calibres.filter(c=>q[c.id]).map(c=>`${c.label} ${q[c.id]}`).join(" · ");
+  if(!await ask(`${R(r.tournee)} voyage ${r.voyage} — équipe ${r.equipe}, parcelle ${r.parcelle} : ${total} caisses (${det}). Confirmer ?`))return;
+  queue("saisies/"+r.id,r);
+  flash(`Enregistré : équipe ${r.equipe} – ${total} caisses${db&&navigator.onLine?"":" (envoi dès que le réseau revient)"}.`,"ok");
+  for(const c of cfg.calibres)$("q-"+c.id).value=0;$("f-decl").value="";$("f-obs").value="";$("f-heure").value="";updTot();
+  const teams=f?f.equipes.map(x=>x.equipe):[],done=new Set([...curRows().map(x=>x.equipe),r.equipe]);
+  const next=teams.find(x=>!done.has(x));
+  if(next){eq=next}else if(teams.length){$("f-voy").value=r.voyage+1;eq=teams[0];flash(`Toutes les équipes du voyage ${r.voyage} sont saisies : passage au voyage ${r.voyage+1}.`,"ok")}
+  const last=sortR(allRows().filter(x=>x.date===jour&&x.tournee===tour&&x.equipe===eq)).pop();if(last&&last.parcelle!=="—")pa=last.parcelle;
+  pref.voy=n($("f-voy").value);store.set("recolte-pref2",pref);render();
 };
 
-/* ---------- calculs ---------- */
-const sum=list=>{const t={petit:0,moyen:0,gros:0,total:0,nb:0};for(const r of list){for(const k of ["petit","moyen","gros","total"])t[k]+=n(r[k]);t.nb++}return t};
-function group(list,keys){const m=new Map();for(const r of list){const k=keys.map(x=>r[x]).join("|");if(!m.has(k))m.set(k,{key:keys.map(x=>r[x]),items:[]});m.get(k).items.push(r)}
-  return [...m.values()].sort((a,b)=>{for(let i=0;i<keys.length;i++){if(a.key[i]<b.key[i])return -1;if(a.key[i]>b.key[i])return 1}return 0}).map(g=>({key:g.key,...sum(g.items)}))}
-const sorted=list=>[...list].sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:0)||n(a.ts)-n(b.ts));
-
-function table(el,heads,groups,fmt){
-  if(!groups.length){$(el).innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;return}
-  const t=sum(groups.map(g=>({...g,total:g.total})));
-  t.nb=groups.reduce((a,g)=>a+g.nb,0);
-  $(el).innerHTML=`<thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}<th>Petit</th><th>Moyen</th><th>Gros</th><th>Total</th><th>Points</th></tr></thead><tbody>`+
-    groups.map(g=>`<tr>${g.key.map((k,i)=>`<td>${fmt&&fmt[i]?fmt[i](k):esc(k)}</td>`).join("")}<td>${g.petit}</td><td>${g.moyen}</td><td>${g.gros}</td><td class="t">${g.total}</td><td>${g.nb}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total</td>${heads.slice(1).map(()=>"<td></td>").join("")}<td>${t.petit}</td><td>${t.moyen}</td><td>${t.gros}</td><td>${t.total}</td><td>${t.nb}</td></tr></tfoot>`;
-}
-
 function renderCur(){
-  const tr=n($("f-tour").value),vy=n($("f-voy").value);
-  const list=sorted(rows.filter(r=>r.date===$("f-date").value&&n(r.tournee)===tr&&n(r.voyage)===vy)).reverse();
-  const t=sum(list);
-  $("cur-title").textContent=`Voyage en cours — ${fd($("f-date").value).replace(/&.*?;/g,"")} · tournée ${tr} · voyage ${vy}`;
-  $("cur-sum").textContent=`Petit ${t.petit} · Moyen ${t.moyen} · Gros ${t.gros} · Total ${t.total} caisses (${t.nb} points)`;
-  $("cur").innerHTML=list.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Point</th><th>P</th><th>M</th><th>G</th><th>Total</th><th></th></tr></thead><tbody>`+
-    list.map(r=>`<tr><td>${esc(r.heure)}</td><td>${n(r.equipe)}</td><td>${n(r.point)}</td><td>${n(r.petit)}</td><td>${n(r.moyen)}</td><td>${n(r.gros)}</td><td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
+  const l=sortR(curRows()).reverse(),t=agg(l);
+  $("cur-title").textContent=`Voyage en cours — ${fd(jour)} · ${R(tour)} · voyage ${n($("f-voy").value)}`;
+  $("cur-sum").textContent=`${t.total} caisses · ${t.kg} kg · ${t.nb} équipe${t.nb>1?"s":""}`;
+  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th>Écart</th><th></th></tr></thead><tbody>`+
+    l.map(r=>{const ec=r.declare==null?"":n(r.total)-n(r.declare);return `<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cfg.calibres.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td class="${ec<0?"neg":""}">${ec===""?"":ec>0?"+"+ec:ec}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`}).join("")+"</tbody>"
     :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
 }
 
+/* ========== 3. RÉSULTAT ========== */
+const none=()=>`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
 function renderDash(){
-  const list=rows.filter(r=>r.date===jour);
-  const t=sum(list);
-  $("d-title").textContent=`Récolte du ${fd(jour).replace(/&.*?;/g,"")}`;
-  $("kpis").innerHTML=CAL.map(([k,l],i)=>`<div class="kpi c${i+1}"><small>${l} calibre</small><strong>${t[k]}</strong></div>`).join("")+`<div class="kpi all"><small>Total caisses</small><strong>${t.total}</strong></div>`;
-  $("bar").innerHTML=t.total?CAL.map(([k],i)=>`<i class="c${i+1}" style="width:${(t[k]/t.total*100).toFixed(2)}%"></i>`).join(""):"";
-  $("d-note").textContent=t.total?CAL.map(([k,l])=>`${l} ${Math.round(t[k]/t.total*100)} %`).join(" · ")+` — ${t.nb} points saisis`:"Aucune caisse saisie pour cette date.";
-  table("t-tour",["Tournée"],group(list,["tournee"]));
-  table("t-eq",["Équipe"],group(list,["equipe"]));
-  table("t-voy",["Tournée","Voyage"],group(list,["tournee","voyage"]));
-  table("t-te",["Tournée","Équipe"],group(list,["tournee","equipe"]));
-  const det=sorted(list).reverse();
-  $("t-det").innerHTML=det.length?`<thead><tr><th>Heure</th><th>Tournée</th><th>Voyage</th><th>Équipe</th><th>Point</th><th>Agent</th><th>Petit</th><th>Moyen</th><th>Gros</th><th>Total</th><th>Observation</th><th></th></tr></thead><tbody>`+
-    det.map(r=>`<tr><td>${esc(r.heure)}</td><td>${n(r.tournee)}</td><td>${n(r.voyage)}</td><td>${n(r.equipe)}</td><td>${n(r.point)}</td><td>${esc(r.agent)}</td><td>${n(r.petit)}</td><td>${n(r.moyen)}</td><td>${n(r.gros)}</td><td class="t">${n(r.total)}</td><td>${esc(r.obs)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
-    :`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;
+  const dt=$("d-tour").value,dv=$("d-voy").value;
+  const day=allRows().filter(r=>r.date===jour&&(!dt||r.tournee===n(dt)));
+  const l=day.filter(r=>!dv||n(r.voyage)===n(dv)),t=agg(l);
+  $("d-title").textContent=`Résultat du ${fd(jour)} — ${dt?R(dt):"toutes les tournées"} — ${dv?"voyage "+dv:"tous les voyages"}`;
+  const fs=allFiches().filter(f=>f.date===jour&&(!dt||f.tournee===n(dt))).sort((a,b)=>a.tournee-b.tournee);
+  $("d-fiche").hidden=!fs.length;
+  $("d-fiche").innerHTML=fs.map(f=>`<span><b>${R(f.tournee)}</b> ${esc(f.nom)} · Parcours <b>${esc(f.parcours)||"—"}</b> · Chef secteur <b>${esc(f.chef)||"—"}</b> · Agent <b>${esc(f.agent)||"—"}</b> · Tracteur <b>${esc(f.tracteur)||"—"}</b> · Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span>`).join("");
+  /* rendement des équipes */
+  const byEq=[...group(l,r=>r.tournee+"|"+r.equipe).entries()].sort((a,b)=>{const x=a[0].split("|"),y=b[0].split("|");return x[0]-y[0]||ncmp(x[1],y[1])});
+  let effTot=0,cE=0,kE=0;
+  const rdt=byEq.map(([k,v])=>{const [tr,e]=k.split("|"),a=agg(v),ef=effOf(jour,tr,e);if(ef){effTot+=ef;cE+=a.total;kE+=a.kg}return {tr,e,a,ef}});
+  const cpf=effTot?r1(cE/effTot):null,kpf=effTot?r1(kE/effTot):null;
+  $("kpis").innerHTML=`<div class="kpi a"><small>Caisses</small><strong>${t.total}</strong></div><div class="kpi"><small>Tonnage</small><strong>${(t.kg/1000).toFixed(2)} t</strong></div><div class="kpi"><small>Effectif</small><strong>${effTot||"—"}</strong></div><div class="kpi"><small>Rdmt / femme</small><strong>${cpf??"—"}</strong></div><div class="kpi"><small>Rdmt / kg</small><strong>${kpf??"—"}</strong></div>`;
+  $("cal").innerHTML=t.total?cfg.calibres.map(c=>{const v=t.q[c.id]||0,pc=v/t.total*100;return `<div><span>${esc(c.label)}</span><i style="width:${pc.toFixed(1)}%"></i><span>${v} · ${Math.round(pc)} %</span></div>`}).join(""):"";
+  /* tonnage / parcelle */
+  const byP=[...group(l,r=>r.parcelle).entries()].sort((a,b)=>ncmp(a[0],b[0]));
+  $("t-par").innerHTML=l.length?`<thead><tr><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Nombre d'équipes</th><th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
+    byP.map(([k,v])=>{const a=agg(v);return `<tr><td>${esc(k)}</td>${cfg.calibres.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td>${new Set(v.map(r=>r.tournee+"|"+r.equipe)).size}</td><td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
+    `</tbody><tfoot><tr><td>Total général</td>${cfg.calibres.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${new Set(l.map(r=>r.tournee+"|"+r.equipe)).size}</td><td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
+  $("t-rdt").innerHTML=rdt.length?`<thead><tr>${dt?"":"<th>Tournée</th>"}<th>Équipe</th><th>Caisses</th><th>Kg</th><th>Effectif</th><th>Rdmt/Femme</th><th>Rdmt/Kg</th><th>Comptées équipe</th><th>Écart</th></tr></thead><tbody>`+
+    rdt.map(({tr,e,a,ef})=>{const ec=a.ndecl?a.ram-a.decl:"";return `<tr>${dt?"":`<td>${R(tr)}</td>`}<td${dt?"":' class="l"'}>${esc(e)}</td><td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||"—"}</td><td>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td><td>${a.ndecl?a.decl:""}</td><td class="${ec<0?"neg":""}">${ec===""?"":ec>0?"+"+ec:ec}</td></tr>`}).join("")+
+    `</tbody><tfoot><tr><td>Total général</td>${dt?"":"<td></td>"}<td>${t.total}</td><td>${t.kg}</td><td>${effTot||""}</td><td>${cpf??""}</td><td>${kpf??""}</td><td>${t.ndecl?t.decl:""}</td><td>${t.ndecl?t.ram-t.decl:""}</td></tr></tfoot>`:none();
+  $("rdt-note").textContent="Rdmt/Femme = caisses ÷ effectif de l'équipe ; Rdmt/Kg = kg ÷ effectif. Effectifs pris dans la page Information. Écart = caisses ramassées − caisses comptées par l'équipe (rouge : manquantes).";
+  /* quantité et heures des voyages : équipes x voyages (tous les voyages de la sélection de tournée) */
+  const maxV=Math.max(0,...day.map(r=>n(r.voyage))),vs=Array.from({length:maxV},(_,i)=>i+1);
+  const v0=toMin(cfg.voyage.debut),vi=cfg.voyage.intervalle;
+  const deb=v=>{const hs=day.filter(r=>n(r.voyage)===v).map(r=>toMin(r.heure)).filter(x=>x!=null);return hs.length?Math.min(...hs):null};
+  const byE=[...group(day,r=>(dt?"":R(r.tournee)+" · ")+r.equipe).entries()].sort((a,b)=>ncmp(a[0],b[0]));
+  $("t-voy").innerHTML=day.length?`<thead><tr><th>Équipe</th>${vs.map(v=>`<th>V${v}</th>`).join("")}<th>Total général</th></tr></thead><tbody>`+
+    `<tr class="sub"><td>Heure début</td>${vs.map(v=>{const d=deb(v),o=v0+(v-1)*vi;return `<td class="${d!=null&&d-o>15?"neg":""}">${fromMin(d)}</td>`}).join("")}<td></td></tr>`+
+    `<tr class="sub"><td>Heure objectif</td>${vs.map(v=>`<td>${fromMin(v0+(v-1)*vi)}</td>`).join("")}<td></td></tr>`+
+    byE.map(([k,v])=>`<tr><td>${esc(k)}</td>${vs.map(x=>`<td>${agg(v.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td class="t">${agg(v).total}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total général</td>${vs.map(x=>`<td>${agg(day.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td>${agg(day).total}</td></tr></tfoot>`:none();
+  $("voy-note").textContent=`Ce tableau montre tous les voyages de la tournée choisie. Heure début = première saisie du voyage ; en rouge si plus de 15 min après l'objectif (1er voyage ${cfg.voyage.debut}, puis toutes les ${vi} min).`;
+  /* synthèse R x V */
+  const all=allRows().filter(r=>r.date===jour),mV=Math.max(1,...all.map(r=>n(r.voyage))),vv=Array.from({length:Math.max(mV,1)},(_,i)=>i+1);
+  const Rs=Array.from({length:cfg.nbR},(_,i)=>i+1);
+  const syn=Rs.map(tr=>{const v=all.filter(r=>r.tournee===tr),a=agg(v),f=ficheOf(jour,tr),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return {tr,v,a,ef}});
+  const sT=agg(all),sE=syn.reduce((s,x)=>s+x.ef,0);
+  $("t-syn").innerHTML=`<thead><tr><th>Tournée</th>${vv.map(v=>`<th>V ${v}</th>`).join("")}<th>Caisse</th><th>Kg</th><th>Effectif</th><th>Rdmt</th></tr></thead><tbody>`+
+    syn.map(({tr,v,a,ef})=>`<tr><td>${R(tr)}</td>${vv.map(x=>`<td>${agg(v.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||""}</td><td>${ef&&a.total?r1(a.total/ef):""}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total</td>${vv.map(x=>`<td>${agg(all.filter(r=>n(r.voyage)===x)).total||""}</td>`).join("")}<td>${sT.total}</td><td>${sT.kg}</td><td>${sE||""}</td><td>${sE&&sT.total?r1(sT.total/sE):""}</td></tr></tfoot>`;
+  const det=sortR(l).reverse();
+  $("t-det").innerHTML=det.length?`<thead><tr><th>Heure</th><th>Tournée</th><th>Voyage</th><th>Équipe</th><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th>Kg</th><th>Comptées</th><th>Observation</th><th></th></tr></thead><tbody>`+
+    det.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${R(r.tournee)}</td><td>${n(r.voyage)}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cfg.calibres.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${+r.kg||0}</td><td>${r.declare==null?"":n(r.declare)}</td><td class="l">${esc(r.obs)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>":none();
 }
-function renderDays(){
+function renderSel(){
   const all=[...new Set([...days,jour,today()])].sort().reverse();
-  $("d-date").innerHTML=all.map(d=>`<option value="${esc(d)}"${d===jour?" selected":""}>${fd(d)}</option>`).join("");
+  $("d-date").innerHTML=all.map(d=>`<option value="${esc(d)}"${d===jour?" selected":""}>${esc(fd(d))}</option>`).join("");
+  const dt=$("d-tour").value;$("d-tour").innerHTML=tourOpts(dt,true);
+  const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>n(r.voyage)));
+  $("d-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===dv?" selected":""}>Voyage ${v}</option>`).join("");
 }
-const render=()=>{renderCur();renderDash();renderDays()};
+const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash()};
 $("d-date").onchange=()=>setJour($("d-date").value);
+$("d-tour").onchange=renderDash;$("d-voy").onchange=renderDash;
 
+/* ---------- suppression ---------- */
 document.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-del]");if(!b||!db)return;
-  const r=rows.find(x=>x.id===b.dataset.del);if(!r)return;
-  if(!await ask(`Supprimer la saisie Équipe ${r.equipe} – Point ${r.point} (${r.total} caisses) ?`))return;
-  try{await db.collection("saisies").doc(r.id).delete()}catch(err){flash("Suppression impossible ("+(err&&err.code||"erreur")+").","err")}
+  const b=e.target.closest("[data-del]");if(!b)return;
+  const r=allRows().find(x=>x.id===b.dataset.del);if(!r)return;
+  if(!await ask(`Supprimer la saisie équipe ${r.equipe}, ${R(r.tournee)} voyage ${r.voyage} (${r.total} caisses) ?`))return;
+  const path="saisies/"+r.id;
+  if(r.pend){outbox=outbox.filter(x=>x.path!==path);store.set("recolte-outbox2",outbox);etat();render();return}
+  try{await timeout(db.doc(path).delete(),15000)}catch(err){flash("Suppression impossible ("+(err&&err.code||"erreur")+"). Vérifiez le réseau.","err")}
 });
 
-/* ---------- export Excel ---------- */
-function sheet(heads,data){const ws=XLSX.utils.aoa_to_sheet([heads,...data]);ws["!cols"]=heads.map(h=>({wch:Math.max(10,String(h).length+3)}));return ws}
-function aggSheet(list,keys,labels){const g=group(list,keys);const t=sum(list);
-  return sheet([...labels,"Petit","Moyen","Gros","Total"],[...g.map(x=>[...x.key.map((k,i)=>keys[i]==="date"?fd(k):k),x.petit,x.moyen,x.gros,x.total]),["TOTAL",...labels.slice(1).map(()=>""),t.petit,t.moyen,t.gros,t.total]])}
+/* ---------- paramètres ---------- */
+let draft=null;
+function drawParams(){
+  draft=JSON.parse(JSON.stringify(cfg));
+  $("p-droits").textContent=canAdmin?"Ces paramètres s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seuls le propriétaire et les éditeurs de la page peuvent modifier les paramètres.";
+  $("p-v1").value=draft.voyage.debut;$("p-vint").value=draft.voyage.intervalle;$("p-nbr").value=draft.nbR;
+  drawCal();drawPrc();
+  document.querySelectorAll("#v-parametres input, #v-parametres button").forEach(x=>x.disabled=!canAdmin);
+}
+function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
+function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g4"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Chef secteur<input data-p="${i}" data-f="chef" value="${esc(p.chef)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label></div>
+  <div class="g3" style="margin-top:8px"><label style="grid-column:span 2">Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
+  <button class="x" type="button" data-rmp="${i}">Retirer ce parcours</button></div>`).join("")}
+$("v-parametres").addEventListener("input",e=>{const t=e.target;
+  if(t.dataset.c!=null){const c=draft.calibres[+t.dataset.c];if(t.dataset.f==="kg")c.kg=+t.value||0;else c.label=t.value}
+  if(t.dataset.p!=null){const p=draft.parcours[+t.dataset.p],f=t.dataset.f;p[f]=f==="equipes"||f==="parcelles"?list(t.value):t.value}});
+$("v-parametres").addEventListener("click",e=>{const t=e.target;
+  if(t.dataset.rmc!=null){draft.calibres.splice(+t.dataset.rmc,1);drawCal()}
+  if(t.dataset.rmp!=null){draft.parcours.splice(+t.dataset.rmp,1);drawPrc()}});
+$("p-addcal").onclick=()=>{draft.calibres.push({id:"cal"+Date.now().toString(36),label:"Nouveau",kg:3});drawCal()};
+$("p-addprc").onclick=()=>{draft.parcours.push({code:"P"+pad(draft.parcours.length+1),chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]});drawPrc()};
+$("p-save").onclick=async()=>{
+  if(!db||!canAdmin)return flash("Modification impossible : base indisponible ou droits insuffisants.","err");
+  draft.voyage={debut:$("p-v1").value||"08:10",intervalle:n($("p-vint").value)||60};draft.nbR=n($("p-nbr").value)||5;
+  const c=cleanCfg(draft);
+  if(!await ask(`Enregistrer ${c.calibres.length} calibres, ${c.nbR} tournées et ${c.parcours.length} parcours pour tous les utilisateurs ?`))return;
+  try{await timeout(db.doc("config/ferme").set(c),15000);flash("Paramètres enregistrés.","ok")}
+  catch(err){flash("Paramètres non enregistrés ("+(err&&err.code||"erreur")+").","err")}
+};
+
+/* ---------- export Excel (même structure que le fichier de transfert) ---------- */
+function sheet(a){const ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=(a[0]||[]).map(h=>({wch:Math.max(9,String(h??"").length+3)}));return ws}
 async function exportXlsx(all){
-  if(typeof XLSX==="undefined")return flash("Le module Excel n'a pas pu se charger. Rechargez la page.","err");
+  if(typeof XLSX==="undefined")return flash("Le module Excel n'a pas pu se charger. Rechargez la page avec du réseau.","err");
   if(!dl)return flash("Le téléchargement n'est pas disponible dans cette vue.","err");
-  let list=rows.filter(r=>r.date===jour);
-  if(all){try{const s=await db.collection("saisies").get();list=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){return flash("Lecture impossible pour l'export.","err")}}
-  list=sorted(list);
+  let l=allRows().filter(r=>r.date===jour),F=allFiches().filter(f=>f.date===jour);
+  if(all){if(!db)return flash("Base indisponible.","err");
+    try{const [s,f]=await Promise.all([db.collection("saisies").get(),db.collection("fiches").get()]);
+      const ids=new Set();l=s.docs.map(d=>{ids.add(d.id);return norm({id:d.id,...d.data()})}).concat(pendOf("saisies/").filter(r=>!ids.has(r.id)).map(r=>norm({...r})));
+      const m=new Map(f.docs.map(d=>{const x=cleanFiche(d.data());return [ficheId(x.date,x.tournee),x]}));for(const x of pendOf("fiches/"))m.set(ficheId(x.date,x.tournee),cleanFiche(x));F=[...m.values()]}
+    catch(e){return flash("Lecture impossible pour l'export.","err")}}
+  l=sortR(l);F.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.tournee-b.tournee);
+  const C=cfg.calibres,fOf=(d,t)=>F.find(f=>f.date===d&&f.tournee===n(t)),eff=(d,t,e)=>{const f=fOf(d,t),x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
   const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,sheet(["N°","Date","Heure","Tournée","Voyage","Équipe","Point","Agent","Petit","Moyen","Gros","Total","Observation"],
-    list.map((r,i)=>[i+1,fd(r.date),r.heure||"",n(r.tournee),n(r.voyage),n(r.equipe),n(r.point),r.agent||"",n(r.petit),n(r.moyen),n(r.gros),n(r.total),r.obs||""])),"Saisies");
-  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date"],["Date"]),"Par date");
-  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee"],["Date","Tournée"]),"Par tournée");
-  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee","voyage"],["Date","Tournée","Voyage"]),"Par voyage");
-  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee","equipe"],["Date","Tournée","Équipe"]),"Par équipe");
-  XLSX.utils.book_append_sheet(wb,aggSheet(list,["date","tournee","voyage","equipe","point"],["Date","Tournée","Voyage","Équipe","Point"]),"Par point");
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Nom","Parcours","Chef sectéur","Agent de transfer","Tracteur","Nbre d'equipe Charge","Equipe","Effectif"],
+    ...F.flatMap(f=>f.equipes.map((e,i)=>[fd(f.date),R(f.tournee),i?"":f.nom,i?"":f.parcours,i?"":f.chef,i?"":f.agent,i?"":f.tracteur,i?null:(f.nbEquipes||f.equipes.length),e.equipe,e.effectif]))]),"INFO");
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Voyage","Equipe","Parcelle",...C.map(c=>c.label),"Total","Kg","Heur","Caisses comptées équipe","Écart","Observation"],
+    ...l.map(r=>[fd(r.date),R(r.tournee),n(r.voyage),r.equipe,r.parcelle,...C.map(c=>n(r.q[c.id])||null),n(r.total),+r.kg||0,r.heure||"",r.declare==null?null:n(r.declare),r.declare==null?null:n(r.total)-n(r.declare),r.obs||""])]),"la base");
+  const tp=[...group(l,r=>fd(r.date)+"|"+R(r.tournee)+"|"+n(r.voyage)+"|"+r.parcelle).entries()].map(([k,v])=>{const a=agg(v),[d,t,vy,p]=k.split("|");return [d,t,+vy,p,...C.map(c=>a.q[c.id]||null),new Set(v.map(r=>r.equipe)).size,a.total,a.kg]});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Voyage","Parcelle",...C.map(c=>c.label),"Nombre de Equipe","Caisses","Kg"],...tp]),"Tonnage-Parcelle");
+  const rd=[...group(l,r=>r.date+"|"+r.tournee+"|"+r.equipe).entries()].map(([k,v])=>{const [d,t,e]=k.split("|"),a=agg(v),ef=eff(d,t,e);return [fd(d),R(t),e,a.total,a.kg,ef||null,ef?r1(a.total/ef):null,ef?r1(a.kg/ef):null,a.ndecl?a.decl:null,a.ndecl?a.ram-a.decl:null]});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Equipe","Caisses","Kg","Effectif","Rdmt/Femme","Rdmt/Kg","Caisses comptées équipe","Écart"],...rd]),"Rendement");
+  const mV=Math.max(1,...l.map(r=>n(r.voyage))),vs=Array.from({length:mV},(_,i)=>i+1),v0=toMin(cfg.voyage.debut),vi=cfg.voyage.intervalle;
+  const qv=[...group(l,r=>fd(r.date)+"|"+R(r.tournee)+"|"+r.equipe).entries()].map(([k,v])=>[...k.split("|"),...vs.map(x=>agg(v.filter(r=>n(r.voyage)===x)).total||null),agg(v).total]);
+  const hv=[...group(l,r=>fd(r.date)+"|"+R(r.tournee)).entries()].map(([k,v])=>[...k.split("|"),"Heure début",...vs.map(x=>{const hs=v.filter(r=>n(r.voyage)===x).map(r=>toMin(r.heure)).filter(h=>h!=null);return hs.length?fromMin(Math.min(...hs)):""}),""]);
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée","Equipe",...vs.map(v=>"V"+v),"Total général"],["","","Heure objectif",...vs.map(v=>fromMin(v0+(v-1)*vi)),""],...hv,...qv]),"Voyage");
+  const sy=[...group(l,r=>r.date+"|"+r.tournee).entries()].map(([k,v])=>{const [d,t]=k.split("|"),a=agg(v),f=fOf(d,t),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return [fd(d),R(t),...vs.map(x=>agg(v.filter(r=>n(r.voyage)===x)).total||null),a.total,a.kg,ef||null,ef?r1(a.total/ef):null]});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Tournée",...vs.map(v=>"V "+v),"Caisse","Kg","effectif","Rdmt"],...sy]),"Synthes");
+  const ta=agg(l);
+  XLSX.utils.book_append_sheet(wb,sheet([["Calibre","Caisses","Kg par caisse","Total Kg","% calibre"],...C.map(c=>[c.label,ta.q[c.id]||0,c.kg,(ta.q[c.id]||0)*c.kg,ta.total?Math.round((ta.q[c.id]||0)/ta.total*1000)/10:0]),["Total",ta.total,null,ta.kg,100]]),"Calibre");
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
-  try{await dl.save({filename:all?`recolte_complete_${today()}.xlsx`:`recolte_${jour}.xlsx`,data:buf})}
+  try{await dl.save({filename:all?`Fichier_de_Transfer_complet_${today()}.xlsx`:`Fichier_de_Transfer_${jour}.xlsx`,data:buf})}
   catch(e){if(e&&e.code!=="declined")flash("Téléchargement impossible ("+(e.code||"erreur")+").","err")}
 }
 $("x-jour").onclick=()=>exportXlsx(false);
 $("x-tout").onclick=()=>exportXlsx(true);
 
 /* ---------- navigation ---------- */
-function route(){const v=location.hash==="#tableau"?"tableau":"saisie";
-  $("v-saisie").hidden=v!=="saisie";$("v-tableau").hidden=v!=="tableau";
-  $("nav-saisie").toggleAttribute("aria-current",v==="saisie");$("nav-tableau").toggleAttribute("aria-current",v==="tableau")}
-addEventListener("hashchange",route);route();
+function route(){const v=(location.hash||"").slice(1);
+  const ok=["information","base","resultat","parametres"].includes(v)?v:(ficheOf(jour,tour)?"base":"information");
+  document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
+  document.querySelectorAll("header nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
+  if(ok==="parametres")drawParams();if(ok==="information"){iDirty=false;renderInfo()}}
+addEventListener("hashchange",route);
 
 /* ---------- base de données ---------- */
 function setJour(d){
-  jour=d;$("f-date").value=d;
-  if(unsub)unsub();
-  rows=[];render();
+  jour=d;iDirty=false;
+  subs.forEach(u=>u());subs=[];rows=[];fiches=[];render();
   if(!db)return;
-  const timer=setTimeout(()=>$("etat").textContent="Les données ne sont pas encore joignables — vérifiez le réseau.",10000);
-  unsub=db.collection("saisies").where("date","==",d).onSnapshot(s=>{
-    rows=s.docs.map(x=>({id:x.id,...x.data()}));
-    if(!s.metadata.fromCache){clearTimeout(timer);$("etat").textContent="Connecté — données partagées en direct"}
+  const timer=setTimeout(()=>etat("Données pas encore joignables — les saisies restent sur le téléphone et partiront dès que le réseau revient."),10000);
+  subs.push(db.collection("saisies").where("date","==",d).onSnapshot(s=>{
+    rows=s.docs.map(x=>norm({id:x.id,...x.data()}));
+    if(!s.metadata.fromCache){clearTimeout(timer);etat("Connecté — données partagées en direct")}
     render();
-  },err=>{clearTimeout(timer);$("etat").textContent="Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page."});
+  },err=>{clearTimeout(timer);etat("Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page quand le réseau revient.")}));
+  subs.push(db.collection("fiches").where("date","==",d).onSnapshot(s=>{fiches=s.docs.map(x=>cleanFiche(x.data()));render()},()=>{}));
 }
-drawPills();updTot();render();
+drawCrates();render();route();etat();
 (async()=>{
   db=await claude.use("db");dl=await claude.use("downloads");
-  if(!db){$("etat").textContent="Base indisponible : connectez-vous à Claude pour saisir et voir les données.";return}
+  if(!db){etat("Base indisponible : connectez-vous à Claude. Les saisies restent sur ce téléphone en attendant.");return}
   const user=await claude.use("user");
-  if(user&&user.can){try{const c=await user.can("data.write");if(c===false)canWrite=false}catch(e){}}
-  $("go").disabled=!canWrite;
-  if(!canWrite)flash("Accès en lecture seule : la saisie est réservée aux contributeurs.","err");
-  db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderDays()},()=>{});
-  setJour(jour);
+  if(user){try{if(user.can&&await user.can("data.write")===false)canWrite=false}catch(e){}try{canAdmin=user.canEdit?!!(await user.canEdit()):false}catch(e){}}
+  if(!canWrite)flash("Accès en lecture seule : la saisie est réservée aux contributeurs.","info");
+  db.doc("config/ferme").onSnapshot(s=>{if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg2",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
+  db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderSel()},()=>{});
+  setJour(jour);flush();
 })();
 }
 </script>
