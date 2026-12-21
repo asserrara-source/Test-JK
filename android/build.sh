@@ -12,5 +12,5 @@ aapt package -f -M AndroidManifest.xml -S res -I $JAR -F build/unsigned.apk
 (cd build && aapt add unsigned.apk classes.dex >/dev/null)
 zipalign -f 4 build/unsigned.apk build/aligned.apk
 [ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass recolte -keypass recolte -alias recolte -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Recolte" >/dev/null 2>&1
-apksigner sign --ks "$KS" --ks-pass pass:recolte --ks-key-alias recolte --out ../Recolte.apk build/aligned.apk
+apksigner sign --ks "$KS" --ks-pass pass:recolte --ks-key-alias recolte --out ../Recolte.apk build/aligned.apk --v4-signing-enabled false
 apksigner verify --print-certs ../Recolte.apk | head -1
