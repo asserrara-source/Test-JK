@@ -104,6 +104,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 #modal.on{display:flex}
 #modal .card{max-width:440px;width:100%;margin:0}
 #modal p{font-size:18px;margin:0 0 16px}
+#modal.warn .card{border:3px solid #d9822b}
 #modal .row{display:flex;gap:10px;justify-content:flex-end}
 [hidden]{display:none!important}
 @media(max-width:600px){table{font-size:14px}th,td{padding:6px 6px}.crate{grid-template-columns:5.6em 50px minmax(0,1fr) 50px}}
@@ -275,11 +276,11 @@ if(pref.jour!==today()){voy=1}
 
 /* ---------- messages & confirmation ---------- */
 let mRes=null;
-const ask=t=>new Promise(r=>{$("m-txt").textContent=t;$("modal").classList.add("on");mRes=r;$("m-yes").focus()});
+const ask=(t,o={})=>new Promise(r=>{$("m-txt").textContent=t;$("m-yes").textContent=o.yes||"Confirmer";$("m-no").textContent=o.no||"Annuler";$("modal").classList.toggle("warn",!!o.warn);$("modal").classList.add("on");mRes=r;$("m-yes").focus()});
 const close=v=>{$("modal").classList.remove("on");mRes&&mRes(v);mRes=null};
 $("m-yes").onclick=()=>close(true);$("m-no").onclick=()=>close(false);
-$("modal").onclick=e=>{if(e.target.id==="modal")close(false)};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mRes)close(false)});
+$("modal").onclick=e=>{if(e.target.id==="modal")close(null)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mRes)close(null)});
 const flash=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k;clearTimeout(flash.t);flash.t=setTimeout(()=>m.className="msg",7000);m.scrollIntoView({block:"nearest"})};
 let etatTxt="Connexion à la base…";
 function etat(t){if(t)etatTxt=t;const p=outbox.length;$("etat").innerHTML=esc(etatTxt)+(p?`<b>${p} envoi${p>1?"s":""} en attente</b>`:"")}
@@ -396,35 +397,48 @@ function drawCrates(){
 function qty(){const q={};for(const c of cfg.calibres){const i=$("q-"+c.id);q[c.id]=i?n(i.value):0}return q}
 function updTot(){const q=qty();$("f-tot").textContent=totOf(q);$("f-kg").textContent=kgOf(q)}
 const lastParcelle=()=>{const last=sortR(allRows().filter(r=>r.date===baseDay()&&r.parcours===prc&&r.equipe===eq)).pop();if(last&&last.parcelle!=="—")pa=last.parcelle};
-$("pr").onclick=e=>{const b=e.target.closest("[data-pr]");if(!b)return;prc=b.dataset.pr;eq="";pa="";const vs=allRows().filter(r=>r.date===baseDay()&&r.parcours===prc).map(r=>r.voyage);voy=vs.length?Math.max(...vs):1;savePref();drawForm();renderCur()};
-$("vy").onclick=e=>{const b=e.target.closest("[data-vy]");if(!b)return;voy=+b.dataset.vy;savePref();drawForm();renderCur()};
-$("eq").onclick=e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;lastParcelle();drawForm()};
-$("pa").onclick=e=>{const b=e.target.closest("[data-pa]");if(b){pa=b.dataset.pa;drawForm()}};
+/* saisie en cours non enregistrée : on bloque tout changement tant que l'agent n'a pas choisi Enregistrer ou Annuler */
+const enCours=()=>totOf(qty())>0;
+function viderSaisie(){for(const c of cfg.calibres){const i=$("q-"+c.id);if(i)i.value=0}$("f-obs").value="";updTot()}
+async function garde(){
+  if(!enCours())return true;
+  const t=totOf(qty());
+  const v=await ask(`Saisie non enregistrée : équipe ${eq||"—"}, parcelle ${pa||"—"}, ${t} caisses. Vous devez l'enregistrer ou annuler la saisie de cette parcelle avant de continuer.`,{yes:"Enregistrer",no:"Annuler la saisie",warn:true});
+  if(v===true)return await enregistrer(true);
+  if(v===false){viderSaisie();flash("Saisie annulée.","ok");return true}
+  return false}
+const gardeClic=fn=>async e=>{const b=e.target.closest("[data-pr],[data-vy],[data-eq],[data-pa]");if(!b||b.getAttribute("aria-pressed")==="true")return;if(await garde())fn(e)};
+$("pr").onclick=gardeClic(e=>{const b=e.target.closest("[data-pr]");if(!b)return;prc=b.dataset.pr;eq="";pa="";const vs=allRows().filter(r=>r.date===baseDay()&&r.parcours===prc).map(r=>r.voyage);voy=vs.length?Math.max(...vs):1;savePref();drawForm();renderCur()});
+$("vy").onclick=gardeClic(e=>{const b=e.target.closest("[data-vy]");if(!b)return;voy=+b.dataset.vy;savePref();drawForm();renderCur()});
+$("eq").onclick=gardeClic(e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;lastParcelle();drawForm()});
+$("pa").onclick=gardeClic(e=>{const b=e.target.closest("[data-pa]");if(b){pa=b.dataset.pa;drawForm()}});
+document.querySelector("header nav").addEventListener("click",async e=>{const a=e.target.closest("a[href^='#']");if(!a||$("v-base").hidden||a.dataset.v==="base"||!enCours())return;e.preventDefault();if(await garde())location.hash=a.getAttribute("href")});
 $("pa").oninput=e=>{if(e.target.id==="pa-new"){pa=e.target.value.trim().slice(0,12);$("pa").querySelectorAll("[data-pa]").forEach(b=>b.setAttribute("aria-pressed","false"))}};
 $("crates").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$("q-"+b.dataset.k);i.value=Math.max(0,n(i.value)+ +b.dataset.d);updTot()};
 $("crates").oninput=updTot;
 $("crates").addEventListener("focusin",e=>{if(e.target.tagName==="INPUT")e.target.select()});
 
-$("f").onsubmit=async e=>{
-  e.preventDefault();
-  if(!canWrite)return flash("Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");
+$("f").onsubmit=e=>{e.preventDefault();enregistrer(false)};
+async function enregistrer(direct){
+  const fail=(t,k)=>{flash(t,k);return false};
+  if(!canWrite)return fail("Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");
   const d=baseDay(),f=ficheOf(d,prc);
-  if(!prc)return flash("Choisissez le parcours.","err");
-  if(!f&&!await ask(`Aucune information du jour pour ${prc} (équipes, effectifs). Enregistrer quand même ?`))return;
+  if(!prc)return fail("Choisissez le parcours.","err");
+  if(!f&&!await ask(`Aucune information du jour pour ${prc} (équipes, effectifs). Enregistrer quand même ?`))return false;
   const q=qty(),total=totOf(q);
-  if(!eq||!pa)return flash("Choisissez l'équipe et la parcelle.","err");
-  if(!total)return flash("Aucune caisse saisie : entrez au moins une quantité.","err");
+  if(!eq||!pa)return fail("Choisissez l'équipe et la parcelle.","err");
+  if(!total)return fail("Aucune caisse saisie : entrez au moins une quantité.","err");
   const r={id:uid(),date:d,parcours:prc,voyage:voy,equipe:eq,parcelle:pa,q,total,kg:kgOf(q),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:nowHM(),ts:Date.now()};
   const det=cfg.calibres.filter(c=>q[c.id]).map(c=>`${c.label} ${q[c.id]}`).join(" · ");
-  if(!await ask(`${prc} — voyage ${voy} — équipe ${eq}, parcelle ${pa} : ${total} caisses (${det}). Confirmer ?`))return;
+  if(!direct&&!await ask(`${prc} — voyage ${voy} — équipe ${eq}, parcelle ${pa} : ${total} caisses (${det}). Confirmer ?`))return false;
   queue("saisies/"+r.id,r);
   flash(`Enregistré à ${r.heure} : équipe ${eq} – ${total} caisses${db&&navigator.onLine?"":" (envoi dès que le réseau revient)"}.`,"ok");
   for(const c of cfg.calibres)$("q-"+c.id).value=0;$("f-obs").value="";updTot();
   const teams=f?f.equipes.map(x=>x.equipe):[],done=new Set([...curRows().map(x=>x.equipe),r.equipe]);
   const next=teams.find(x=>!done.has(x));
   if(next){eq=next}else if(teams.length){voy=r.voyage+1;eq=teams[0];flash(`Toutes les équipes du voyage ${r.voyage} sont saisies : passage au voyage ${voy}.`,"ok")}
-  lastParcelle();savePref();render();
-};
+  lastParcelle();savePref();render();return true;
+}
 
 function renderCur(){
   const l=sortR(curRows()).reverse(),t=agg(l);
