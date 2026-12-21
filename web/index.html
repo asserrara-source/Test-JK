@@ -28,6 +28,8 @@ header nav a{color:#fff;text-decoration:none;font-weight:600;padding:8px 12px;bo
 header nav a i{font-style:normal;background:rgba(255,255,255,.25);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px}
 header nav a[aria-current]{background:rgba(255,255,255,.22)}
 #etat{font-size:13px;opacity:.95;width:100%}
+#qui{font-size:14px;font-weight:600;width:100%}
+#qui:empty{display:none}
 #etat b{background:#fff;color:var(--accent);border-radius:6px;padding:0 6px;margin-left:6px}
 main{max-width:1180px;margin:0 auto;padding:14px max(3vw,10px) 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -127,6 +129,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <a href="#resultat" data-v="resultat"><i>3</i>Résultat</a>
     <a href="#parametres" data-v="parametres">Paramètres</a>
   </nav>
+  <div id="qui"></div>
   <div id="etat">Connexion à la base…</div>
 </div></header>
 
@@ -278,7 +281,12 @@ const cleanFiche=f=>({date:String(f.date||""),parcours:String(f.parcours||"").tr
   equipes:(Array.isArray(f.equipes)?f.equipes:[]).map(e=>({equipe:String(e.equipe||"").trim().slice(0,10),effectif:n(e.effectif)})).filter(e=>e.equipe).slice(0,60),ts:n(f.ts)});
 
 /* ---------- état ---------- */
-let db=null,dl=null,canWrite=true,canAdmin=false;
+let db=null,dl=null,canWrite=true,canAdmin=false,usr=null,meId="";
+/* noms des personnes connectées (comptes Claude) : on ne stocke que l'identifiant, le nom est relu à l'affichage */
+const noms=new Map();
+async function chargerNoms(ids){if(!usr||!usr.profiles)return;const m=[...new Set(ids)].filter(i=>i&&!noms.has(i));if(!m.length)return;
+  try{const ps=await usr.profiles(m);m.forEach(i=>noms.set(i,(ps&&ps[i]&&ps[i].name)||""));render()}catch(_){}}
+const nomDe=id=>id?(noms.get(id)||"…"):"—";
 let rows=[],fiches=[],clos=[],days=[],jour=today(),subs=[];
 let outbox=store.get("recolte-outbox3",[]);           /* [{path, data}] */
 let pref=store.get("recolte-pref3",{});
@@ -393,7 +401,8 @@ function drawForm(){
   const dayP=allRows().filter(r=>r.date===d&&r.parcours===prc),vs=new Set(dayP.map(r=>r.voyage)),mx=Math.max(0,...vs,voy);
   $("vy").innerHTML=Array.from({length:Math.max(9,mx+1)},(_,i)=>i+1).map(v=>`<button type="button" class="pill${vs.has(v)?" done":""}${closOf(d,prc,v)?" fini":""}${vOuvert(d,prc,v)?"":" lock"}" data-vy="${v}" aria-pressed="${v===voy}" title="${closOf(d,prc,v)?"Voyage terminé":vOuvert(d,prc,v)?"":"Terminez d'abord le voyage "+(v-1)}">${v}</button>`).join("");
   const cl=closOf(d,prc,voy),nb=new Set(curRows().map(r=>r.equipe)).size,nt=(ficheOf(d,prc)||{equipes:[]}).equipes.length;
-  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok">✓ Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
+  if(cl&&cl.par)chargerNoms([cl.par]);
+  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok">✓ Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.par?" par "+esc(nomDe(cl.par)):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
     :`<button type="button" class="go2" id="vy-term" ${canWrite?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
   const h=hrsOf(curRows());
   $("f-hrs").innerHTML=`<span>Heure d'entrée <b>${h.deb==null?"—":fromMin(h.deb)}</b></span><span>Heure de sortie <b>${h.fin==null?"—":fromMin(h.fin)}</b></span><span>Durée <b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></span>`;
@@ -447,7 +456,7 @@ $("vy-fin").onclick=async e=>{
     const l=curRows();if(!l.length)return flash(`Aucune saisie dans le voyage ${voy} : rien à terminer.`,"err");
     const f=ficheOf(d,prc),nt=f?f.equipes.length:0,nb=new Set(l.map(r=>r.equipe)).size,t=agg(l).total;
     if(!await ask(`Terminer le voyage ${voy} (${prc}) ? ${nb}${nt?"/"+nt:""} équipes, ${t} caisses. Ensuite on ne pourra plus saisir dans ce voyage, et le voyage ${voy+1} sera ouvert.`,{yes:"Voyage terminé"}))return;
-    const c={date:d,parcours:prc,voyage:voy,heure:nowHM(),agent:f?f.agent:"",ts:Date.now()};
+    const c={date:d,parcours:prc,voyage:voy,heure:nowHM(),agent:f?f.agent:"",par:meId,ts:Date.now()};
     queue("clotures/"+closId(d,prc,voy),c);flash(`Voyage ${voy} terminé à ${c.heure}. Choisissez le voyage ${voy+1} pour continuer.`,"ok");render()}
   if(e.target.id==="vy-rouvrir"){if(!canAdmin)return flash("Seul l'administrateur peut rouvrir un voyage.","err");const c=closOf(d,prc,voy);if(!c||!db)return;
     if(!await ask(`Rouvrir le voyage ${voy} (${prc}) pour corriger une saisie ?`,{yes:"Rouvrir"}))return;
@@ -464,7 +473,7 @@ async function enregistrer(direct){
   const q=qty(),total=totOf(q);
   if(!eq||!pa)return fail("Choisissez l'équipe et la parcelle.","err");
   if(!total)return fail("Aucune caisse saisie : entrez au moins une quantité.","err");
-  const r={id:uid(),date:d,parcours:prc,voyage:voy,equipe:eq,parcelle:pa,q,total,kg:kgOf(q),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:nowHM(),ts:Date.now()};
+  const r={id:uid(),date:d,parcours:prc,voyage:voy,equipe:eq,parcelle:pa,q,total,kg:kgOf(q),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:nowHM(),par:meId,ts:Date.now()};
   const det=cfg.calibres.filter(c=>q[c.id]).map(c=>`${c.label} ${q[c.id]}`).join(" · ");
   if(!direct&&!await ask(`${prc} — voyage ${voy} — équipe ${eq}, parcelle ${pa} : ${total} caisses (${det}). Confirmer ?`))return false;
   queue("saisies/"+r.id,r);
@@ -479,10 +488,11 @@ function renderCur(){
   const cals=cfg.calibres.filter(c=>t.q[c.id]); /* seulement les calibres saisis dans ce voyage */
   $("cur-title").textContent=`Voyage en cours — ${prc} · voyage ${voy}`;
   $("cur-sum").textContent=`${t.total} caisses · ${Math.round(t.kg)} kg · ${new Set(l.map(r=>r.equipe)).size} équipe${new Set(l.map(r=>r.equipe)).size>1?"s":""}`;
-  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th></th></tr></thead><tbody>`+
-    l.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cals.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
-    +`<tfoot><tr><td colspan="3">Total</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td></td></tr></tfoot>`
+  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th><th>Saisi par</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th></th></tr></thead><tbody>`+
+    l.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td><td>${esc(nomDe(r.par))}</td>${cals.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
+    +`<tfoot><tr><td colspan="4">Total</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td></td></tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
+  chargerNoms(l.map(r=>r.par));
   /* total par équipe : une ligne par équipe, toutes parcelles confondues */
   const eqs=[...new Set(l.map(r=>r.equipe))].sort(ncmp);
   $("cur-eq").innerHTML=l.length?`<thead><tr><th>Équipe</th><th>Total caisses</th><th>Kg</th><th>Heure</th><th>Parcelles</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`+
@@ -652,14 +662,16 @@ function subscribe(d){
     db.collection("saisies").where("date","==",d).onSnapshot(s=>{slot.rows=s.docs.map(x=>norm({id:x.id,...x.data()}));if(!s.metadata.fromCache){clearTimeout(timer);etat("Connecté — données partagées en direct")}rebuild()},
       err=>{clearTimeout(timer);etat("Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page quand le réseau revient.")}),
     db.collection("fiches").where("date","==",d).onSnapshot(s=>{slot.fiches=s.docs.map(x=>cleanFiche(x.data()));rebuild()},()=>{}),
-    db.collection("clotures").where("date","==",d).onSnapshot(s=>{slot.clos=s.docs.map(x=>{const c=x.data();return {date:String(c.date),parcours:String(c.parcours),voyage:n(c.voyage),heure:String(c.heure||""),path:"clotures/"+x.id}});rebuild()},()=>{})]);
+    db.collection("clotures").where("date","==",d).onSnapshot(s=>{slot.clos=s.docs.map(x=>{const c=x.data();return {date:String(c.date),parcours:String(c.parcours),voyage:n(c.voyage),heure:String(c.heure||""),par:String(c.par||""),path:"clotures/"+x.id}});rebuild()},()=>{})]);
 }
 drawCrates();render();route();etat();
 (async()=>{
   db=await claude.use("db");dl=await claude.use("downloads");
   if(!db){etat("Base indisponible : connectez-vous à Claude. Les saisies restent sur ce téléphone en attendant.");return}
   const user=await claude.use("user");
-  if(user){try{if(user.can&&await user.can("data.write")===false)canWrite=false}catch(e){}try{canAdmin=user.canEdit?!!(await user.canEdit()):false}catch(e){}}
+  if(user){try{if(user.can&&await user.can("data.write")===false)canWrite=false}catch(e){}try{canAdmin=user.canEdit?!!(await user.canEdit()):false}catch(e){}
+    usr=user;try{meId=String(await user.id()||"")}catch(e){}
+    try{const me=user.me?await user.me():null;const nm=(me&&me.name)||"";$("qui").textContent=`👤 ${nm||"Utilisateur connecté"} — ${canAdmin?"administrateur":canWrite?"agent de saisie":"lecture seule"}`;if(meId&&nm)noms.set(meId,nm)}catch(e){}}
   if(!canWrite)flash("Accès en lecture seule : la saisie est réservée aux contributeurs.","info");
   db.doc("config/ferme").onSnapshot(s=>{if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
   db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderSel()},()=>{});
