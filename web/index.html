@@ -213,7 +213,8 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div id="p-cal"></div>
     <button class="btn" type="button" id="p-addcal">Ajouter un calibre</button>
     <h3 style="margin-top:20px">Parcours (valeurs proposées dans la page Information)</h3>
-    <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61).</p>
+    <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61). Dans La base, seules les parcelles du parcours choisi sont proposées.</p>
+    <label class="btn" style="display:inline-block;cursor:pointer">Importer la fiche parcelle (Excel : colonnes Parcour, Parcelle)<input type="file" id="p-imp" accept=".xlsx,.xls,.csv" hidden></label>
     <div id="p-prc" style="margin-top:8px"></div>
     <button class="btn" type="button" id="p-addprc">Ajouter un parcours</button>
     <button class="go" type="button" id="p-save">Enregistrer les paramètres</button>
@@ -383,8 +384,9 @@ function drawForm(){
   $("eq").innerHTML=teams.map(e=>`<button type="button" class="pill${done.has(e)?" done":""}" data-eq="${esc(e)}" aria-pressed="${e===eq}">${esc(e)}</button>`).join("")||`<span class="empty">Aucune équipe : remplissez la page Information.</span>`;
   $("eq-info").textContent=done.size?`· ${done.size}/${teams.length} déjà saisies pour ce voyage (point orange)`:"";
   const parc=[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
+  if(p&&p.parcelles.length&&!parc.includes(pa))pa="";
   if(!pa&&parc.length)pa=parc[0];
-  $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`;
+  $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(p&&p.parcelles.length?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
   $("go").disabled=!canWrite;
 }
 function drawCrates(){
@@ -518,6 +520,15 @@ $("v-parametres").addEventListener("click",e=>{const t=e.target;
   if(t.dataset.rmp!=null){draft.parcours.splice(+t.dataset.rmp,1);drawPrc()}});
 $("p-addcal").onclick=()=>{draft.calibres.push({id:"cal"+Date.now().toString(36),label:"Nouveau",kg:3});drawCal()};
 $("p-addprc").onclick=()=>{draft.parcours.push({code:"P"+pad(draft.parcours.length+1),chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]});drawPrc()};
+$("p-imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{if(typeof XLSX==="undefined")throw 0;const wb=XLSX.read(await f.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
+    const h=(rows[0]||[]).map(x=>String(x||"").trim().toLowerCase());let ip=h.findIndex(x=>x.startsWith("parcour")),il=h.findIndex(x=>x.startsWith("parcelle"));if(ip<0||il<0){ip=0;il=1}
+    const m=new Map();rows.slice(1).forEach(r=>{const a=String(r[ip]??"").trim().slice(0,24),b=String(r[il]??"").trim().slice(0,12);if(a&&b){if(!m.has(a))m.set(a,[]);if(!m.get(a).includes(b))m.get(a).push(b)}});
+    if(!m.size)return flash("Aucune ligne Parcour / Parcelle trouvée dans ce fichier.","err");
+    m.forEach((ps,code)=>{let p=draft.parcours.find(x=>x.code===code);if(!p){p={code,chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]};draft.parcours.push(p)}p.parcelles=ps.sort(ncmp).slice(0,60)});
+    draft.parcours.sort((a,b)=>ncmp(a.code,b.code));drawPrc();
+    flash(`${m.size} parcours importés (${[...m.values()].reduce((a,x)=>a+x.length,0)} parcelles). Cliquez sur « Enregistrer les paramètres ».`,"ok")}
+  catch(_){flash("Lecture du fichier impossible.","err")}};
 $("p-save").onclick=async()=>{
   if(!db||!canAdmin)return flash("Modification impossible : base indisponible ou droits insuffisants.","err");
   const c=cleanCfg(draft);
