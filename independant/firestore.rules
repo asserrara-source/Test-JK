@@ -1,0 +1,63 @@
+rules_version = '2';
+// Règles de sécurité de l'application Récolte (à coller dans Firebase > Firestore > Règles).
+// Rôles (champ "role" du document users/<uid>) : admin, agent, lecteur, desactive.
+service cloud.firestore {
+  match /databases/{base}/documents {
+    function connecte() { return request.auth != null; }
+    function profil() { return /databases/$(base)/documents/users/$(request.auth.uid); }
+    function role() { return connecte() && exists(profil()) ? get(profil()).data.role : 'aucun'; }
+    function actif() { return role() in ['admin', 'agent', 'lecteur']; }
+    function agent() { return role() in ['admin', 'agent']; }
+    function admin() { return role() == 'admin'; }
+    function init() { return /databases/$(base)/documents/meta/init; }
+
+    // Premier lancement : le tout premier compte devient administrateur, une seule fois.
+    match /meta/init {
+      allow read: if true;
+      allow create: if connecte() && !exists(init())
+        && request.resource.data.admin == request.auth.uid
+        && getAfter(profil()).data.role == 'admin';
+      allow update, delete: if false;
+    }
+
+    match /users/{uid} {
+      // chacun peut lire sa propre fiche (pour savoir s'il est désactivé) ; les comptes actifs voient les noms des autres
+      allow read: if actif() || (connecte() && uid == request.auth.uid);
+      allow create: if admin()
+        || (connecte() && uid == request.auth.uid && !exists(init())
+            && getAfter(init()).data.admin == uid && request.resource.data.role == 'admin');
+      // l'administrateur gère les rôles, mais ne peut pas se retirer lui-même le rôle admin
+      allow update: if admin() && (uid != request.auth.uid || request.resource.data.role == 'admin');
+      allow delete: if false;
+    }
+
+    match /config/{doc} {
+      allow read: if actif();
+      allow write: if admin();
+    }
+
+    match /fiches/{doc} {
+      allow read: if actif();
+      allow create, update: if agent();
+      allow delete: if admin();
+    }
+
+    match /saisies/{doc} {
+      allow read: if actif();
+      allow create, update, delete: if agent();
+    }
+
+    match /jours/{doc} {
+      allow read: if actif();
+      allow write: if agent();
+    }
+
+    // « Voyage terminé » : l'agent le crée ; seul l'administrateur peut le modifier ou le rouvrir (supprimer).
+    match /clotures/{doc} {
+      allow read: if actif();
+      allow create: if agent();
+      allow update: if admin() || (agent() && request.resource.data == resource.data);
+      allow delete: if admin();
+    }
+  }
+}
