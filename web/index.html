@@ -180,6 +180,9 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
   <div class="card">
     <h3 id="cur-title">Voyage en cours</h3>
     <div id="cur-sum" class="note" style="font-size:15px;margin:0 0 8px"></div>
+    <h4 style="margin:10px 0 6px">Total par équipe</h4>
+    <div class="scroll"><table id="cur-eq"></table></div>
+    <h4 style="margin:16px 0 6px">Détail des saisies (par parcelle)</h4>
     <div class="scroll"><table id="cur"></table></div>
   </div>
 </section>
@@ -440,10 +443,19 @@ async function enregistrer(direct){
 
 function renderCur(){
   const l=sortR(curRows()).reverse(),t=agg(l);
+  const cals=cfg.calibres.filter(c=>t.q[c.id]); /* seulement les calibres saisis dans ce voyage */
   $("cur-title").textContent=`Voyage en cours — ${prc} · voyage ${voy}`;
-  $("cur-sum").textContent=`${t.total} caisses · ${t.kg} kg · ${t.nb} équipe${t.nb>1?"s":""}`;
-  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th></th></tr></thead><tbody>`+
-    l.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cfg.calibres.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
+  $("cur-sum").textContent=`${t.total} caisses · ${Math.round(t.kg)} kg · ${new Set(l.map(r=>r.equipe)).size} équipe${new Set(l.map(r=>r.equipe)).size>1?"s":""}`;
+  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th></th></tr></thead><tbody>`+
+    l.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td>${cals.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
+    +`<tfoot><tr><td colspan="3">Total</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td></td></tr></tfoot>`
+    :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
+  /* total par équipe : une ligne par équipe, toutes parcelles confondues */
+  const eqs=[...new Set(l.map(r=>r.equipe))].sort(ncmp);
+  $("cur-eq").innerHTML=l.length?`<thead><tr><th>Équipe</th><th>Total caisses</th><th>Kg</th><th>Heure</th><th>Parcelles</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`+
+    eqs.map(e=>{const x=l.filter(r=>r.equipe===e),a=agg(x),h=hrsOf(x),hs=h.deb==null?"—":h.deb===h.fin?fromMin(h.deb):`${fromMin(h.deb)}–${fromMin(h.fin)}`;
+      return `<tr><td><b>${esc(e)}</b></td><td class="t">${a.total}</td><td>${Math.round(a.kg)}</td><td>${hs}</td><td>${esc([...new Set(x.map(r=>r.parcelle))].sort(ncmp).join(", "))}</td>${cals.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}</tr>`}).join("")+"</tbody>"
+    +`<tfoot><tr><td>Total</td><td class="t">${t.total}</td><td>${Math.round(t.kg)}</td><td colspan="2">voyage ${voy}</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}</tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
 }
 
