@@ -7,6 +7,8 @@ JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 KS=${KEYSTORE:-recolte-ferme.keystore}
 rm -rf build && mkdir -p build/gen build/obj build/assets
 cp -r ../www build/assets/www
+# configuration de la ferme intégrée à l'APK (fichier gardé hors du dépôt public) : CONFIG_JS=/chemin/config.js ./build.sh
+[ -n "$CONFIG_JS" ] && cp "$CONFIG_JS" build/assets/www/config.js && echo "Configuration intégrée : $CONFIG_JS"
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I $JAR
 javac -source 8 -target 8 -bootclasspath $JAR -d build/obj src/ma/recolte/ferme/*.java build/gen/ma/recolte/ferme/R.java
 dalvik-exchange --dex --output=build/classes.dex build/obj

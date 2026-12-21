@@ -762,7 +762,11 @@ dl={async save({filename,data}){
   setTimeout(()=>URL.revokeObjectURL(url),10000);return {status:"saved"}}};
 
 /* ---------- configuration Firebase : config.js, sinon collée une fois sur le téléphone ---------- */
-function lireConfig(){const c=window.RECOLTE_FIREBASE;if(c&&c.apiKey&&c.projectId&&!/VOTRE|A_REMPLIR/.test(c.apiKey))return c;return store.get("recolte-firebase",null)}
+function lireConfig(){const m=store.get("recolte-firebase",null);if(m&&m.apiKey&&m.projectId)return m; /* collée sur ce téléphone : prioritaire */
+  const c=window.RECOLTE_FIREBASE;if(c&&c.apiKey&&c.projectId&&!/VOTRE|A_REMPLIR/.test(c.apiKey))return c;return null}
+/* clé Firebase refusée : on propose de coller la bonne configuration */
+const cleRefusee=e=>{const c=String((e&&e.code)||"")+" "+String((e&&e.message)||"");if(!/api-key|API key|API_KEY/i.test(c))return false;
+  montrer("l-cfg");lerr("La configuration Firebase de cette application n'est pas acceptée (clé apiKey). Collez le bloc « const firebaseConfig = {…} » copié depuis la console Firebase.");return true};
 function parseConfig(t){const o={};
   t=String(t||"").replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019]/g,"'"); /* guillemets « typographiques » (WhatsApp, Word…) */
   for(const k of ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"]){const m=String(t).match(new RegExp(k+"[\"']?\\s*:\\s*[\"']([^\"']+)[\"']"));if(m)o[k]=m[1]}
@@ -791,7 +795,7 @@ async function fermer(){
 $("l-go").onclick=async()=>{const i=propre($("l-id").value),p=$("l-pass").value;lerr("");
   if(!i||!p)return lerr("Entrez l'identifiant et le mot de passe.");
   $("l-go").disabled=true;
-  try{await auth.signInWithEmailAndPassword(idVersEmail(i),p)}catch(e){lerr(msgErr(e))}finally{$("l-go").disabled=false}};
+  try{await auth.signInWithEmailAndPassword(idVersEmail(i),p)}catch(e){if(!cleRefusee(e))lerr(msgErr(e))}finally{$("l-go").disabled=false}};
 $("l-pass").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 
 /* première utilisation : le premier compte créé est l'administrateur (les règles Firebase ne l'autorisent qu'une fois) */
@@ -805,7 +809,7 @@ $("a-go").onclick=async()=>{const i=propre($("a-id").value),nom=$("a-nom").value
     b.set(fdb.doc("users/"+uid),{identifiant:i,nom,role:"admin",cree:Date.now(),par:uid});
     b.set(fdb.doc("meta/init"),{admin:uid,date:Date.now()});
     await b.commit();enCreation=false;ouvrir(cr.user)}
-  catch(e){enCreation=false;lerr(msgErr(e));$("a-go").disabled=false;if(auth.currentUser)auth.signOut()}};
+  catch(e){enCreation=false;if(!cleRefusee(e))lerr(msgErr(e));$("a-go").disabled=false;if(auth.currentUser)auth.signOut()}};
 
 async function ouvrir(u){
   if(enCreation)return;
