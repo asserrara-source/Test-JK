@@ -434,9 +434,7 @@ async function enregistrer(direct){
   queue("saisies/"+r.id,r);
   flash(`Enregistré à ${r.heure} : équipe ${eq} – ${total} caisses${db&&navigator.onLine?"":" (envoi dès que le réseau revient)"}.`,"ok");
   for(const c of cfg.calibres)$("q-"+c.id).value=0;$("f-obs").value="";updTot();
-  const teams=f?f.equipes.map(x=>x.equipe):[],done=new Set([...curRows().map(x=>x.equipe),r.equipe]);
-  const next=teams.find(x=>!done.has(x));
-  if(next){eq=next}else if(teams.length){voy=r.voyage+1;eq=teams[0];flash(`Toutes les équipes du voyage ${r.voyage} sont saisies : passage au voyage ${voy}.`,"ok")}
+  /* équipe et voyage restent ceux choisis : c'est l'agent qui sélectionne les suivants */
   lastParcelle();savePref();render();return true;
 }
 
