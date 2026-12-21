@@ -393,7 +393,7 @@ function drawForm(){
   const dayP=allRows().filter(r=>r.date===d&&r.parcours===prc),vs=new Set(dayP.map(r=>r.voyage)),mx=Math.max(0,...vs,voy);
   $("vy").innerHTML=Array.from({length:Math.max(9,mx+1)},(_,i)=>i+1).map(v=>`<button type="button" class="pill${vs.has(v)?" done":""}${closOf(d,prc,v)?" fini":""}${vOuvert(d,prc,v)?"":" lock"}" data-vy="${v}" aria-pressed="${v===voy}" title="${closOf(d,prc,v)?"Voyage terminé":vOuvert(d,prc,v)?"":"Terminez d'abord le voyage "+(v-1)}">${v}</button>`).join("");
   const cl=closOf(d,prc,voy),nb=new Set(curRows().map(r=>r.equipe)).size,nt=(ficheOf(d,prc)||{equipes:[]}).equipes.length;
-  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok">✓ Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir</button>`:""}`
+  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok">✓ Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
     :`<button type="button" class="go2" id="vy-term" ${canWrite?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
   const h=hrsOf(curRows());
   $("f-hrs").innerHTML=`<span>Heure d'entrée <b>${h.deb==null?"—":fromMin(h.deb)}</b></span><span>Heure de sortie <b>${h.fin==null?"—":fromMin(h.fin)}</b></span><span>Durée <b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></span>`;
@@ -449,7 +449,7 @@ $("vy-fin").onclick=async e=>{
     if(!await ask(`Terminer le voyage ${voy} (${prc}) ? ${nb}${nt?"/"+nt:""} équipes, ${t} caisses. Ensuite on ne pourra plus saisir dans ce voyage, et le voyage ${voy+1} sera ouvert.`,{yes:"Voyage terminé"}))return;
     const c={date:d,parcours:prc,voyage:voy,heure:nowHM(),agent:f?f.agent:"",ts:Date.now()};
     queue("clotures/"+closId(d,prc,voy),c);flash(`Voyage ${voy} terminé à ${c.heure}. Choisissez le voyage ${voy+1} pour continuer.`,"ok");render()}
-  if(e.target.id==="vy-rouvrir"){const c=closOf(d,prc,voy);if(!c||!db)return;
+  if(e.target.id==="vy-rouvrir"){if(!canAdmin)return flash("Seul l'administrateur peut rouvrir un voyage.","err");const c=closOf(d,prc,voy);if(!c||!db)return;
     if(!await ask(`Rouvrir le voyage ${voy} (${prc}) pour corriger une saisie ?`,{yes:"Rouvrir"}))return;
     try{await timeout(db.doc(c.path).delete(),15000);flash(`Voyage ${voy} rouvert.`,"ok")}catch(_){flash("Réouverture impossible pour le moment.","err")}}};
 $("f").onsubmit=e=>{e.preventDefault();enregistrer(false)};
