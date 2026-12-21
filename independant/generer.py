@@ -103,8 +103,10 @@ rep('</main>\n', '''<section id="v-compte" data-view hidden>
     <button class="go" type="button" id="a-go">Créer le compte administrateur</button>
   </div>
   <div id="l-cfg" hidden>
-    <p class="note">Collez ici la configuration Firebase de votre ferme (une seule fois par téléphone). Voir le guide d'installation.</p>
-    <textarea id="cfg-txt" spellcheck="false" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", ... };'></textarea>
+    <p class="note">Première installation : collez ci-dessous la <b>configuration Firebase</b> de votre ferme (une seule fois par téléphone).<br>
+      Elle s'obtient sur un ordinateur : console.firebase.google.com &gt; votre projet &gt; ⚙ Paramètres du projet &gt; Vos applications &gt; Web &gt;
+      bloc <code>const firebaseConfig = {…}</code>. Voir le guide d'installation.</p>
+    <textarea id="cfg-txt" spellcheck="false" placeholder="Appui long ici, puis « Coller » le bloc copié depuis la console Firebase"></textarea>
     <button class="go" type="button" id="cfg-go">Enregistrer la configuration</button>
   </div>
   <p class="err" id="l-err" role="alert"></p>

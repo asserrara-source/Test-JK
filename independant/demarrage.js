@@ -29,9 +29,12 @@ dl={async save({filename,data}){
 /* ---------- configuration Firebase : config.js, sinon collée une fois sur le téléphone ---------- */
 function lireConfig(){const c=window.RECOLTE_FIREBASE;if(c&&c.apiKey&&c.projectId&&!/VOTRE|A_REMPLIR/.test(c.apiKey))return c;return store.get("recolte-firebase",null)}
 function parseConfig(t){const o={};
+  t=String(t||"").replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019]/g,"'"); /* guillemets « typographiques » (WhatsApp, Word…) */
   for(const k of ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"]){const m=String(t).match(new RegExp(k+"[\"']?\\s*:\\s*[\"']([^\"']+)[\"']"));if(m)o[k]=m[1]}
   return o.apiKey&&o.projectId?o:null}
-$("cfg-go").onclick=()=>{const c=parseConfig($("cfg-txt").value);if(!c)return lerr("Configuration non reconnue : il faut au moins apiKey et projectId.");store.set("recolte-firebase",c);location.reload()};
+$("cfg-go").onclick=()=>{const t=$("cfg-txt").value.trim();
+  if(!t)return lerr("Le cadre est vide. Créez d'abord le projet Firebase (guide, étape 1), copiez le bloc « const firebaseConfig = {…} » puis collez-le ici (appui long > Coller).");
+  const c=parseConfig(t);if(!c)return lerr("Configuration non reconnue : le bloc collé doit contenir apiKey et projectId. Copiez tout le bloc depuis la console Firebase.");store.set("recolte-firebase",c);location.reload()};
 
 const FB=lireConfig();
 let auth=null,fdb=null,demarre=false,enCreation=false; /* moi et annuaire : déclarés avec db (voir generer.py) */
