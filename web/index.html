@@ -44,6 +44,13 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pill{min-width:56px;height:52px;padding:0 10px;border-radius:12px;border:2px solid var(--leaf);background:transparent;color:var(--leaf);font:700 21px "Barlow Condensed",sans-serif;cursor:pointer;position:relative}
 .pill[aria-pressed=true]{background:var(--leaf);color:#fff}
+.pill.lock{opacity:.35;border-style:dashed}
+.pill.fini{background:#e6efe6}
+.pill.fini[aria-pressed=true]{background:var(--leaf);color:#fff}
+.pill.fini::before{content:"✓";position:absolute;bottom:1px;right:5px;font-size:13px}
+.vfin{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.vfin .go2{min-height:52px;padding:8px 18px;border-radius:12px;border:0;background:var(--wood);color:#fff;font:700 19px "Barlow Condensed",sans-serif;cursor:pointer}
+.vfin .ok{font-weight:700;color:var(--leaf);font-size:16px}
 .pill.done::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--wood)}
 .pill.wood{border-color:var(--wood);color:var(--wood)}.pill.wood[aria-pressed=true]{background:var(--wood);color:#fff}
 .pill.ink{border-color:var(--ink);color:var(--ink)}.pill.ink[aria-pressed=true]{background:var(--ink);color:var(--card)}
@@ -162,6 +169,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div class="lg">Voyage <span class="ar">الرحلة</span></div>
     <div class="pills" id="vy"></div>
     <div class="hrs" id="f-hrs"></div>
+    <div class="vfin" id="vy-fin"></div>
 
     <div class="lg">Équipe <span class="ar">الفرقة</span> <small id="eq-info"></small></div>
     <div class="pills" id="eq"></div>
@@ -271,7 +279,7 @@ const cleanFiche=f=>({date:String(f.date||""),parcours:String(f.parcours||"").tr
 
 /* ---------- état ---------- */
 let db=null,dl=null,canWrite=true,canAdmin=false;
-let rows=[],fiches=[],days=[],jour=today(),subs=[];
+let rows=[],fiches=[],clos=[],days=[],jour=today(),subs=[];
 let outbox=store.get("recolte-outbox3",[]);           /* [{path, data}] */
 let pref=store.get("recolte-pref3",{});
 let prc=pref.prc||"",voy=n(pref.voy)||1,eq="",pa="";
@@ -292,6 +300,11 @@ const savePref=()=>{pref={prc,voy,jour:today()};store.set("recolte-pref3",pref)}
 /* ---------- données combinées (base + en attente) ---------- */
 const pendOf=pre=>outbox.filter(o=>o.path.startsWith(pre)).map(o=>o.data);
 function allRows(){const ids=new Set(rows.map(r=>r.id));return [...rows,...pendOf("saisies/").filter(r=>!ids.has(r.id)).map(r=>norm({...r,pend:true}))]}
+function allClos(){const m=new Map(clos.map(c=>[closId(c.date,c.parcours,c.voyage),c]));for(const c of pendOf("clotures/"))m.set(closId(c.date,c.parcours,c.voyage),{...c,pend:true});return [...m.values()]}
+const closId=(d,p,v)=>`${d}_${seg(p)}_V${v}`;
+const closOf=(d,p,v)=>allClos().find(c=>c.date===d&&c.parcours===p&&+c.voyage===+v);
+/* un voyage peut être choisi si c'est le 1er ou si le précédent est terminé */
+const vOuvert=(d,p,v)=>v<=1||!!closOf(d,p,v-1);
 function allFiches(){const m=new Map(fiches.map(f=>[ficheId(f.date,f.parcours),f]));for(const f of pendOf("fiches/"))m.set(ficheId(f.date,f.parcours),{...cleanFiche(f),pend:true});return [...m.values()]}
 const ficheOf=(d,p)=>allFiches().find(f=>f.date===d&&f.parcours===p);
 const effOf=(d,p,e)=>{const f=ficheOf(d,p);const x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
@@ -378,7 +391,10 @@ function drawForm(){
     :`<span>Pas encore d'information du jour pour ${esc(prc)}. <a href="#information">Remplir la page Information</a> d'abord (équipes et effectifs).</span>`;
   /* voyages */
   const dayP=allRows().filter(r=>r.date===d&&r.parcours===prc),vs=new Set(dayP.map(r=>r.voyage)),mx=Math.max(0,...vs,voy);
-  $("vy").innerHTML=Array.from({length:Math.max(9,mx+1)},(_,i)=>i+1).map(v=>`<button type="button" class="pill${vs.has(v)?" done":""}" data-vy="${v}" aria-pressed="${v===voy}">${v}</button>`).join("");
+  $("vy").innerHTML=Array.from({length:Math.max(9,mx+1)},(_,i)=>i+1).map(v=>`<button type="button" class="pill${vs.has(v)?" done":""}${closOf(d,prc,v)?" fini":""}${vOuvert(d,prc,v)?"":" lock"}" data-vy="${v}" aria-pressed="${v===voy}" title="${closOf(d,prc,v)?"Voyage terminé":vOuvert(d,prc,v)?"":"Terminez d'abord le voyage "+(v-1)}">${v}</button>`).join("");
+  const cl=closOf(d,prc,voy),nb=new Set(curRows().map(r=>r.equipe)).size,nt=(ficheOf(d,prc)||{equipes:[]}).equipes.length;
+  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok">✓ Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir</button>`:""}`
+    :`<button type="button" class="go2" id="vy-term" ${canWrite?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
   const h=hrsOf(curRows());
   $("f-hrs").innerHTML=`<span>Heure d'entrée <b>${h.deb==null?"—":fromMin(h.deb)}</b></span><span>Heure de sortie <b>${h.fin==null?"—":fromMin(h.fin)}</b></span><span>Durée <b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></span>`;
   /* équipes */
@@ -391,7 +407,7 @@ function drawForm(){
   if(p&&p.parcelles.length&&!parc.includes(pa))pa="";
   if(!pa&&parc.length)pa=parc[0];
   $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(p&&p.parcelles.length?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
-  $("go").disabled=!canWrite;
+  $("go").disabled=!canWrite||!!(prc&&(closOf(d,prc,voy)||!vOuvert(d,prc,voy)));
 }
 function drawCrates(){
   const keep=qty();
@@ -405,6 +421,7 @@ const enCours=()=>totOf(qty())>0;
 function viderSaisie(){for(const c of cfg.calibres){const i=$("q-"+c.id);if(i)i.value=0}$("f-obs").value="";updTot()}
 async function garde(){
   if(!enCours())return true;
+  if(prc&&(closOf(baseDay(),prc,voy)||!vOuvert(baseDay(),prc,voy)))return true; /* voyage non saisissable : les quantités suivent vers le voyage choisi */
   const t=totOf(qty());
   const v=await ask(`Saisie non enregistrée : équipe ${eq||"—"}, parcelle ${pa||"—"}, ${t} caisses. Vous devez l'enregistrer ou annuler la saisie de cette parcelle avant de continuer.`,{yes:"Enregistrer",no:"Annuler la saisie",warn:true});
   if(v===true)return await enregistrer(true);
@@ -412,7 +429,9 @@ async function garde(){
   return false}
 const gardeClic=fn=>async e=>{const b=e.target.closest("[data-pr],[data-vy],[data-eq],[data-pa]");if(!b||b.getAttribute("aria-pressed")==="true")return;if(await garde())fn(e)};
 $("pr").onclick=gardeClic(e=>{const b=e.target.closest("[data-pr]");if(!b)return;prc=b.dataset.pr;eq="";pa="";const vs=allRows().filter(r=>r.date===baseDay()&&r.parcours===prc).map(r=>r.voyage);voy=vs.length?Math.max(...vs):1;savePref();drawForm();renderCur()});
-$("vy").onclick=gardeClic(e=>{const b=e.target.closest("[data-vy]");if(!b)return;voy=+b.dataset.vy;savePref();drawForm();renderCur()});
+$("vy").onclick=gardeClic(e=>{const b=e.target.closest("[data-vy]");if(!b)return;const v=+b.dataset.vy;
+  if(!vOuvert(baseDay(),prc,v)){const k=[...Array(v-1)].map((_,i)=>i+1).find(i=>!closOf(baseDay(),prc,i));return flash(`Voyage ${v} bloqué : appuyez d'abord sur « Voyage ${k} terminé ».`,"err")}
+  voy=v;savePref();drawForm();renderCur()});
 $("eq").onclick=gardeClic(e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;lastParcelle();drawForm()});
 $("pa").onclick=gardeClic(e=>{const b=e.target.closest("[data-pa]");if(b){pa=b.dataset.pa;drawForm()}});
 document.querySelector("header nav").addEventListener("click",async e=>{const a=e.target.closest("a[href^='#']");if(!a||$("v-base").hidden||a.dataset.v==="base"||!enCours())return;e.preventDefault();if(await garde())location.hash=a.getAttribute("href")});
@@ -421,12 +440,26 @@ $("crates").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;
 $("crates").oninput=updTot;
 $("crates").addEventListener("focusin",e=>{if(e.target.tagName==="INPUT")e.target.select()});
 
+$("vy-fin").onclick=async e=>{
+  const d=baseDay();
+  if(e.target.id==="vy-term"){
+    if(!await garde())return;
+    const l=curRows();if(!l.length)return flash(`Aucune saisie dans le voyage ${voy} : rien à terminer.`,"err");
+    const f=ficheOf(d,prc),nt=f?f.equipes.length:0,nb=new Set(l.map(r=>r.equipe)).size,t=agg(l).total;
+    if(!await ask(`Terminer le voyage ${voy} (${prc}) ? ${nb}${nt?"/"+nt:""} équipes, ${t} caisses. Ensuite on ne pourra plus saisir dans ce voyage, et le voyage ${voy+1} sera ouvert.`,{yes:"Voyage terminé"}))return;
+    const c={date:d,parcours:prc,voyage:voy,heure:nowHM(),agent:f?f.agent:"",ts:Date.now()};
+    queue("clotures/"+closId(d,prc,voy),c);flash(`Voyage ${voy} terminé à ${c.heure}. Choisissez le voyage ${voy+1} pour continuer.`,"ok");render()}
+  if(e.target.id==="vy-rouvrir"){const c=closOf(d,prc,voy);if(!c||!db)return;
+    if(!await ask(`Rouvrir le voyage ${voy} (${prc}) pour corriger une saisie ?`,{yes:"Rouvrir"}))return;
+    try{await timeout(db.doc(c.path).delete(),15000);flash(`Voyage ${voy} rouvert.`,"ok")}catch(_){flash("Réouverture impossible pour le moment.","err")}}};
 $("f").onsubmit=e=>{e.preventDefault();enregistrer(false)};
 async function enregistrer(direct){
   const fail=(t,k)=>{flash(t,k);return false};
   if(!canWrite)return fail("Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");
   const d=baseDay(),f=ficheOf(d,prc);
   if(!prc)return fail("Choisissez le parcours.","err");
+  if(closOf(d,prc,voy))return fail(`Le voyage ${voy} est terminé : choisissez le voyage ${voy+1}.`,"err");
+  if(!vOuvert(d,prc,voy))return fail(`Le voyage ${voy-1} n'est pas terminé : appuyez sur « Voyage ${voy-1} terminé » avant de saisir le voyage ${voy}.`,"err");
   if(!f&&!await ask(`Aucune information du jour pour ${prc} (équipes, effectifs). Enregistrer quand même ?`))return false;
   const q=qty(),total=totOf(q);
   if(!eq||!pa)return fail("Choisissez l'équipe et la parcelle.","err");
@@ -608,17 +641,18 @@ addEventListener("hashchange",route);
 
 /* ---------- base de données : on écoute aujourd'hui (saisie) + le jour affiché ---------- */
 const subsByDay=new Map(),dataByDay=new Map();
-function rebuild(){rows=[...dataByDay.values()].flatMap(x=>x.rows);fiches=[...dataByDay.values()].flatMap(x=>x.fiches);render()}
+function rebuild(){rows=[...dataByDay.values()].flatMap(x=>x.rows);fiches=[...dataByDay.values()].flatMap(x=>x.fiches);clos=[...dataByDay.values()].flatMap(x=>x.clos);render()}
 function subscribe(d){
   if(!db||subsByDay.has(d))return;
   const keep=new Set([today(),jour,iDate]);
   for(const [k,u] of subsByDay)if(!keep.has(k)){u.forEach(f=>f());subsByDay.delete(k);dataByDay.delete(k)}
-  const slot={rows:[],fiches:[]};dataByDay.set(d,slot);
+  const slot={rows:[],fiches:[],clos:[]};dataByDay.set(d,slot);
   const timer=setTimeout(()=>etat("Données pas encore joignables — les saisies restent sur le téléphone et partiront dès que le réseau revient."),10000);
   subsByDay.set(d,[
     db.collection("saisies").where("date","==",d).onSnapshot(s=>{slot.rows=s.docs.map(x=>norm({id:x.id,...x.data()}));if(!s.metadata.fromCache){clearTimeout(timer);etat("Connecté — données partagées en direct")}rebuild()},
       err=>{clearTimeout(timer);etat("Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page quand le réseau revient.")}),
-    db.collection("fiches").where("date","==",d).onSnapshot(s=>{slot.fiches=s.docs.map(x=>cleanFiche(x.data()));rebuild()},()=>{})]);
+    db.collection("fiches").where("date","==",d).onSnapshot(s=>{slot.fiches=s.docs.map(x=>cleanFiche(x.data()));rebuild()},()=>{}),
+    db.collection("clotures").where("date","==",d).onSnapshot(s=>{slot.clos=s.docs.map(x=>{const c=x.data();return {date:String(c.date),parcours:String(c.parcours),voyage:n(c.voyage),heure:String(c.heure||""),path:"clotures/"+x.id}});rebuild()},()=>{})]);
 }
 drawCrates();render();route();etat();
 (async()=>{
