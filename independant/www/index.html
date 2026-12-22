@@ -245,6 +245,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
   <div class="card">
     <div class="tools">
       <label>Date<select id="k-date"></select></label>
+      <label>Parcours<select id="k-prc"></select></label>
       <label>Voyage<select id="k-voy"></select></label>
     </div>
     <h2 style="margin-top:16px" id="k-title">Indicateurs</h2>
@@ -643,9 +644,9 @@ function renderDash(){
 }
 /* ========== 4. INDICATEURS ========== */
 function renderInd(){
-  const kv=$("k-voy").value,day=allRows().filter(r=>r.date===jour),l=day.filter(r=>!kv||r.voyage===n(kv)),t=agg(l);
-  $("k-title").textContent=`Indicateurs du ${fd(jour)} — tous les parcours — ${kv?"voyage "+kv:"tous les voyages"}`;
-  const fs=allFiches().filter(f=>f.date===jour).sort((a,b)=>ncmp(a.parcours,b.parcours));
+  const kv=$("k-voy").value,kp=$("k-prc").value,day=allRows().filter(r=>r.date===jour&&(!kp||r.parcours===kp)),l=day.filter(r=>!kv||r.voyage===n(kv)),t=agg(l);
+  $("k-title").textContent=`Indicateurs du ${fd(jour)} — ${kp||"tous les parcours"} — ${kv?"voyage "+kv:"tous les voyages"}`;
+  const fs=allFiches().filter(f=>f.date===jour&&(!kp||f.parcours===kp)).sort((a,b)=>ncmp(a.parcours,b.parcours));
   $("d-fiche").hidden=!fs.length;
   $("d-fiche").innerHTML=fs.map(f=>`<span>Parcours <b>${esc(f.parcours)}</b> · Agent <b>${esc(f.agent)||"—"}</b> · Chef secteur <b>${esc(f.chef)||"—"}</b> · Tracteur <b>${esc(f.tracteur)||"—"}</b> · Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span>`).join("");
   const P=[...new Set([...day.map(r=>r.parcours),...fs.map(f=>f.parcours)])].sort(ncmp);
@@ -666,13 +667,14 @@ function renderSel(){
   const dp=$("d-prc").value;$("d-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===dp?" selected":""}>${esc(p)}</option>`).join("");
   const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>r.voyage));
   $("d-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===dv?" selected":""}>Voyage ${v}</option>`).join("");
-  $("k-date").innerHTML=$("d-date").innerHTML;const kv=$("k-voy").value;
+  $("k-date").innerHTML=$("d-date").innerHTML;const kv=$("k-voy").value,kp=$("k-prc").value;
+  $("k-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===kp?" selected":""}>${esc(p)}</option>`).join("");
   $("k-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===kv?" selected":""}>Voyage ${v}</option>`).join("");
 }
 const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderInd()};
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
-$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};$("k-voy").onchange=renderInd;
+$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};$("k-voy").onchange=renderInd;$("k-prc").onchange=renderInd;
 
 /* ---------- suppression ---------- */
 document.addEventListener("click",async e=>{
