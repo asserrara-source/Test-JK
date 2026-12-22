@@ -111,6 +111,18 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .kpi strong{font:700 clamp(28px,5vw,42px)/1.05 "Barlow Condensed",sans-serif}
 .kpi.a strong{color:var(--accent)}
 .cal{display:grid;gap:6px;margin-top:12px}
+.rg-sw{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.rg-sw button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+.rg-sw button[aria-pressed=true]{background:var(--leaf);color:#fff;font-weight:600}
+.rg{display:grid;gap:4px;margin-bottom:12px}
+.rg div{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;padding:3px 0;border-radius:6px}
+.rg div:hover{background:var(--leaf2)}
+.rg b{font-weight:600}
+.rg i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--leaf);min-width:2px}
+.rg i.moy{background:var(--wood)}
+.rg em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.rg .lig{position:relative}
+.rg .lig s{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--mute);text-decoration:none}
 .cal div{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
 .cal i{display:block;height:12px;border-radius:6px;background:var(--wood)}
 .cal span:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -224,7 +236,8 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div class="cal" id="cal"></div>
   </div>
   <div class="card"><h3>Tonnage / Parcelle</h3><div class="scroll"><table id="t-par"></table></div></div>
-  <div class="card"><h3>Rendement des équipes <small style="font:500 14px Barlow,sans-serif;color:var(--mute)">— du meilleur au moins bon</small></h3><div class="scroll"><table id="t-rdt"></table></div></div>
+  <div class="card"><h3>Rendement des équipes <small style="font:500 14px Barlow,sans-serif;color:var(--mute)">— du meilleur au moins bon</small></h3><div class="rg-sw" role="group" aria-label="Rendement affiché"><button type="button" data-rg="c" aria-pressed="true">Caisses / personne</button><button type="button" data-rg="k" aria-pressed="false">Kg / personne</button></div>
+    <div class="rg" id="rdt-g" role="img"></div><p class="note" id="rdt-gn" style="margin-top:0"></p><div class="scroll"><table id="t-rdt"></table></div></div>
   <div class="card"><h3>Quantité et heures des voyages</h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
   <div class="card"><h3>Synthèse</h3><div class="scroll"><table id="t-syn"></table></div></div>
 </section>
@@ -588,6 +601,13 @@ function renderDash(){
     `</tbody><tfoot><tr><td>Total général</td>${cfg.calibres.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
   $("t-rdt").innerHTML=rdt.length?`<thead><tr><th>Équipe</th><th>Effectif</th><th>Caisses</th><th>Kg</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
     rdt.map(({e,a,ef},i)=>`<tr><td${i===0&&ef?' class="best"':""}>${esc(e)}${i===0&&ef?" ★":""}</td><td>${ef||"—"}</td><td class="t">${a.total}</td><td>${a.kg}</td><td${i===0&&ef?' class="best"':""}>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+"</tbody>":none();
+  /* graphe du rendement : une barre par équipe (meilleure en haut) ; ligne pointillée = moyenne de la sélection */
+  const rgK=rgMode==="k",gv=rdt.filter(x=>x.ef).map(x=>({e:x.e,v:r1((rgK?x.a.kg:x.a.total)/x.ef),a:x.a,ef:x.ef})).sort((a,b)=>b.v-a.v||ncmp(a.e,b.e));
+  const gMax=Math.max(0,...gv.map(x=>x.v)),gMoy=rgK?kpf:cpf,pc=v=>gMax?v/gMax*100:0;
+  $("rdt-g").setAttribute("aria-label",`Rendement en ${rgK?"kg":"caisses"} par personne, par équipe`);
+  $("rdt-g").innerHTML=gv.length?gv.map(x=>`<div title="Équipe ${esc(x.e)} : ${x.v} ${rgK?"kg":"caisses"} / personne (${x.a.total} caisses, ${Math.round(x.a.kg)} kg, ${x.ef} personnes)"><b>${esc(x.e)}</b><span class="lig"><i style="width:${pc(x.v).toFixed(1)}%"></i>${gMoy!=null?`<s style="left:${pc(gMoy).toFixed(1)}%"></s>`:""}</span><em>${x.v}</em></div>`).join(""):"";
+  const sansEff=rdt.filter(x=>!x.ef).map(x=>x.e);
+  $("rdt-gn").textContent=gv.length?`Pointillé = moyenne ${gMoy??""} ${rgK?"kg":"caisses"} / personne.${sansEff.length?` Sans effectif (page Information) : équipe ${sansEff.join(", ")}.`:""}`:(rdt.length?"Graphe : saisissez l'effectif des équipes dans la page Information.":"");
   /* quantité et heures des voyages */
   const vrows=voyTable(day);
   const sel=dv?vrows.filter(o=>o.v===n(dv)):vrows;
@@ -609,6 +629,8 @@ function renderDash(){
     lignes.map(({lab,v})=>{const c=parV(v);return `<tr><td><b>${esc(lab)}</b></td>${c.map(x=>`<td>${x||""}</td>`).join("")}<td class="t">${agg(v).total}</td>${vari(c)}</tr>`}).join("")+
     `</tbody><tfoot><tr><td>Total</td>${tot.map(x=>`<td>${x||""}</td>`).join("")}<td>${agg(day).total}</td>${vari(tot)}</tr></tfoot>`:none();
 }
+let rgMode="c";
+document.querySelectorAll("[data-rg]").forEach(b=>b.onclick=()=>{rgMode=b.dataset.rg;document.querySelectorAll("[data-rg]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderDash()});
 function renderSel(){
   const all=[...new Set([...days,jour,today()])].sort().reverse();
   $("d-date").innerHTML=all.map(d=>`<option value="${esc(d)}"${d===jour?" selected":""}>${esc(fd(d))}</option>`).join("");
