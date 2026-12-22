@@ -98,6 +98,7 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 th:first-child,td:first-child{text-align:left}
 td.t{font-weight:700}td.l{text-align:left}
 td.best{color:var(--leaf);font-weight:700}
+td.up{color:var(--leaf);font-weight:700}td.down{color:#b3261e;font-weight:700}
 tr.pend td{background:var(--warn)}
 tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .scroll{overflow-x:auto}
@@ -204,8 +205,6 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div id="cur-sum" class="note" style="font-size:15px;margin:0 0 8px"></div>
     <h4 style="margin:10px 0 6px">Total par équipe</h4>
     <div class="scroll"><table id="cur-eq"></table></div>
-    <h4 style="margin:16px 0 6px">Détail des saisies (par parcelle)</h4>
-    <div class="scroll"><table id="cur"></table></div>
   </div>
 </section>
 
@@ -225,7 +224,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div class="cal" id="cal"></div>
   </div>
   <div class="card"><h3>Tonnage / Parcelle</h3><div class="scroll"><table id="t-par"></table></div></div>
-  <div class="card"><h3>Rendement des équipes <small style="font:500 14px Barlow,sans-serif;color:var(--mute)">— du meilleur au moins bon</small></h3><div class="scroll"><table id="t-rdt"></table></div><p class="note" id="rdt-note"></p></div>
+  <div class="card"><h3>Rendement des équipes <small style="font:500 14px Barlow,sans-serif;color:var(--mute)">— du meilleur au moins bon</small></h3><div class="scroll"><table id="t-rdt"></table></div></div>
   <div class="card"><h3>Quantité et heures des voyages</h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
   <div class="card"><h3>Synthèse</h3><div class="scroll"><table id="t-syn"></table></div></div>
 </section>
@@ -557,17 +556,13 @@ function renderCur(){
   const cals=cfg.calibres.filter(c=>t.q[c.id]); /* seulement les calibres saisis dans ce voyage */
   $("cur-title").textContent=`Voyage en cours — ${prc} · voyage ${voy}`;
   $("cur-sum").textContent=`${t.total} caisses · ${Math.round(t.kg)} kg · ${new Set(l.map(r=>r.equipe)).size} équipe${new Set(l.map(r=>r.equipe)).size>1?"s":""}`;
-  $("cur").innerHTML=l.length?`<thead><tr><th>Heure</th><th>Équipe</th><th>Parcelle</th><th>Saisi par</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th></th></tr></thead><tbody>`+
-    l.map(r=>`<tr class="${r.pend?"pend":""}"><td>${esc(r.heure)}${r.pend?" ⏳":""}</td><td>${esc(r.equipe)}</td><td>${esc(r.parcelle)}</td><td>${esc(nomDe(r.par))}</td>${cals.map(c=>`<td>${n(r.q[c.id])||""}</td>`).join("")}<td class="t">${n(r.total)}</td><td>${canWrite?`<button class="x" data-del="${esc(r.id)}">Supprimer</button>`:""}</td></tr>`).join("")+"</tbody>"
-    +`<tfoot><tr><td colspan="4">Total</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td></td></tr></tfoot>`
-    :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
   chargerNoms(l.map(r=>r.par));
   /* total par équipe : une ligne par équipe, toutes parcelles confondues */
   const eqs=[...new Set(l.map(r=>r.equipe))].sort(ncmp);
-  $("cur-eq").innerHTML=l.length?`<thead><tr><th>Équipe</th><th>Total caisses</th><th>Kg</th><th>Heure</th><th>Parcelles</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`+
+  $("cur-eq").innerHTML=l.length?`<thead><tr><th>Équipe</th>${cals.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th>Kg</th><th>Heure</th></tr></thead><tbody>`+
     eqs.map(e=>{const x=l.filter(r=>r.equipe===e),a=agg(x),h=hrsOf(x),hs=h.deb==null?"—":h.deb===h.fin?fromMin(h.deb):`${fromMin(h.deb)}–${fromMin(h.fin)}`;
-      return `<tr><td><b>${esc(e)}</b></td><td class="t">${a.total}</td><td>${Math.round(a.kg)}</td><td>${hs}</td><td>${esc([...new Set(x.map(r=>r.parcelle))].sort(ncmp).join(", "))}</td>${cals.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}</tr>`}).join("")+"</tbody>"
-    +`<tfoot><tr><td>Total</td><td class="t">${t.total}</td><td>${Math.round(t.kg)}</td><td colspan="2">voyage ${voy}</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}</tr></tfoot>`
+      return `<tr><td><b>${esc(e)}</b></td>${cals.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${Math.round(a.kg)}</td><td>${hs}</td></tr>`}).join("")+"</tbody>"
+    +`<tfoot><tr><td>Total</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td>${Math.round(t.kg)}</td><td></td></tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
 }
 
@@ -594,27 +589,28 @@ function renderDash(){
   $("t-par").innerHTML=l.length?`<thead><tr><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
     byP.map(([k,v])=>{const a=agg(v);return `<tr><td>${esc(k)}</td>${cfg.calibres.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
     `</tbody><tfoot><tr><td>Total général</td>${cfg.calibres.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
-  $("t-rdt").innerHTML=rdt.length?`<thead><tr><th>Équipe</th><th>Caisses</th><th>Kg</th><th>Effectif</th><th>Rdmt/Femme</th><th>Rdmt/Kg</th></tr></thead><tbody>`+
-    rdt.map(({e,a,ef},i)=>`<tr><td${i===0&&ef?' class="best"':""}>${esc(e)}${i===0&&ef?" ★":""}</td><td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||"—"}</td><td${i===0&&ef?' class="best"':""}>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total général</td><td>${t.total}</td><td>${t.kg}</td><td>${effTot||""}</td><td>${cpf??""}</td><td>${kpf??""}</td></tr></tfoot>`:none();
-  $("rdt-note").textContent="Classement par rendement par femme (caisses ÷ effectif). Rdmt/Kg = kg ÷ effectif. Effectifs pris dans la page Information.";
+  $("t-rdt").innerHTML=rdt.length?`<thead><tr><th>Équipe</th><th>Effectif</th><th>Caisses</th><th>Kg</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
+    rdt.map(({e,a,ef},i)=>`<tr><td${i===0&&ef?' class="best"':""}>${esc(e)}${i===0&&ef?" ★":""}</td><td>${ef||"—"}</td><td class="t">${a.total}</td><td>${a.kg}</td><td${i===0&&ef?' class="best"':""}>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+"</tbody>":none();
   /* quantité et heures des voyages */
-  const ps=dp?[dp]:[...new Set(day.map(r=>r.parcours))].sort(ncmp);
-  const vrows=ps.flatMap(p=>voyTable(day.filter(r=>r.parcours===p)).map(o=>({p,...o})));
+  const vrows=voyTable(day);
   const sel=dv?vrows.filter(o=>o.v===n(dv)):vrows;
   const sumI=sel.reduce((a,o)=>a+(o.int||0),0),sumE=sel.reduce((a,o)=>a+(o.ext>0?o.ext:0),0);
-  $("t-voy").innerHTML=sel.length?`<thead><tr>${dp?"":"<th>Parcours</th>"}<th>Voyage</th><th>Heure début</th><th>Heure fin</th><th>Durée (temps interne)</th><th>Temps externe</th><th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
-    sel.map(o=>`<tr>${dp?"":`<td>${esc(o.p)}</td>`}<td${dp?"":' class="l"'}>Voyage ${o.v}</td><td>${fromMin(o.deb)}</td><td>${fromMin(o.fin)}</td><td>${dur(o.int)}</td><td>${o.ext==null?"":dur(o.ext)}</td><td class="t">${o.cais}</td><td>${o.kg}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total</td>${dp?"":"<td></td>"}<td></td><td></td><td>${dur(sumI)}</td><td>${dur(sumE)}</td><td>${agg(dv?l:day).total}</td><td>${agg(dv?l:day).kg}</td></tr></tfoot>`:none();
-  $("voy-note").textContent="Heure début = première saisie du voyage ; heure fin = dernière saisie. Durée (temps interne) = fin − début. Temps externe = temps entre la fin de ce voyage et le début du voyage suivant (transfert du tracteur vers la station).";
-  /* synthèse parcours x voyages */
-  const all=allRows().filter(r=>r.date===jour),mV=Math.max(1,...all.map(r=>r.voyage)),vv=Array.from({length:mV},(_,i)=>i+1);
-  const P=prcsOfDay(jour);
-  const syn=P.map(p=>{const v=all.filter(r=>r.parcours===p),a=agg(v),f=ficheOf(jour,p),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return {p,v,a,ef}});
-  const sT=agg(all),sE=syn.reduce((s,x)=>s+x.ef,0);
-  $("t-syn").innerHTML=P.length?`<thead><tr><th>Parcours</th>${vv.map(v=>`<th>V ${v}</th>`).join("")}<th>Caisse</th><th>Kg</th><th>Effectif</th><th>Rdmt</th></tr></thead><tbody>`+
-    syn.map(({p,v,a,ef})=>`<tr><td>${esc(p)}</td>${vv.map(x=>`<td>${agg(v.filter(r=>r.voyage===x)).total||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td><td>${ef||""}</td><td>${ef&&a.total?r1(a.total/ef):""}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total</td>${vv.map(x=>`<td>${agg(all.filter(r=>r.voyage===x)).total||""}</td>`).join("")}<td>${sT.total}</td><td>${sT.kg}</td><td>${sE||""}</td><td>${sE&&sT.total?r1(sT.total/sE):""}</td></tr></tfoot>`:none();
+  const sumD=sel.reduce((a,o)=>a+(o.int||0)+(o.ext>0?o.ext:0),0);
+  $("t-voy").innerHTML=sel.length?`<thead><tr><th>Voyage</th><th>Heure début</th><th>Heure fin</th><th>Durée</th><th>Temps interne</th><th>Temps externe</th><th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
+    sel.map(o=>`<tr><td>Voyage ${o.v}</td><td>${fromMin(o.deb)}</td><td>${fromMin(o.fin)}</td><td>${dur((o.int||0)+(o.ext>0?o.ext:0))}</td><td>${dur(o.int)}</td><td>${o.ext==null?"":dur(o.ext)}</td><td class="t">${o.cais}</td><td>${o.kg}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td>${dur(sumD)}</td><td>${dur(sumI)}</td><td>${dur(sumE)}</td><td>${agg(dv?l:day).total}</td><td>${agg(dv?l:day).kg}</td></tr></tfoot>`:none();
+  $("voy-note").textContent="Heure début = première saisie du voyage ; heure fin = dernière saisie. Temps interne = fin − début (récolte dans la parcelle). Temps externe = de la fin de ce voyage au début du suivant (transfert vers la station). Durée = temps interne + temps externe.";
+  /* synthèse : équipes (lignes) x voyages (colonnes), caisses ; variance = écart entre les deux derniers voyages */
+  const mV=Math.max(1,...day.map(r=>r.voyage)),vv=Array.from({length:mV},(_,i)=>i+1);
+  const prs=[...new Set([...day.map(r=>r.parcours),...fs.map(f=>f.parcours)])].sort(ncmp);
+  const lignes=prs.flatMap(p=>{const f=ficheOf(jour,p),eqs=[...new Set([...(f?f.equipes.map(e=>e.equipe):[]),...day.filter(r=>r.parcours===p).map(r=>r.equipe)])].sort(ncmp);
+    return eqs.map(e=>({lab:prs.length>1?`${p} · ${e}`:e,v:day.filter(r=>r.parcours===p&&r.equipe===e)}))});
+  const parV=v=>vv.map(x=>agg(v.filter(r=>r.voyage===x)).total);
+  const vari=c=>{if(mV<2)return "<td>—</td>";const a=c[mV-2],b=c[mV-1],d=b-a;return `<td class="${d>0?"up":d<0?"down":""}">${d>0?"+":""}${d}${a?` (${d>0?"+":""}${Math.round(d/a*100)} %)`:""}</td>`};
+  const tot=parV(day);
+  $("t-syn").innerHTML=lignes.length?`<thead><tr><th>Équipe</th>${vv.map(v=>`<th>Voyage ${v}</th>`).join("")}<th>Total</th><th>Variance${mV>1?` V${mV-1}→V${mV}`:""}</th></tr></thead><tbody>`+
+    lignes.map(({lab,v})=>{const c=parV(v);return `<tr><td><b>${esc(lab)}</b></td>${c.map(x=>`<td>${x||""}</td>`).join("")}<td class="t">${agg(v).total}</td>${vari(c)}</tr>`}).join("")+
+    `</tbody><tfoot><tr><td>Total</td>${tot.map(x=>`<td>${x||""}</td>`).join("")}<td>${agg(day).total}</td>${vari(tot)}</tr></tfoot>`:none();
 }
 function renderSel(){
   const all=[...new Set([...days,jour,today()])].sort().reverse();
@@ -693,14 +689,16 @@ async function exportXlsx(all){
     ...l.map(r=>[fd(r.date),r.parcours,r.voyage,r.equipe,r.parcelle,...C.map(c=>n(r.q[c.id])||null),n(r.total),+r.kg||0,r.heure||"",r.obs||""])]),"la base");
   const tp=[...group(l,r=>fd(r.date)+"|"+r.parcours+"|"+r.parcelle).entries()].map(([k,v])=>{const a=agg(v);return [...k.split("|"),...C.map(c=>a.q[c.id]||null),a.total,a.kg]});
   XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Parcelle",...C.map(c=>c.label),"Caisses","Kg"],...tp]),"Tonnage-Parcelle");
-  const rd=[...group(l,r=>r.date+"|"+r.parcours+"|"+r.equipe).entries()].map(([k,v])=>{const [d,p,e]=k.split("|"),a=agg(v),ef=eff(d,p,e);return {d,row:[fd(d),p,e,a.total,a.kg,ef||null,ef?r1(a.total/ef):null,ef?r1(a.kg/ef):null],rf:ef?a.total/ef:-1}})
+  const rd=[...group(l,r=>r.date+"|"+r.parcours+"|"+r.equipe).entries()].map(([k,v])=>{const [d,p,e]=k.split("|"),a=agg(v),ef=eff(d,p,e);return {d,row:[fd(d),p,e,ef||null,a.total,a.kg,ef?r1(a.total/ef):null,ef?r1(a.kg/ef):null],rf:ef?a.total/ef:-1}})
     .sort((x,y)=>(x.d<y.d?-1:x.d>y.d?1:0)||y.rf-x.rf).map(x=>x.row);
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Equipe","Caisses","Kg","Effectif","Rdmt/Femme","Rdmt/Kg"],...rd]),"Rendement");
-  const vy=[...group(l,r=>r.date+"|"+r.parcours).entries()].flatMap(([k,v])=>{const [d,p]=k.split("|");return voyTable(v).map(o=>[fd(d),p,o.v,fromMin(o.deb),fromMin(o.fin),o.int,o.ext,o.cais,o.kg])});
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Voyage","Heure début","Heure fin","Durée / temps interne (min)","Temps externe (min)","Caisses","Kg"],...vy]),"Voyage");
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Equipe","Effectif","Caisses","Kg","Rdmt caisses","Rdmt kg"],...rd]),"Rendement");
+  const vy=[...group(l,r=>r.date).entries()].flatMap(([d,v])=>voyTable(v).map(o=>[fd(d),o.v,fromMin(o.deb),fromMin(o.fin),(o.int||0)+(o.ext>0?o.ext:0),o.int,o.ext,o.cais,o.kg]));
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Voyage","Heure début","Heure fin","Durée (min)","Temps interne (min)","Temps externe (min)","Caisses","Kg"],...vy]),"Voyage");
   const mV=Math.max(1,...l.map(r=>r.voyage)),vs=Array.from({length:mV},(_,i)=>i+1);
-  const sy=[...group(l,r=>r.date+"|"+r.parcours).entries()].map(([k,v])=>{const [d,p]=k.split("|"),a=agg(v),f=fOf(d,p),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return [fd(d),p,...vs.map(x=>agg(v.filter(r=>r.voyage===x)).total||null),a.total,a.kg,ef||null,ef?r1(a.total/ef):null]});
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours",...vs.map(v=>"V "+v),"Caisse","Kg","effectif","Rdmt"],...sy]),"Synthes");
+  const sy=[...group(l,r=>r.date+"|"+r.parcours+"|"+r.equipe).entries()].map(([k,v])=>{const [d,p,e]=k.split("|"),c=vs.map(x=>agg(v.filter(r=>r.voyage===x)).total),
+      dm=Math.max(...l.filter(r=>r.date===d).map(r=>r.voyage)),va=dm>1?c[dm-1]-c[dm-2]:null;
+    return [fd(d),p,e,...c.map(x=>x||null),agg(v).total,va,va!=null&&c[dm-2]?Math.round(va/c[dm-2]*100):null]});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Equipe",...vs.map(v=>"Voyage "+v),"Total","Variance (derniers voyages)","Variance %"],...sy]),"Synthes");
   const ta=agg(l);
   XLSX.utils.book_append_sheet(wb,sheet([["Calibre","Caisses","Kg par caisse","Total Kg","% calibre"],...C.map(c=>[c.label,ta.q[c.id]||0,c.kg,(ta.q[c.id]||0)*c.kg,ta.total?Math.round((ta.q[c.id]||0)/ta.total*1000)/10:0]),["Total",ta.total,null,ta.kg,100]]),"Calibre");
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
