@@ -122,7 +122,8 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .empty{color:var(--mute);margin:4px 0}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .prc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
-.calrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:6px}
+.calrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:end;margin-bottom:6px}
+@media(max-width:560px){.calrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}.calrow>span{display:none}}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
 #modal.on{display:flex}
 #modal .card{max-width:440px;width:100%;margin:0}
@@ -294,10 +295,18 @@ const ficheId=(d,p)=>`${d}_${seg(p)}`;
 /* ---------- configuration ---------- */
 const DEFAUT={calibres:[{id:"brq400",label:"BRQ 400g",kg:4},{id:"brq500",label:"BRQ 500g",kg:5},{id:"c1216",label:"(12-16)",kg:3},{id:"c1620",label:"(16-20)",kg:3},{id:"c20",label:"(+20)",kg:3},{id:"cat2",label:"CAT2",kg:3}],
   parcours:[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};
+/* calibres "de base" (colonnes) et quantité d'un calibre de base = la sienne + celles des calibres rattachés (barquettes) */
+const calBase=()=>cfg.calibres.filter(c=>!c.cal);
+const calLies=id=>cfg.calibres.filter(c=>c.cal===id);
+const qBase=(a,c)=>(a.q[c.id]||0)+calLies(c.id).reduce((s,x)=>s+(a.q[x.id]||0),0);
+const enteteBase=c=>{const l=calLies(c.id);return esc(c.label)+(l.length?`<br><small style="font-weight:400">dont ${l.map(x=>esc(x.label)).join(", ")}</small>`:"")};
 function cleanCfg(c){
   const o={calibres:[],parcours:[]};
-  for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0)})}
-  if(!o.calibres.length)o.calibres=DEFAUT.calibres;
+  for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0),cal:String(x.cal||"").replace(/[^a-z0-9_]/gi,"").slice(0,20)})}
+  if(!o.calibres.length)o.calibres=DEFAUT.calibres.map(c=>({...c,cal:""}));
+  /* le calibre visé doit exister et ne pas être lui-même rattaché à un autre */
+  for(const x of o.calibres){const y=o.calibres.find(z=>z.id===x.cal);if(!y||y===x||y.cal&&o.calibres.some(z=>z.id===y.cal&&z!==y))x.cal=""}
+  for(const x of o.calibres)if(x.cal&&o.calibres.some(z=>z.cal===x.id))x.cal="";
   for(const p of (Array.isArray(c&&c.parcours)?c.parcours:[]).slice(0,30)){const code=String(p.code||"").trim().slice(0,20);if(!code||o.parcours.some(q=>q.code===code))continue;
     o.parcours.push({code,chef:String(p.chef||"").slice(0,40),agent:String(p.agent||"").slice(0,40),tracteur:String(p.tracteur||"").slice(0,20),variete:String(p.variete||"").trim().slice(0,30),equipes:(Array.isArray(p.equipes)?p.equipes:list(p.equipes)).map(String).slice(0,60),parcelles:(Array.isArray(p.parcelles)?p.parcelles:list(p.parcelles)).map(String).slice(0,60)})}
   if(!o.parcours.length)o.parcours=DEFAUT.parcours;
@@ -592,11 +601,11 @@ function renderInd(){
   /* calibres par variété : quantité puis pourcentage du total de la variété */
   const varOf=p=>{const x=prcOf(p);return x&&x.variete||"Sans variété"};
   const byV=[...group(l,r=>varOf(r.parcours)).entries()].sort((a,b)=>a[0]==="Sans variété"?1:b[0]==="Sans variété"?-1:a[0].localeCompare(b[0]));
-  const vc=cfg.calibres,pct=(v,tot)=>tot?Math.round(v/tot*1000)/10+" %":"";
-  $("t-var").innerHTML=byV.length?`<thead><tr><th>Variété</th>${vc.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th></tr></thead><tbody>`+
-    byV.map(([v,x])=>{const a=agg(x);return `<tr><td><b>${esc(v)}</b></td>${vc.map(c=>`<td>${a.q[c.id]||0}</td>`).join("")}<td class="t">${a.total}</td></tr>`+
-      `<tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(a.q[c.id]||0,a.total)}</td>`).join("")}<td>100 %</td></tr>`}).join("")+
-    `</tbody><tfoot><tr><td>Total</td>${vc.map(c=>`<td>${t.q[c.id]||0}</td>`).join("")}<td>${t.total}</td></tr><tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(t.q[c.id]||0,t.total)}</td>`).join("")}<td>100 %</td></tr></tfoot>`
+  const vc=calBase(),pct=(v,tot)=>tot?Math.round(v/tot*1000)/10+" %":"";
+  $("t-var").innerHTML=byV.length?`<thead><tr><th>Variété</th>${vc.map(c=>`<th>${enteteBase(c)}</th>`).join("")}<th>Total</th></tr></thead><tbody>`+
+    byV.map(([v,x])=>{const a=agg(x);return `<tr><td><b>${esc(v)}</b></td>${vc.map(c=>`<td>${qBase(a,c)}</td>`).join("")}<td class="t">${a.total}</td></tr>`+
+      `<tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(qBase(a,c),a.total)}</td>`).join("")}<td>100 %</td></tr>`}).join("")+
+    `</tbody><tfoot><tr><td>Total</td>${vc.map(c=>`<td>${qBase(t,c)}</td>`).join("")}<td>${t.total}</td></tr><tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(qBase(t,c),t.total)}</td>`).join("")}<td>100 %</td></tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
   $("t-prc").innerHTML=lg.length?`<thead><tr><th>Parcours</th><th>Effectif</th><th>Tonnage</th><th>Caisses</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
     lg.map(({p,a,ef})=>`<tr><td><b>${esc(p)}</b></td><td>${ef||"—"}</td><td>${tn(a.kg)}</td><td class="t">${a.total}</td><td>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+
@@ -637,11 +646,13 @@ function drawParams(){
   drawCal();drawPrc();
   document.querySelectorAll("#v-parametres input, #v-parametres button").forEach(x=>x.disabled=!canAdmin);
 }
-function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
+/* barquette : nom commençant par BRQ / barquette, ou déjà rattachée à un calibre */
+const estBrq=c=>!!c.cal||/^\s*(brq|barq|vrk)/i.test(c.label);
+function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label>${estBrq(c)?`<label>Calibre de la barquette<select data-c="${i}" data-f="cal"><option value="">— aucun —</option>${draft.calibres.filter(x=>x!==c&&!x.cal).map(x=>`<option value="${esc(x.id)}"${x.id===c.cal?" selected":""}>${esc(x.label)}</option>`).join("")}</select></label>`:"<span></span>"}<button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
 function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g3"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Chef secteur<input data-p="${i}" data-f="chef" value="${esc(p.chef)}"></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label><label>Variété<input data-p="${i}" data-f="variete" value="${esc(p.variete||"")}" placeholder="ex. VENTURA"></label><label>Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
   <button class="x" type="button" data-rmp="${i}">Retirer ce parcours</button></div>`).join("")}
 $("v-parametres").addEventListener("input",e=>{const t=e.target;
-  if(t.dataset.c!=null){const c=draft.calibres[+t.dataset.c];if(t.dataset.f==="kg")c.kg=+t.value||0;else c.label=t.value}
+  if(t.dataset.c!=null){const c=draft.calibres[+t.dataset.c];if(t.dataset.f==="kg")c.kg=+t.value||0;else if(t.dataset.f==="cal"){c.cal=t.value;if(c.cal)draft.calibres.forEach(x=>{if(x.cal===c.id)x.cal=""});drawCal()}else c.label=t.value}
   if(t.dataset.p!=null){const p=draft.parcours[+t.dataset.p],f=t.dataset.f;p[f]=f==="equipes"||f==="parcelles"?list(t.value):t.value}});
 $("v-parametres").addEventListener("click",e=>{const t=e.target;
   if(t.dataset.rmc!=null){draft.calibres.splice(+t.dataset.rmc,1);drawCal()}
@@ -701,10 +712,10 @@ async function exportXlsx(all){
       dm=Math.max(...l.filter(r=>r.date===d).map(r=>r.voyage)),va=dm>1?c[dm-1]-c[dm-2]:null;
     return [fd(d),p,e,...c.map(x=>x||null),agg(v).total,va,va!=null&&c[dm-2]?Math.round(va/c[dm-2]*100):null]});
   XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Equipe",...vs.map(v=>"Voyage "+v),"Total","Variance (derniers voyages)","Variance %"],...sy]),"Synthes");
-  const ta=agg(l),vOf=p=>{const x=prcOf(p);return x&&x.variete||"Sans variété"};
+  const CB=calBase(),ta=agg(l),vOf=p=>{const x=prcOf(p);return x&&x.variete||"Sans variété"};
   const sv=[...group(l,r=>fd(r.date)+"|"+vOf(r.parcours)).entries()].flatMap(([k,v])=>{const [d,va]=k.split("|"),a=agg(v);
-    return [[d,va,...C.map(c=>a.q[c.id]||0),a.total],[d,va+" %",...C.map(c=>a.total?Math.round((a.q[c.id]||0)/a.total*1000)/10:0),100]]});
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Variété",...C.map(c=>c.label),"Total"],...sv]),"Variété");
+    return [[d,va,...CB.map(c=>qBase(a,c)),a.total],[d,va+" %",...CB.map(c=>a.total?Math.round(qBase(a,c)/a.total*1000)/10:0),100]]});
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Variété",...CB.map(c=>c.label+(calLies(c.id).length?" (dont "+calLies(c.id).map(x=>x.label).join(", ")+")":"")),"Total"],...sv]),"Variété");
   XLSX.utils.book_append_sheet(wb,sheet([["Calibre","Caisses","Kg par caisse","Total Kg","% calibre"],...C.map(c=>[c.label,ta.q[c.id]||0,c.kg,(ta.q[c.id]||0)*c.kg,ta.total?Math.round((ta.q[c.id]||0)/ta.total*1000)/10:0]),["Total",ta.total,null,ta.kg,100]]),"Calibre");
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
   try{await dl.save({filename:all?`Fichier_de_Transfer_complet_${today()}.xlsx`:`Fichier_de_Transfer_${jour}.xlsx`,data:buf})}
