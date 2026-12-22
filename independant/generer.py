@@ -136,8 +136,8 @@ rep('''"Lecture seule : seuls le propriétaire et les éditeurs de la page peuve
     '''"Lecture seule : seul l'administrateur peut modifier les paramètres."''')
 
 # ---------- route : page Compte ----------
-rep('''const ok=["information","base","resultat","parametres"].includes(v)''',
-    '''const ok=["information","base","resultat","parametres","compte"].includes(v)''')
+rep('''const ok=["information","base","resultat","indicateurs","parametres"].includes(v)''',
+    '''const ok=["information","base","resultat","indicateurs","parametres","compte"].includes(v)''')
 rep('''if(ok==="parametres")drawParams();''', '''if(ok==="parametres")drawParams();if(ok==="compte")drawCompte();''')
 
 # ---------- démarrage : Firebase au lieu de claude.ai ----------
