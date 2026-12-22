@@ -95,6 +95,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{font-weight:600;color:var(--mute);font-size:13px}
+th.grp{text-align:center;color:var(--ink);border-bottom:2px solid var(--leaf)}
+th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
 th:first-child,td:first-child{text-align:left}
 td.t{font-weight:700}td.l{text-align:left}
 td.best{color:var(--leaf);font-weight:700}
@@ -256,7 +258,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
     <div class="cal" id="cal"></div>
   </div>
   <div class="card"><h3>Calibres par variété</h3><div class="scroll"><table id="t-var"></table></div>
-    <p class="note">Ligne % = caisses du calibre ÷ total des caisses de la variété. Variété de chaque parcours : page Paramètres.</p></div>
+    <p class="note" id="var-note"></p></div>
   <div class="card"><h3>Indicateurs par parcours</h3><div class="scroll"><table id="t-prc"></table></div>
     <p class="note">Effectif = total des équipes saisi dans la page Information. Rendement = caisses (ou kg) ÷ effectif.</p></div>
 </section>
@@ -367,10 +369,9 @@ const DEFAUT={calibres:[{id:"brq400",label:"BRQ 400g",kg:4},{id:"brq500",label:"
    plus chaque calibre sans calibre réel (ex. CAT2). Une barquette compte dans son calibre réel. */
 const REELS=[{v:"12-16",l:"(12-16)"},{v:"16-20",l:"(16-20)"},{v:"+20",l:"(+20)"}];
 const reelAuto=label=>{const t=String(label).replace(/\s/g,"");return (REELS.find(r=>t===r.l||t===r.v)||{}).v||""};
-const calBase=()=>[...REELS.map(r=>({label:r.l,ids:cfg.calibres.filter(c=>c.reel===r.v)})).filter(g=>g.ids.length),
+const calBase=()=>[...REELS.map(r=>({label:r.l,reel:true,ids:cfg.calibres.filter(c=>c.reel===r.v)})).filter(g=>g.ids.length),
   ...cfg.calibres.filter(c=>!c.reel).map(c=>({label:c.label,ids:[c]}))].map(g=>({...g,dont:g.ids.filter(c=>c.label.replace(/\s/g,"")!==g.label).map(c=>c.label)}));
 const qBase=(a,g)=>g.ids.reduce((s,c)=>s+(a.q[c.id]||0),0);
-const enteteBase=g=>esc(g.label)+(g.dont.length?`<br><small style="font-weight:400">dont ${g.dont.map(esc).join(", ")}</small>`:"");
 function cleanCfg(c){
   const o={calibres:[],parcours:[]};
   for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0),reel:x.reel!=null?(REELS.some(r=>r.v===x.reel)?x.reel:""):reelAuto(x.label||id)})}
@@ -620,9 +621,10 @@ function renderDash(){
   const cpf=effTot?r1(cE/effTot):null,kpf=effTot?r1(kE/effTot):null;
   /* tonnage / parcelle */
   const byP=[...group(l,r=>r.parcelle).entries()].sort((a,b)=>ncmp(a[0],b[0]));
-  $("t-par").innerHTML=l.length?`<thead><tr><th>Parcelle</th>${cfg.calibres.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Caisses</th><th>Kg</th></tr></thead><tbody>`+
-    byP.map(([k,v])=>{const a=agg(v);return `<tr><td>${esc(k)}</td>${cfg.calibres.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
-    `</tbody><tfoot><tr><td>Total général</td>${cfg.calibres.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
+  const pc2=cfg.calibres.filter(c=>t.q[c.id]); /* calibres saisis dans la sélection */
+  $("t-par").innerHTML=l.length?`<thead><tr><th rowspan="2" class="g">Nom de la parcelle</th><th colspan="${pc2.length}" class="grp">Nom du calibre</th><th rowspan="2">Caisses</th><th rowspan="2">Kg</th></tr><tr>${pc2.map(c=>`<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`+
+    byP.map(([k,v])=>{const a=agg(v);return `<tr><td class="g"><b>${esc(k)}</b></td>${pc2.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
+    `</tbody><tfoot><tr><td class="g">Total général</td>${pc2.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
   $("t-rdt").innerHTML=rdt.length?`<thead><tr><th>Équipe</th><th>Effectif</th><th>Caisses</th><th>Kg</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
     rdt.map(({e,a,ef},i)=>`<tr><td${i===0&&ef?' class="best"':""}>${esc(e)}${i===0&&ef?" ★":""}</td><td>${ef||"—"}</td><td class="t">${a.total}</td><td>${a.kg}</td><td${i===0&&ef?' class="best"':""}>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+"</tbody>":none();
   /* graphe du rendement : une barre par équipe (meilleure en haut) ; ligne pointillée = moyenne de la sélection */
@@ -669,11 +671,14 @@ function renderInd(){
   const varOf=p=>{const x=prcOf(p);return x&&x.variete||"Sans variété"};
   const byV=[...group(l,r=>varOf(r.parcours)).entries()].sort((a,b)=>a[0]==="Sans variété"?1:b[0]==="Sans variété"?-1:a[0].localeCompare(b[0]));
   const vc=calBase(),pct=(v,tot)=>tot?Math.round(v/tot*1000)/10+" %":"";
-  $("t-var").innerHTML=byV.length?`<thead><tr><th>Variété</th>${vc.map(c=>`<th>${enteteBase(c)}</th>`).join("")}<th>Total</th></tr></thead><tbody>`+
-    byV.map(([v,x])=>{const a=agg(x);return `<tr><td><b>${esc(v)}</b></td>${vc.map(c=>`<td>${qBase(a,c)}</td>`).join("")}<td class="t">${a.total}</td></tr>`+
+  const nR=vc.filter(g=>g.reel).length,autres=vc.filter(g=>!g.reel);
+  $("t-var").innerHTML=byV.length?`<thead><tr><th rowspan="2" class="g">Variété</th>${nR?`<th colspan="${nR}" class="grp">Calibre réel</th>`:""}${autres.map(g=>`<th rowspan="2">${esc(g.label)}</th>`).join("")}<th rowspan="2">Total</th></tr><tr>${vc.filter(g=>g.reel).map(g=>`<th>${esc(g.label)}</th>`).join("")}</tr></thead><tbody>`+
+    byV.map(([v,x])=>{const a=agg(x);return `<tr><td class="g"><b>${esc(v)}</b></td>${vc.map(c=>`<td>${qBase(a,c)}</td>`).join("")}<td class="t">${a.total}</td></tr>`+
       `<tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(qBase(a,c),a.total)}</td>`).join("")}<td>100 %</td></tr>`}).join("")+
     `</tbody><tfoot><tr><td>Total</td>${vc.map(c=>`<td>${qBase(t,c)}</td>`).join("")}<td>${t.total}</td></tr><tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(qBase(t,c),t.total)}</td>`).join("")}<td>100 %</td></tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
+  const compo=vc.filter(g=>g.dont.length).map(g=>`${g.label} = ${g.ids.map(c=>c.label).join(" + ")}`);
+  $("var-note").textContent="Ligne % = caisses du calibre réel ÷ total des caisses de la variété."+(compo.length?" Calibre réel : "+compo.join(" ; ")+".":"")+" Calibre réel de chaque calibre et variété de chaque parcours : page Paramètres.";
   $("t-prc").innerHTML=lg.length?`<thead><tr><th>Parcours</th><th>Effectif</th><th>Tonnage</th><th>Caisses</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
     lg.map(({p,a,ef})=>`<tr><td><b>${esc(p)}</b></td><td>${ef||"—"}</td><td>${tn(a.kg)}</td><td class="t">${a.total}</td><td>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+
     `</tbody><tfoot><tr><td>Total</td><td>${efT||""}</td><td>${tn(t.kg)}</td><td>${t.total}</td><td>${cpf??""}</td><td>${kpf??""}</td></tr></tfoot>`:`<tbody><tr><td class="empty">Aucune donnée pour ce jour.</td></tr></tbody>`;
