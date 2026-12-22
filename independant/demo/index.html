@@ -133,7 +133,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .prc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
 .calrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:end;margin-bottom:6px}
-@media(max-width:560px){.calrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}.calrow>span{display:none}}
+@media(max-width:560px){.calrow{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}.calrow .x{grid-column:1/-1;justify-self:start}}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
 #modal.on{display:flex}
 #modal .card{max-width:440px;width:100%;margin:0}
@@ -363,17 +363,18 @@ const ficheId=(d,p)=>`${d}_${seg(p)}`;
 const DEFAUT={calibres:[{id:"brq400",label:"BRQ 400g",kg:4},{id:"brq500",label:"BRQ 500g",kg:5},{id:"c1216",label:"(12-16)",kg:3},{id:"c1620",label:"(16-20)",kg:3},{id:"c20",label:"(+20)",kg:3},{id:"cat2",label:"CAT2",kg:3}],
   parcours:(window.RECOLTE_FERME&&window.RECOLTE_FERME.parcours)||[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};
 /* calibres "de base" (colonnes) et quantité d'un calibre de base = la sienne + celles des calibres rattachés (barquettes) */
-const calBase=()=>cfg.calibres.filter(c=>!c.cal);
-const calLies=id=>cfg.calibres.filter(c=>c.cal===id);
-const qBase=(a,c)=>(a.q[c.id]||0)+calLies(c.id).reduce((s,x)=>s+(a.q[x.id]||0),0);
-const enteteBase=c=>{const l=calLies(c.id);return esc(c.label)+(l.length?`<br><small style="font-weight:400">dont ${l.map(x=>esc(x.label)).join(", ")}</small>`:"")};
+/* calibre réel : (12-16), (16-20) ou (+20). Les colonnes du tableau par variété sont ces calibres réels,
+   plus chaque calibre sans calibre réel (ex. CAT2). Une barquette compte dans son calibre réel. */
+const REELS=[{v:"12-16",l:"(12-16)"},{v:"16-20",l:"(16-20)"},{v:"+20",l:"(+20)"}];
+const reelAuto=label=>{const t=String(label).replace(/\s/g,"");return (REELS.find(r=>t===r.l||t===r.v)||{}).v||""};
+const calBase=()=>[...REELS.map(r=>({label:r.l,ids:cfg.calibres.filter(c=>c.reel===r.v)})).filter(g=>g.ids.length),
+  ...cfg.calibres.filter(c=>!c.reel).map(c=>({label:c.label,ids:[c]}))].map(g=>({...g,dont:g.ids.filter(c=>c.label.replace(/\s/g,"")!==g.label).map(c=>c.label)}));
+const qBase=(a,g)=>g.ids.reduce((s,c)=>s+(a.q[c.id]||0),0);
+const enteteBase=g=>esc(g.label)+(g.dont.length?`<br><small style="font-weight:400">dont ${g.dont.map(esc).join(", ")}</small>`:"");
 function cleanCfg(c){
   const o={calibres:[],parcours:[]};
-  for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0),cal:String(x.cal||"").replace(/[^a-z0-9_]/gi,"").slice(0,20)})}
-  if(!o.calibres.length)o.calibres=DEFAUT.calibres.map(c=>({...c,cal:""}));
-  /* le calibre visé doit exister et ne pas être lui-même rattaché à un autre */
-  for(const x of o.calibres){const y=o.calibres.find(z=>z.id===x.cal);if(!y||y===x||y.cal&&o.calibres.some(z=>z.id===y.cal&&z!==y))x.cal=""}
-  for(const x of o.calibres)if(x.cal&&o.calibres.some(z=>z.cal===x.id))x.cal="";
+  for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0),reel:x.reel!=null?(REELS.some(r=>r.v===x.reel)?x.reel:""):reelAuto(x.label||id)})}
+  if(!o.calibres.length)o.calibres=DEFAUT.calibres.map(c=>({...c,reel:reelAuto(c.label)}));
   for(const p of (Array.isArray(c&&c.parcours)?c.parcours:[]).slice(0,30)){const code=String(p.code||"").trim().slice(0,20);if(!code||o.parcours.some(q=>q.code===code))continue;
     o.parcours.push({code,chef:String(p.chef||"").slice(0,40),agent:String(p.agent||"").slice(0,40),tracteur:String(p.tracteur||"").slice(0,20),variete:String(p.variete||"").trim().slice(0,30),equipes:(Array.isArray(p.equipes)?p.equipes:list(p.equipes)).map(String).slice(0,60),parcelles:(Array.isArray(p.parcelles)?p.parcelles:list(p.parcelles)).map(String).slice(0,60)})}
   if(!o.parcours.length)o.parcours=DEFAUT.parcours;
@@ -712,18 +713,16 @@ function drawParams(){
   drawCal();drawPrc();
   document.querySelectorAll("#v-parametres input, #v-parametres button").forEach(x=>x.disabled=!canAdmin);
 }
-/* barquette : nom commençant par BRQ / barquette, ou déjà rattachée à un calibre */
-const estBrq=c=>!!c.cal||/^\s*(brq|barq|vrk)/i.test(c.label);
-function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label>${estBrq(c)?`<label>Calibre de la barquette<select data-c="${i}" data-f="cal"><option value="">— aucun —</option>${draft.calibres.filter(x=>x!==c&&!x.cal).map(x=>`<option value="${esc(x.id)}"${x.id===c.cal?" selected":""}>${esc(x.label)}</option>`).join("")}</select></label>`:"<span></span>"}<button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
+function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><label>Calibre réel<select data-c="${i}" data-f="reel"><option value="">—</option>${REELS.map(r=>`<option value="${r.v}"${r.v===c.reel?" selected":""}>${r.l}</option>`).join("")}</select></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
 function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g3"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Chef secteur<input data-p="${i}" data-f="chef" value="${esc(p.chef)}"></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label><label>Variété<input data-p="${i}" data-f="variete" value="${esc(p.variete||"")}" placeholder="ex. VENTURA"></label><label>Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
   <button class="x" type="button" data-rmp="${i}">Retirer ce parcours</button></div>`).join("")}
 $("v-parametres").addEventListener("input",e=>{const t=e.target;
-  if(t.dataset.c!=null){const c=draft.calibres[+t.dataset.c];if(t.dataset.f==="kg")c.kg=+t.value||0;else if(t.dataset.f==="cal"){c.cal=t.value;if(c.cal)draft.calibres.forEach(x=>{if(x.cal===c.id)x.cal=""});drawCal()}else c.label=t.value}
+  if(t.dataset.c!=null){const c=draft.calibres[+t.dataset.c];if(t.dataset.f==="kg")c.kg=+t.value||0;else if(t.dataset.f==="reel")c.reel=t.value;else c.label=t.value}
   if(t.dataset.p!=null){const p=draft.parcours[+t.dataset.p],f=t.dataset.f;p[f]=f==="equipes"||f==="parcelles"?list(t.value):t.value}});
 $("v-parametres").addEventListener("click",e=>{const t=e.target;
   if(t.dataset.rmc!=null){draft.calibres.splice(+t.dataset.rmc,1);drawCal()}
   if(t.dataset.rmp!=null){draft.parcours.splice(+t.dataset.rmp,1);drawPrc()}});
-$("p-addcal").onclick=()=>{draft.calibres.push({id:"cal"+Date.now().toString(36),label:"Nouveau",kg:3});drawCal()};
+$("p-addcal").onclick=()=>{draft.calibres.push({id:"cal"+Date.now().toString(36),label:"Nouveau",kg:3,reel:""});drawCal()};
 $("p-addprc").onclick=()=>{draft.parcours.push({code:"P"+pad(draft.parcours.length+1),chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]});drawPrc()};
 $("p-imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{if(typeof XLSX==="undefined")throw 0;const wb=XLSX.read(await f.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
@@ -781,7 +780,7 @@ async function exportXlsx(all){
   const CB=calBase(),ta=agg(l),vOf=p=>{const x=prcOf(p);return x&&x.variete||"Sans variété"};
   const sv=[...group(l,r=>fd(r.date)+"|"+vOf(r.parcours)).entries()].flatMap(([k,v])=>{const [d,va]=k.split("|"),a=agg(v);
     return [[d,va,...CB.map(c=>qBase(a,c)),a.total],[d,va+" %",...CB.map(c=>a.total?Math.round(qBase(a,c)/a.total*1000)/10:0),100]]});
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Variété",...CB.map(c=>c.label+(calLies(c.id).length?" (dont "+calLies(c.id).map(x=>x.label).join(", ")+")":"")),"Total"],...sv]),"Variété");
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Variété",...CB.map(g=>g.label+(g.dont.length?" (dont "+g.dont.join(", ")+")":"")),"Total"],...sv]),"Variété");
   XLSX.utils.book_append_sheet(wb,sheet([["Calibre","Caisses","Kg par caisse","Total Kg","% calibre"],...C.map(c=>[c.label,ta.q[c.id]||0,c.kg,(ta.q[c.id]||0)*c.kg,ta.total?Math.round((ta.q[c.id]||0)/ta.total*1000)/10:0]),["Total",ta.total,null,ta.kg,100]]),"Calibre");
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
   try{await dl.save({filename:all?`Fichier_de_Transfer_complet_${today()}.xlsx`:`Fichier_de_Transfer_${jour}.xlsx`,data:buf})}
