@@ -73,7 +73,8 @@ window.RECOLTE_FERME = {
     "B13",
     "B14",
     "B15"
-   ]
+   ],
+   "variete": "VENTURA"
   },
   {
    "code": "P02",
@@ -99,7 +100,8 @@ window.RECOLTE_FERME = {
     "C15",
     "D04",
     "D05"
-   ]
+   ],
+   "variete": "MALIBU"
   },
   {
    "code": "P03",
@@ -136,7 +138,8 @@ window.RECOLTE_FERME = {
     "E13",
     "E14",
     "E15"
-   ]
+   ],
+   "variete": "MANILA"
   },
   {
    "code": "P04",
@@ -159,7 +162,8 @@ window.RECOLTE_FERME = {
     "E22",
     "E23",
     "E24"
-   ]
+   ],
+   "variete": "MADEIRA"
   },
   {
    "code": "P05",
@@ -182,7 +186,8 @@ window.RECOLTE_FERME = {
     "G21",
     "G22",
     "G23"
-   ]
+   ],
+   "variete": "MALIBU"
   }
  ]
 };

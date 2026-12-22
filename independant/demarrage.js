@@ -100,6 +100,10 @@ async function ouvrir(u){
   db.doc("config/ferme").onSnapshot(s=>{
       /* base neuve : l'administrateur y enregistre automatiquement les paramètres de départ de la ferme (ferme.js) */
       if(!s.exists&&canAdmin&&!s.metadata.fromCache){fdb.doc("config/ferme").set(cleanCfg(DEFAUT)).then(()=>flash("Paramètres de la ferme chargés : calibres, parcours et parcelles. Modifiables dans Paramètres.","ok")).catch(()=>{});return}
+      /* base déjà remplie sans variétés : l'administrateur ajoute une fois celles de ferme.js aux parcours qui n'en ont pas */
+      if(s.exists&&canAdmin&&!s.metadata.fromCache&&!s.metadata.hasPendingWrites){const c=cleanCfg(s.data()),F=window.RECOLTE_FERME;
+        if(F&&!c.parcours.some(p=>p.variete)){let k=0;c.parcours.forEach(p=>{const d=F.parcours.find(x=>x.code===p.code);if(d&&d.variete){p.variete=d.variete;k++}});
+          if(k){fdb.doc("config/ferme").set(c).then(()=>flash(`Variétés ajoutées à ${k} parcours. Modifiables dans Paramètres.`,"ok")).catch(()=>{})}}}
       if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
   db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderSel()},()=>{});
   subscribe(today());flush();route();
