@@ -32,7 +32,12 @@ rep('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.m
     '<script src="lib/firebase-app-compat.js"></script>\n'
     '<script src="lib/firebase-auth-compat.js"></script>\n'
     '<script src="lib/firebase-firestore-compat.js"></script>\n'
+    '<script src="ferme.js"></script>\n'
     '<script src="config.js"></script>')
+
+# ---------- paramètres de départ de la ferme (ferme.js) ----------
+rep('  parcours:[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};',
+    '  parcours:(window.RECOLTE_FERME&&window.RECOLTE_FERME.parcours)||[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};')
 
 # ---------- styles ----------
 rep('#qui:empty{display:none}', '''#qui:empty{display:none}
@@ -140,7 +145,19 @@ debut = s.index('(async()=>{\n  db=await claude.use("db");')
 fin = s.index('})();\n', debut) + len('})();\n')
 s = s[:debut] + (ICI / "demarrage.js").read_text(encoding="utf-8") + s[fin:]
 
-if "claude." in s:
+if "claude." in s.replace('window.claude&&window.claude.use){const d=await window.claude.use("downloads")', ""):
     sys.exit("Il reste une référence à claude.ai dans la version indépendante.")
 OUT.write_text(s, encoding="utf-8")
 print("OK ->", OUT.relative_to(ICI.parent), f"({len(s)//1024} Ko)")
+
+# ---------- version de démonstration (sans Firebase, données dans le navigateur) ----------
+d = s
+for lib in ("app", "auth", "firestore"):
+    d = d.replace(f'<script src="lib/firebase-{lib}-compat.js"></script>\n', "")
+d = d.replace('<script src="config.js"></script>', '<script src="demo-firebase.js"></script>')
+d = d.replace("<title>Récolte – saisie des caisses</title>", "<title>Récolte – DÉMONSTRATION</title>")
+if "firebase-app-compat" in d or "demo-firebase.js" not in d:
+    sys.exit("Version de démonstration : remplacement des scripts impossible.")
+DEMO = ICI / "demo" / "index.html"
+DEMO.write_text(d, encoding="utf-8")
+print("OK ->", DEMO.relative_to(ICI.parent), "(démonstration : à servir avec lib/xlsx.full.min.js et ferme.js de www/)")

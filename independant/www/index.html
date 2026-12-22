@@ -308,6 +308,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
+<script src="ferme.js"></script>
 <script src="config.js"></script>
 <script>
 {
@@ -332,7 +333,7 @@ const ficheId=(d,p)=>`${d}_${seg(p)}`;
 
 /* ---------- configuration ---------- */
 const DEFAUT={calibres:[{id:"brq400",label:"BRQ 400g",kg:4},{id:"brq500",label:"BRQ 500g",kg:5},{id:"c1216",label:"(12-16)",kg:3},{id:"c1620",label:"(16-20)",kg:3},{id:"c20",label:"(+20)",kg:3},{id:"cat2",label:"CAT2",kg:3}],
-  parcours:[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};
+  parcours:(window.RECOLTE_FERME&&window.RECOLTE_FERME.parcours)||[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};
 function cleanCfg(c){
   const o={calibres:[],parcours:[]};
   for(const x of (Array.isArray(c&&c.calibres)?c.calibres:[]).slice(0,12)){const id=String(x.id||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);if(id&&!o.calibres.some(y=>y.id===id))o.calibres.push({id,label:String(x.label||id).slice(0,20),kg:Math.max(0,+x.kg||0)})}
@@ -757,6 +758,7 @@ dl={async save({filename,data}){
   if(window.AndroidBridge&&window.AndroidBridge.saveFile){ /* APK : Android demande où enregistrer le fichier */
     const u=new Uint8Array(data);let t="";for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
     window.AndroidBridge.saveFile(filename,btoa(t));return {status:"saved"}}
+  if(window.claude&&window.claude.use){const d=await window.claude.use("downloads");return d.save({filename,data})} /* page de démonstration ouverte dans Claude */
   const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),10000);return {status:"saved"}}};
@@ -831,7 +833,10 @@ async function ouvrir(u){
       const m=annuaire.find(x=>x.uid===meId);if(m&&m.role!==moi.role&&!s.metadata.hasPendingWrites){location.reload();return} /* rôle changé par l'administrateur (confirmé par le serveur) */
       render();if(location.hash==="#compte")drawCompte()},
     err=>{if(err&&err.code==="permission-denied")location.reload()});
-  db.doc("config/ferme").onSnapshot(s=>{if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
+  db.doc("config/ferme").onSnapshot(s=>{
+      /* base neuve : l'administrateur y enregistre automatiquement les paramètres de départ de la ferme (ferme.js) */
+      if(!s.exists&&canAdmin&&!s.metadata.fromCache){fdb.doc("config/ferme").set(cleanCfg(DEFAUT)).then(()=>flash("Paramètres de la ferme chargés : calibres, parcours et parcelles. Modifiables dans Paramètres.","ok")).catch(()=>{});return}
+      if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
   db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderSel()},()=>{});
   subscribe(today());flush();route();
 }

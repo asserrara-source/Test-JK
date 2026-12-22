@@ -22,6 +22,7 @@ dl={async save({filename,data}){
   if(window.AndroidBridge&&window.AndroidBridge.saveFile){ /* APK : Android demande où enregistrer le fichier */
     const u=new Uint8Array(data);let t="";for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
     window.AndroidBridge.saveFile(filename,btoa(t));return {status:"saved"}}
+  if(window.claude&&window.claude.use){const d=await window.claude.use("downloads");return d.save({filename,data})} /* page de démonstration ouverte dans Claude */
   const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),10000);return {status:"saved"}}};
@@ -96,7 +97,10 @@ async function ouvrir(u){
       const m=annuaire.find(x=>x.uid===meId);if(m&&m.role!==moi.role&&!s.metadata.hasPendingWrites){location.reload();return} /* rôle changé par l'administrateur (confirmé par le serveur) */
       render();if(location.hash==="#compte")drawCompte()},
     err=>{if(err&&err.code==="permission-denied")location.reload()});
-  db.doc("config/ferme").onSnapshot(s=>{if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
+  db.doc("config/ferme").onSnapshot(s=>{
+      /* base neuve : l'administrateur y enregistre automatiquement les paramètres de départ de la ferme (ferme.js) */
+      if(!s.exists&&canAdmin&&!s.metadata.fromCache){fdb.doc("config/ferme").set(cleanCfg(DEFAUT)).then(()=>flash("Paramètres de la ferme chargés : calibres, parcours et parcelles. Modifiables dans Paramètres.","ok")).catch(()=>{});return}
+      if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
   db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderSel()},()=>{});
   subscribe(today());flush();route();
 }
