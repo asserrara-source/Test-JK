@@ -2,201 +2,360 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b4a86">
 <title>Récolte – DÉMONSTRATION</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Cairo:wght@500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: outil de terrain, net, chiffres gros et lisibles en plein soleil
-   IDEA: le fichier de transfert — information du jour, la base des voyages, les résultats
-   PICTURE: les compteurs de caisses par calibre, grands, au centre de l'écran
-   COLOUR and TYPE: vert feuille dominant, bois de caisse en appui, rouge tomate pour les totaux; Barlow Condensed / Barlow
-   LAYOUT: une colonne au téléphone; au PC, résultats en tableaux pleine largeur, chiffres alignés à droite */
-:root{color-scheme:light dark;
---bg:light-dark(#f4f6f1,#121612);--card:light-dark(#fff,#1b211b);--ink:light-dark(#18231a,#e6ece5);--mute:light-dark(#5d6b5f,#9aab9c);
---line:light-dark(#dfe5dc,#2c352c);--leaf:light-dark(#1f6b35,#4caf6a);--leaf2:light-dark(#e3f1e5,#1f3324);--wood:light-dark(#b9793c,#d39a5e);
---accent:light-dark(#c8362b,#ff6b5e);--warn:light-dark(#fdf1d8,#3a2f16)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-.ar{font-family:Cairo,system-ui,sans-serif;font-size:.85em;color:var(--mute);font-weight:500}
-header{background:var(--leaf);color:#fff;padding:8px max(3vw,10px);position:sticky;top:0;z-index:5}
-.hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;max-width:1180px;margin:0 auto}
-header h1{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1 1 auto}
-header nav{display:flex;flex-wrap:wrap;gap:4px}
-header nav a{color:#fff;text-decoration:none;font-weight:600;padding:8px 12px;border-radius:8px;min-height:44px;display:flex;align-items:center;gap:6px}
-header nav a i{font-style:normal;background:rgba(255,255,255,.25);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px}
-header nav a[aria-current]{background:rgba(255,255,255,.22)}
-#etat{font-size:13px;opacity:.95;width:100%}
-#qui{font-size:14px;font-weight:600;width:100%}
+/* Récolte — interface terrain, 2026
+   Contraste fort pour lecture en plein soleil, gros chiffres, une main, gants.
+   Palette : bleu profond (navigation), orange brûlé (totaux), vert (validé), rouge (erreur). */
+:root{
+--bg:#eef1f5;--card:#fff;--ink:#0b1320;--mute:#46536a;--line:#c9d3e0;--line2:#e3e9f1;
+--pri:#0b4a86;--pri-ink:#fff;--pri2:#e7eff8;
+--acc:#bf4600;--acc2:#fdefe4;--ok:#0e6b34;--ok2:#e6f4ea;--warn:#7a4a00;--warn2:#fdf3dd;--err:#a81c1c;--err2:#fdeaea;
+--sh:0 1px 2px rgba(11,19,32,.07),0 6px 16px rgba(11,19,32,.06);
+--navh:calc(66px + env(safe-area-inset-bottom))
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+font-variant-numeric:tabular-nums;overflow-x:clip}
+.ar{font-size:14px;color:var(--mute);font-weight:600}
+svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- barre haute ---------- */
+.top{position:sticky;top:0;z-index:6;background:var(--pri);color:#fff;padding:8px 14px;display:grid;
+grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:58px}
+.top .logo{width:34px;height:34px;border-radius:10px;background:#ffffff26;display:grid;place-items:center;flex:0 0 auto}
+.ttl{min-width:0}
+.top h1{font-size:18px;line-height:1.15;margin:0;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 small{font-size:11px;font-weight:600;opacity:.85;letter-spacing:.4px;margin-left:6px}
+#qui{font-size:12px;font-weight:700;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 #qui:empty{display:none}
-#login{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:24px 14px}
-#login .card{max-width:420px;margin:6vh auto 0}
-#login h2{color:var(--leaf)}
-#login .go{width:100%;margin-top:14px}
-#login .err{color:var(--accent);font-weight:600;min-height:1.5em;margin:10px 0 0}
-#login textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px}
-.urow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.urow b{display:block}.urow small{color:var(--mute)}
-@media(max-width:600px){.urow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.role-admin{color:var(--leaf);font-weight:700}.role-desactive{color:var(--accent);text-decoration:line-through}
-#etat b{background:#fff;color:var(--accent);border-radius:6px;padding:0 6px;margin-left:6px}
-main{max-width:1180px;margin:0 auto;padding:14px max(3vw,10px) 40px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
-h3{font:700 19px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
-label{display:block;font-weight:600;font-size:15px}
-label small{font-weight:400;color:var(--mute)}
-input,select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px;min-height:44px}
-input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
-@media(max-width:700px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.lg{font-weight:700;margin:16px 0 8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
-.lg small{font-weight:500;color:var(--mute)}
-.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.pill{min-width:56px;height:52px;padding:0 10px;border-radius:12px;border:2px solid var(--leaf);background:transparent;color:var(--leaf);font:700 21px "Barlow Condensed",sans-serif;cursor:pointer;position:relative}
-.pill[aria-pressed=true]{background:var(--leaf);color:#fff}
-.pill.lock{opacity:.35;border-style:dashed}
-.pill.fini{background:#e6efe6}
-.pill.fini[aria-pressed=true]{background:var(--leaf);color:#fff}
-.pill.fini::before{content:"✓";position:absolute;bottom:1px;right:5px;font-size:13px}
-.vfin{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
-.vfin .go2{min-height:52px;padding:8px 18px;border-radius:12px;border:0;background:var(--wood);color:#fff;font:700 19px "Barlow Condensed",sans-serif;cursor:pointer}
-.vfin .ok{font-weight:700;color:var(--leaf);font-size:16px}
-.pill.done::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--wood)}
-.pill.wood{border-color:var(--wood);color:var(--wood)}.pill.wood[aria-pressed=true]{background:var(--wood);color:#fff}
-.pill.ink{border-color:var(--ink);color:var(--ink)}.pill.ink[aria-pressed=true]{background:var(--ink);color:var(--card)}
-.pills input{width:7em;margin:0}
-.hrs{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px;font-size:15px;color:var(--mute)}
-.hrs b{font:700 22px "Barlow Condensed",sans-serif;color:var(--ink);margin-left:4px}
-.crates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
-@media(max-width:760px){.crates{grid-template-columns:minmax(0,1fr)}}
-.crate{display:grid;grid-template-columns:6.4em 54px minmax(0,1fr) 54px;gap:8px;align-items:center;padding:8px;border-radius:12px;background:var(--leaf2)}
-.crate b{font:700 19px/1.05 "Barlow Condensed",sans-serif}
-.crate b small{display:block;font:500 12px Barlow,sans-serif;color:var(--mute)}
-.crate button{height:56px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:28px;cursor:pointer}
-.crate button:active{transform:scale(.96)}
-.crate input{height:56px;text-align:center;font:700 30px "Barlow Condensed",sans-serif;margin:0;background:var(--card)}
-.tot{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:4px 16px;margin:12px 4px 0;font-weight:600}
-.tot span{font:700 38px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
-.go{width:100%;min-height:58px;margin-top:14px;border:0;border-radius:14px;background:var(--leaf);color:#fff;font:700 23px "Barlow Condensed",sans-serif;cursor:pointer}
-.go:disabled{opacity:.55;cursor:default}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--leaf);background:var(--card);color:var(--leaf);font:600 15px Barlow,sans-serif;cursor:pointer}
-.btn.pri{background:var(--leaf);color:#fff}
-.btn:disabled{opacity:.5;cursor:default}
-.x{border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer;min-height:36px;padding:4px 8px}
-.msg{padding:12px 14px;border-radius:10px;margin-bottom:12px;font-weight:600;display:none}
-.msg.ok{display:block;background:var(--leaf2);color:var(--leaf)}
-.msg.err{display:block;background:light-dark(#fdecea,#3a1d1b);color:var(--accent)}
-.msg.info{display:block;background:var(--warn);color:var(--ink)}
-.fiche{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 12px;border-radius:10px;background:var(--leaf2);font-size:15px;margin-bottom:12px}
-.fiche b{font-weight:700}
-.fiche.no{background:var(--warn)}
+#etat{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;background:#ffffff1f;border-radius:999px;padding:5px 10px;max-width:46vw;overflow:hidden}
+#etat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#etat b{background:#fff;color:var(--acc);border-radius:6px;padding:0 6px;margin-left:2px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#ffb04d;flex:0 0 auto;box-shadow:0 0 0 3px #ffffff26}
+#etat.ok .dot{background:#7fd4a0}
+#etat.err .dot{background:#ff8a8a}
+@media(max-width:560px){.top h1 small{display:none}}
+
+/* ---------- navigation ---------- */
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--card);border-top:1px solid var(--line);
+display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(11,19,32,.08)}
+#nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;
+color:var(--mute);text-decoration:none;font-size:11px;font-weight:700;padding:6px 1px;position:relative;
+white-space:nowrap;letter-spacing:-.1px}
+#nav a[aria-current]{color:var(--pri)}
+#nav a[aria-current]::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:36px;height:3px;border-radius:0 0 4px 4px;background:var(--pri)}
+#nav a[aria-current] .ico{stroke-width:2.6}
+#nav a .bdg{position:absolute;top:5px;right:calc(50% - 22px);background:var(--acc);color:#fff;border-radius:999px;
+font-size:10px;font-weight:800;line-height:1.4;padding:0 5px;min-width:16px;text-align:center;box-shadow:0 0 0 2px var(--card)}
+
+/* ---------- structure ---------- */
+main{max-width:760px;margin:0 auto;padding:14px 12px calc(var(--navh) + 24px)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:var(--sh)}
+.hd2{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px}
+.hd2 h2{font-size:22px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.2px}
+.hd2 .ar{display:block;margin-top:2px}
+.hd2 .ico{color:var(--pri);margin-top:2px}
+h3{font-size:17px;font-weight:800;margin:22px 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+h4{font-size:15px;font-weight:800;margin:16px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
+.note{font-size:14px;line-height:1.45;color:var(--mute);margin:6px 0 12px}
+.note a{color:var(--pri);font-weight:700}
+
+/* ---------- formulaires ---------- */
+.g3{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:620px){.g3{grid-template-columns:repeat(3,1fr)}}
+label{display:block;font-weight:700;font-size:15px}
+label small{font-weight:600;color:var(--mute);font-size:13px}
+input,select,textarea{width:100%;font:inherit;font-size:17px;font-weight:600;padding:12px;border:2px solid var(--line);
+border-radius:12px;background:#fff;color:var(--ink);margin-top:5px;min-height:52px}
+input::placeholder{color:#8a96a8;font-weight:500}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px #0b4a8626}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+background-position:calc(100% - 20px) 24px,calc(100% - 14px) 24px;background-size:6px 6px,6px 6px;background-repeat:no-repeat;padding-right:38px}
+button{font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 16px;border-radius:12px;
+border:2px solid var(--pri);background:#fff;color:var(--pri);font-size:16px;font-weight:800;cursor:pointer}
+.btn.pri{background:var(--pri);color:#fff}
+.btn.gh{flex:1 1 100%;justify-content:flex-start;padding-left:16px}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{border-color:var(--line);color:var(--mute)}
+.go{width:100%;min-height:58px;margin-top:18px;border:0;border-radius:16px;background:var(--pri);color:#fff;
+font-size:19px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.go:active{background:#093a69}
+.go:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.row .btn{flex:1 1 44%}
+@media(max-width:560px){.row.stack .btn{flex:1 1 100%}}
+.x{border:0;background:none;color:var(--err);font-size:15px;font-weight:800;cursor:pointer;min-height:44px;padding:6px 10px;border-radius:10px}
+.x:active{background:var(--err2)}
+
+/* ---------- choix (pills) ---------- */
+.lg{font-size:15px;font-weight:800;margin:18px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lg small{font-weight:600;color:var(--mute);font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.pill{min-width:60px;min-height:56px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);
+font-size:20px;font-weight:800;cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center}
+.pill[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.pill.lock{opacity:.4;border-style:dashed;cursor:not-allowed}
+.pill.fini{border-color:var(--ok);color:var(--ok);background:var(--ok2)}
+.pill.fini[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.pill.done::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.pill.fini.done::after{background:#fff}
+.pill.wood{border-color:var(--acc);color:var(--acc)}
+.pill.wood[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.pills input{width:8em;margin:0;min-height:56px}
+.pills .empty{flex:1 1 100%}
+
+/* ---------- fiche du jour ---------- */
+.fiche{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px 14px;border-radius:14px;background:var(--pri2);
+border:1px solid #bcd3ea;font-size:14px;color:var(--ink);margin-top:14px}
+.fiche b{font-weight:800}
+.fiche.no{background:var(--warn2);border-color:#e8cf9a}
+.fiche.no a{color:var(--warn);font-weight:800}
+
+/* ---------- heures du voyage ---------- */
+.hrs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.hrs div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.hrs small{display:block;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+.hrs b{font-size:20px;font-weight:800}
+.vfin{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.vfin .go2{min-height:56px;padding:10px 18px;border-radius:14px;border:2px solid var(--acc);background:#fff;color:var(--acc);
+font-size:17px;font-weight:800;cursor:pointer}
+.vfin .go2:active{background:var(--acc2)}
+.vfin .ok{font-weight:800;color:var(--ok);font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* ---------- caisses par calibre ---------- */
+.crates{display:grid;gap:10px;margin-top:6px}
+@media(min-width:700px){.crates{grid-template-columns:1fr 1fr}}
+.crate{display:grid;grid-template-columns:1fr 58px 84px 58px;grid-template-areas:"lab moin qty plus";gap:8px;align-items:center;
+padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line2)}
+.crate .lab{grid-area:lab}
+.crate b{display:block;font-size:17px;font-weight:800;line-height:1.2}
+.crate b small{display:block;font-size:12px;font-weight:700;color:var(--mute)}
+.crate button{grid-area:moin;height:58px;width:58px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);
+font-size:26px;font-weight:800;cursor:pointer;line-height:1}
+.crate button.plus{grid-area:plus}
+.crate button:active{background:var(--pri2);border-color:var(--pri)}
+.crate input{grid-area:qty;height:58px;width:100%;text-align:center;font-size:24px;font-weight:800;margin:0;padding:0 4px}
+.tot{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:16px 0 0;padding:12px 14px;border-radius:14px;background:var(--acc2);border:1px solid #f0c9a8}
+.tot small{font-size:14px;font-weight:800;color:var(--warn);text-transform:uppercase;letter-spacing:.5px}
+.tot span{font-size:34px;font-weight:800;color:var(--acc);line-height:1}
+.tot .kg{font-size:22px;color:var(--ink)}
+
+/* ---------- tableaux ---------- */
+.scroll{overflow-x:auto;margin:0;padding:0}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th{font-weight:600;color:var(--mute);font-size:13px}
-th.grp{text-align:center;color:var(--ink);border-bottom:2px solid var(--leaf)}
-th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap}
+th{font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--line);vertical-align:bottom}
 th:first-child,td:first-child{text-align:left}
-td.t{font-weight:700}td.l{text-align:left}
-td.best{color:var(--leaf);font-weight:700}
-tr.pct td{color:var(--mute);font-size:14px;border-top:0;padding-top:0}
-td.up{color:var(--leaf);font-weight:700}td.down{color:#b3261e;font-weight:700}
-tr.pend td{background:var(--warn)}
-tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
-.scroll{overflow-x:auto}
-.efft td input{margin:0;min-height:40px;padding:6px 8px}
-.efft td:first-child{width:45%}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 4px}
-@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.kpi{border-radius:12px;padding:12px 14px;background:var(--leaf2)}
-.kpi small{display:block;color:var(--mute);font-weight:600}
-.kpi strong{font:700 clamp(28px,5vw,42px)/1.05 "Barlow Condensed",sans-serif}
-.kpi.a strong{color:var(--accent)}
-.cal{display:grid;gap:6px;margin-top:12px}
-.rg-sw{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0 10px}
-.rg-sw button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
-.rg-sw button[aria-pressed=true]{background:var(--leaf);color:#fff;font-weight:600}
-.rg{display:grid;gap:4px;margin-bottom:12px}
-.rg div{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;padding:3px 0;border-radius:6px}
-.rg div:hover{background:var(--leaf2)}
-.rg b{font-weight:600}
-.rg i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--leaf);min-width:2px}
-.rg i.moy{background:var(--wood)}
-.rg em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
-.rg .lig{position:relative}
-.rg .lig s{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--mute);text-decoration:none}
-.cal div{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
-.cal i{display:block;height:12px;border-radius:6px;background:var(--wood)}
-.cal span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.tools label{flex:1 1 160px}
-.empty{color:var(--mute);margin:4px 0}
-.note{font-size:13px;color:var(--mute);margin:8px 0 0}
-.prc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
-.calrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:end;margin-bottom:6px}
-@media(max-width:560px){.calrow{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}.calrow .x{grid-column:1/-1;justify-self:start}}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+td.t{font-weight:800}
+td.best{color:var(--ok);font-weight:800}
+tr.pend td{background:var(--warn2)}
+tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+.empty{color:var(--mute);font-size:15px;text-align:center;padding:22px 12px;font-weight:600}
+.efft td:first-child{width:40%}
+.efft td input{margin:0;min-height:46px;padding:7px 10px}
+.efft th,.efft td{padding:7px 6px}
+.efft td:last-child{width:1%;white-space:nowrap}
+
+/* ---------- KPI et barres ---------- */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+@media(max-width:619px){.kpis .kpi:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:620px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(5,1fr)}}
+.kpi{border-radius:14px;padding:12px 14px;background:var(--bg);border:1px solid var(--line2)}
+.kpi small{display:block;font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+.kpi strong{display:block;font-size:30px;font-weight:800;line-height:1.1;margin-top:2px}
+.kpi.a{background:var(--acc2);border-color:#f0c9a8}.kpi.a strong{color:var(--acc)}
+.cal{display:grid;gap:8px;margin-top:14px}
+.cal div{display:grid;grid-template-columns:6.5em 1fr 7.5em;gap:10px;align-items:center;font-size:14px;font-weight:700}
+.cal i{display:block;height:14px;border-radius:7px;background:var(--pri)}
+.cal span:last-child{text-align:right}
+
+/* ---------- paramètres ---------- */
+.calhead{display:grid;grid-template-columns:1fr 122px 64px;gap:10px;font-size:11px;font-weight:800;color:var(--mute);
+text-transform:uppercase;letter-spacing:.5px;margin:0 0 6px;padding:0 2px;white-space:nowrap}
+.calhead span:last-child{min-width:64px}
+.calrow{display:grid;grid-template-columns:1fr 122px 64px;gap:10px;align-items:center;margin-bottom:8px}
+.prc{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--bg)}
+.prc .g3{margin-bottom:10px}
+.imp{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 16px;border-radius:12px;
+border:2px dashed var(--pri);background:var(--pri2);color:var(--pri);font-weight:800;font-size:16px;cursor:pointer;margin:6px 0 14px}
+
+/* ---------- comptes ---------- */
+.urow{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line2)}
+@media(min-width:620px){.urow{grid-template-columns:1.4fr 1fr 1fr auto}}
+.urow b{display:block;font-size:16px}
+.urow small{display:block;color:var(--mute);font-size:13px}
+.urow select{min-height:48px}
+.role-admin{color:var(--ok)}.role-desactive{color:var(--err);text-decoration:line-through}
+
+/* ---------- messages ---------- */
+.msg{position:fixed;left:12px;right:12px;bottom:calc(var(--navh) + 12px);z-index:40;padding:14px 16px;border-radius:14px;font-weight:700;font-size:15px;
+display:none;box-shadow:0 8px 26px rgba(11,19,32,.18);border:2px solid transparent;max-width:720px;margin:0 auto}
+.msg.ok{display:block;background:var(--ok2);color:var(--ok);border-color:#a9d6b8}
+.msg.err{display:block;background:var(--err2);color:var(--err);border-color:#e9b4b4}
+.msg.info{display:block;background:var(--warn2);color:var(--warn);border-color:#e8cf9a}
+#offline{background:var(--warn2);color:var(--warn);border-bottom:1px solid #e8cf9a;font-weight:700;font-size:14px;
+padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;text-align:center}
+#offline[hidden]{display:none}
+.load{display:flex;align-items:center;gap:12px;color:var(--mute);font-weight:700}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pri);animation:sp .8s linear infinite;flex:0 0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* ---------- connexion ---------- */
+#login{position:fixed;inset:0;z-index:50;background:var(--pri);overflow:auto;padding:22px 14px 40px;
+display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%}
+#login[hidden]{display:none}
+#login .box{width:100%;max-width:430px}
+#login .brand{display:flex;align-items:center;gap:12px;color:#fff;margin:0 0 18px}
+#login .brand .mark{width:52px;height:52px;border-radius:16px;background:#fff;color:var(--pri);display:grid;place-items:center;flex:0 0 auto}
+#login .brand h2{font-size:24px;margin:0;font-weight:800;line-height:1.1}
+#login .brand p{margin:2px 0 0;font-size:13px;font-weight:700;opacity:.9}
+#login .card{background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+#login h3{margin:0 0 4px;font-size:19px;font-weight:800}
+#login .err{color:var(--err);font-weight:700;font-size:14px;min-height:1.4em;margin:12px 0 0}
+#login textarea{min-height:150px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500}
+#login .go{margin-top:16px}
+#login .go.loading{background:var(--mute)}
+#login [hidden]{display:none!important}
+#login .note{color:var(--mute)}
+#login code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:13px}
+#login .foot{color:#ffffffcc;font-size:13px;font-weight:600;text-align:center;margin:16px 0 0}
+
+/* ---------- modale ---------- */
+#modal{position:fixed;inset:0;background:rgba(8,14,24,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
 #modal.on{display:flex}
-#modal .card{max-width:440px;width:100%;margin:0}
-#modal p{font-size:18px;margin:0 0 16px}
-#modal.warn .card{border:3px solid #d9822b}
-#modal .row{display:flex;gap:10px;justify-content:flex-end}
+#modal .card{background:#fff;border-radius:18px;padding:20px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#modal p{font-size:17px;font-weight:600;margin:0 0 18px;line-height:1.45}
+#modal.warn .card{border-top:6px solid var(--acc)}
+#modal .r{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#modal .r .btn{flex:1 1 auto}
+
+/* ---------- bureau : rail latéral ---------- */
+@media(min-width:920px){
+  #nav{left:0;top:0;bottom:0;right:auto;width:104px;grid-template-columns:1fr;grid-auto-flow:row;grid-auto-rows:min-content;gap:4px;
+    padding:14px 8px;border-top:0;border-right:1px solid var(--line);align-content:start;box-shadow:2px 0 12px rgba(11,19,32,.05)}
+  #nav a{min-height:78px;border-radius:14px;font-size:12px}
+  #nav a[aria-current]{background:var(--pri2)}
+  #nav a[aria-current]::before{display:none}
+  #nav a .bdg{right:12px;top:10px}
+  main{margin:0 auto 0 104px;max-width:900px;padding:20px 24px 48px}
+  #login{left:0}
+  .top{margin-left:104px;padding-left:22px}
+  #etat{max-width:280px}
+  .msg{bottom:20px;left:120px}
+}
+@media(min-width:1200px){main{max-width:1000px}}
 [hidden]{display:none!important}
-@media(max-width:600px){table{font-size:14px}th,td{padding:6px 6px}.crate{grid-template-columns:5.6em 50px minmax(0,1fr) 50px}}
-@media(prefers-reduced-motion:reduce){.crate button:active{transform:none}}
+
+/* ---------- compléments : graphe du rendement, variance, tableaux à deux lignes d'en-tête ---------- */
+.rg-sw{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin:2px 0 12px}
+.rg-sw button{font:inherit;font-size:15px;font-weight:800;border:0;background:#fff;color:var(--mute);padding:10px 14px;min-height:48px;cursor:pointer}
+.rg-sw button[aria-pressed=true]{background:var(--pri);color:#fff}
+.rg{display:grid;gap:6px;margin-bottom:4px}
+.rg div{display:grid;grid-template-columns:3.4em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:15px;padding:3px 0;border-radius:8px}
+.rg div:hover{background:var(--pri2)}
+.rg b{font-weight:800}
+.rg i{display:block;height:18px;border-radius:0 5px 5px 0;background:var(--pri);min-width:2px}
+.rg em{font-style:normal;text-align:right;font-weight:800}
+.rg .lig{position:relative}
+.rg .lig s{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--acc);text-decoration:none}
+td.up{color:var(--ok);font-weight:800}td.down{color:var(--err);font-weight:800}
+tr.pct td{color:var(--mute);font-size:13px;font-weight:700;border-top:0;padding-top:0}
+th.grp{text-align:center;color:var(--ink);border-bottom:2px solid var(--pri)}
+th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+.calrow{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;align-items:end;padding-bottom:10px;border-bottom:1px solid var(--line2);margin-bottom:10px}
+@media(max-width:560px){.calrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}.calrow>label:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<header><div class="hd">
-  <h1>Récolte — fichier de transfert</h1>
-  <nav>
-    <a href="#information" data-v="information"><i>1</i>Information</a>
-    <a href="#base" data-v="base"><i>2</i>La base</a>
-    <a href="#resultat" data-v="resultat"><i>3</i>Résultat</a>
-    <a href="#indicateurs" data-v="indicateurs"><i>4</i>Indicateurs</a>
-    <a href="#parametres" data-v="parametres">Paramètres</a>
-    <a href="#compte" data-v="compte">Compte</a>
-  </nav>
-  <div id="qui"></div>
-  <div id="etat">Connexion à la base…</div>
-</div></header>
+
+<svg style="display:none" aria-hidden="true"><defs>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M14 6l4 4"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 17v-5M12.5 17V8M17 17v-8"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 3.5-2.3M2 8.8A15 15 0 0 1 8 5.6M16 5.6a15 15 0 0 1 6 3.2"/><path d="M12 19h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20c0-8 5-14 16-15 1 11-5 16-13 16"/><path d="M4 20c3-4 7-7 12-9"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.5 17a9 9 0 1 1 17 0"/><path d="M12 15l4.5-5"/><circle cx="12" cy="15.5" r="1.3"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="logo"><svg class="i"><use href="#i-leaf"/></svg></div>
+  <div class="ttl"><h1>Récolte<small>fichier de transfert</small></h1><div id="qui"></div></div>
+  <div id="etat"><span class="dot"></span><span id="etat-txt">Connexion…</span></div>
+</header>
+
+<nav id="nav">
+  <a href="#information" data-v="information"><svg class="ico"><use href="#i-info"/></svg>Information</a>
+  <a href="#base" data-v="base"><svg class="ico"><use href="#i-edit"/></svg>Saisie</a>
+  <a href="#resultat" data-v="resultat"><svg class="ico"><use href="#i-chart"/></svg>Résultats</a>
+  <a href="#indicateurs" data-v="indicateurs"><svg class="ico"><use href="#i-gauge"/></svg>Indicateurs</a>
+  <a href="#parametres" data-v="parametres"><svg class="ico"><use href="#i-gear"/></svg>Réglages</a>
+  <a href="#compte" data-v="compte"><svg class="ico"><use href="#i-user"/></svg>Compte</a>
+</nav>
+
+<div id="offline" hidden><svg class="ico"><use href="#i-wifi-off"/></svg><span id="offline-txt">Hors ligne — les saisies restent sur le téléphone.</span></div>
 
 <main>
-<div id="msg" class="msg" role="status"></div>
+<div id="msg" class="msg" role="status" aria-live="polite"></div>
+<div id="chargement" class="c load"><span class="spin"></span><span>Chargement des données…</span></div>
 
 <!-- ===================== 1. INFORMATION ===================== -->
 <section id="v-information" data-view hidden>
-  <div class="card">
-    <h2>Information du jour <span class="ar">معلومات اليوم</span></h2>
-    <p class="note" style="margin:-6px 0 12px">À remplir une fois en début de journée, pour chaque parcours.</p>
+  <div class="c">
+    <div class="hd2">
+      <svg class="ico"><use href="#i-info"/></svg>
+      <div><h2>Information du jour</h2><span class="ar">معلومات اليوم</span></div>
+    </div>
+    <p class="note">À remplir une fois en début de journée, pour chaque parcours.</p>
     <div class="g3">
       <label>Date<input type="date" id="i-date"></label>
-      <label>Parcours<input type="text" id="i-prc" list="dl-prc" placeholder="ex. P01"></label>
+      <label>Parcours<input type="text" id="i-prc" list="dl-prc" placeholder="ex. P01" autocapitalize="characters"></label>
+      <label>Nbre d'équipes chargées<input type="number" id="i-nbeq" min="0" inputmode="numeric"></label>
       <label>Agent de transfert<input type="text" id="i-agent"></label>
       <label>Chef secteur<input type="text" id="i-chef"></label>
-      <label>Tracteur<input type="text" id="i-trac" placeholder="ex. ESH01"></label>
-      <label>Nbre d'équipes chargées<input type="number" id="i-nbeq" min="0" inputmode="numeric"></label>
+      <label>Tracteur<input type="text" id="i-trac" placeholder="ex. ESH01" autocapitalize="characters"></label>
     </div>
     <datalist id="dl-prc"></datalist>
-    <h3 style="margin-top:18px">Effectif par équipe <span class="ar">عدد العاملات</span></h3>
-    <div class="scroll"><table class="efft"><thead><tr><th>Équipe</th><th style="text-align:left">Effectif</th><th></th></tr></thead><tbody id="i-eff"></tbody>
-      <tfoot><tr><td>Total</td><td id="i-efft" style="text-align:left"></td><td></td></tr></tfoot></table></div>
-    <div class="tools" style="margin-top:10px">
-      <button class="btn" type="button" id="i-add">Ajouter une équipe</button>
-      <button class="btn" type="button" id="i-prev">Reprendre la fiche précédente</button>
+
+    <h3>Effectif par équipe <span class="ar">عدد العاملات</span></h3>
+    <div class="scroll"><table class="efft">
+      <thead><tr><th>Équipe</th><th style="text-align:left">Effectif</th><th></th></tr></thead>
+      <tbody id="i-eff"></tbody>
+      <tfoot><tr><td>Total</td><td id="i-efft" style="text-align:left"></td><td></td></tr></tfoot>
+    </table></div>
+
+    <div class="row">
+      <button class="btn" type="button" id="i-add"><svg class="ico"><use href="#i-check"/></svg>Ajouter une équipe</button>
+      <button class="btn ghost" type="button" id="i-prev">Reprendre la fiche précédente</button>
     </div>
     <button class="go" type="button" id="i-save">Enregistrer l'information du jour</button>
   </div>
 </section>
 
-<!-- ===================== 2. LA BASE ===================== -->
+<!-- ===================== 2. SAISIE ===================== -->
 <section id="v-base" data-view hidden>
-  <form class="card" id="f">
-    <h2>La base — saisie des voyages <span class="ar">الإدخال</span></h2>
+  <form class="c" id="f" autocomplete="off">
+    <div class="hd2">
+      <svg class="ico"><use href="#i-edit"/></svg>
+      <div><h2>Saisie des voyages</h2><span class="ar">الإدخال</span></div>
+    </div>
+
     <div class="lg">Parcours <span class="ar">المسار</span> <small id="f-jour"></small></div>
     <div class="pills" id="pr"></div>
-    <div id="f-fiche" class="fiche" style="margin-top:12px"></div>
+    <div id="f-fiche" class="fiche"></div>
 
     <div class="lg">Voyage <span class="ar">الرحلة</span></div>
     <div class="pills" id="vy"></div>
@@ -211,131 +370,160 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 
     <div class="lg">Caisses par calibre <span class="ar">عدد الصناديق حسب الكاليبر</span></div>
     <div class="crates" id="crates"></div>
-    <div class="tot">Total <span id="f-tot">0</span> caisses · <span id="f-kg" style="font-size:26px;color:var(--ink)">0</span> kg</div>
 
-    <label style="margin-top:12px">Observation<input type="text" id="f-obs" placeholder="Optionnel"></label>
-    <button class="go" id="go" type="submit">Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
+    <div class="tot"><small>Total</small><span id="f-tot">0</span><small>caisses</small><span class="kg" id="f-kg">0</span><small class="kg">kg</small></div>
+
+    <label style="margin-top:16px">Observation<small> (facultatif)</small><input type="text" id="f-obs" placeholder="ex. pluie, panne, parcelle humide"></label>
+    <button class="go" id="go" type="submit"><svg class="ico"><use href="#i-check"/></svg>Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
   </form>
 
-  <div class="card">
-    <h3 id="cur-title">Voyage en cours</h3>
-    <div id="cur-sum" class="note" style="font-size:15px;margin:0 0 8px"></div>
-    <h4 style="margin:10px 0 6px">Total par équipe</h4>
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-chart"/></svg><div><h2 id="cur-title">Voyage en cours</h2><span class="ar">الرحلة الحالية</span></div></div>
+    <p id="cur-sum" class="note" style="margin:0 0 10px;font-weight:700;color:var(--ink)"></p>
+    <h4>Total par équipe</h4>
     <div class="scroll"><table id="cur-eq"></table></div>
   </div>
 </section>
 
-<!-- ===================== 3. RÉSULTAT ===================== -->
+<!-- ===================== 3. RÉSULTATS ===================== -->
 <section id="v-resultat" data-view hidden>
-  <div class="card">
-    <div class="tools">
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-chart"/></svg><div><h2>Résultats</h2><span class="ar">النتائج</span></div></div>
+    <div class="g3">
       <label>Date<select id="d-date"></select></label>
       <label>Parcours<select id="d-prc"></select></label>
       <label>Voyage<select id="d-voy"></select></label>
-      <button class="btn pri" type="button" id="x-jour">Excel — ce jour</button>
-      <button class="btn" type="button" id="x-tout">Excel — toutes les dates</button>
     </div>
-    <h2 style="margin-top:16px" id="d-title">Résultat</h2>
+    <div class="row">
+      <button class="btn pri" type="button" id="x-jour"><svg class="ico"><use href="#i-down"/></svg>Excel — ce jour</button>
+      <button class="btn" type="button" id="x-tout"><svg class="ico"><use href="#i-down"/></svg>Toutes les dates</button>
+    </div>
+    <h3 id="d-title" style="margin-top:20px">Résultat</h3>
   </div>
-  <div class="card"><h3>Tonnage / Parcelle</h3><div class="scroll"><table id="t-par"></table></div></div>
-  <div class="card"><h3>Rendement des équipes <small style="font:500 14px Barlow,sans-serif;color:var(--mute)">— du meilleur au moins bon</small></h3><div class="rg-sw" role="group" aria-label="Rendement affiché"><button type="button" data-rg="c" aria-pressed="true">Caisses / personne</button><button type="button" data-rg="k" aria-pressed="false">Kg / personne</button></div>
-    <div class="rg" id="rdt-g" role="img"></div><p class="note" id="rdt-gn" style="margin-top:0"></p><div class="scroll"><table id="t-rdt"></table></div></div>
-  <div class="card"><h3>Quantité et heures des voyages</h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
-  <div class="card"><h3>Synthèse</h3><div class="scroll"><table id="t-syn"></table></div></div>
+  <div class="c"><h3 style="margin-top:0">Tonnage / parcelle <span class="ar">الوزن حسب القطعة</span></h3><div class="scroll"><table id="t-par"></table></div></div>
+  <div class="c"><h3 style="margin-top:0">Rendement des équipes <span class="ar">مردودية الفرق</span></h3>
+    <div class="rg-sw" role="group" aria-label="Rendement affiché"><button type="button" data-rg="c" aria-pressed="true">Caisses / personne</button><button type="button" data-rg="k" aria-pressed="false">Kg / personne</button></div>
+    <div class="rg" id="rdt-g" role="img"></div><p class="note" id="rdt-gn"></p><div class="scroll"><table id="t-rdt"></table></div></div>
+  <div class="c"><h3 style="margin-top:0">Quantité et heures des voyages <span class="ar">الرحلات</span></h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
+  <div class="c"><h3 style="margin-top:0">Synthèse <span class="ar">الخلاصة</span></h3><div class="scroll"><table id="t-syn"></table></div></div>
 </section>
 
 <!-- ===================== 4. INDICATEURS ===================== -->
 <section id="v-indicateurs" data-view hidden>
-  <div class="card">
-    <div class="tools">
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-gauge"/></svg><div><h2>Indicateurs</h2><span class="ar">المؤشرات</span></div></div>
+    <div class="g3">
       <label>Date<select id="k-date"></select></label>
       <label>Parcours<select id="k-prc"></select></label>
-      <label>Voyage<select id="k-voy"></select></label>
     </div>
-    <h2 style="margin-top:16px" id="k-title">Indicateurs</h2>
+    <h3 id="k-title" style="margin-top:20px">Indicateurs</h3>
     <div id="d-fiche" class="fiche"></div>
     <div class="kpis" id="kpis"></div>
     <div class="cal" id="cal"></div>
   </div>
-  <div class="card"><h3>Calibres par variété</h3><div class="scroll"><table id="t-var"></table></div>
+  <div class="c"><h3 style="margin-top:0">Calibres par variété <span class="ar">الكاليبر حسب الصنف</span></h3><div class="scroll"><table id="t-var"></table></div>
     <p class="note" id="var-note"></p></div>
-  <div class="card"><h3>Indicateurs par parcours</h3><div class="scroll"><table id="t-prc"></table></div>
+  <div class="c"><h3 style="margin-top:0">Indicateurs par parcours <span class="ar">حسب المسار</span></h3><div class="scroll"><table id="t-prc"></table></div>
     <p class="note">Effectif = total des équipes saisi dans la page Information. Rendement = caisses (ou kg) ÷ effectif.</p></div>
 </section>
 
-<!-- ===================== PARAMÈTRES ===================== -->
+<!-- ===================== 5. RÉGLAGES ===================== -->
 <section id="v-parametres" data-view hidden>
-  <div class="card">
-    <h2>Paramètres de la ferme</h2>
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-gear"/></svg><div><h2>Réglages de la ferme</h2><span class="ar">الإعدادات</span></div></div>
     <p class="note" id="p-droits"></p>
-    <h3 style="margin-top:14px">Calibres et poids d'une caisse</h3>
+
+    <h3>Calibres et poids d'une caisse <span class="ar">الكاليبر والوزن</span></h3>
     <div id="p-cal"></div>
     <button class="btn" type="button" id="p-addcal">Ajouter un calibre</button>
-    <h3 style="margin-top:20px">Parcours (valeurs proposées dans la page Information)</h3>
-    <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61). Dans La base, seules les parcelles du parcours choisi sont proposées.</p>
-    <label class="btn" style="display:inline-block;cursor:pointer">Importer la fiche parcelle (Excel : colonnes Parcour, Parcelle)<input type="file" id="p-imp" accept=".xlsx,.xls,.csv" hidden></label>
-    <div id="p-prc" style="margin-top:8px"></div>
+
+    <h3>Parcours <span class="ar">المسارات</span></h3>
+    <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61). Dans la page Saisie, seules les parcelles du parcours choisi sont proposées.</p>
+    <label class="imp" for="p-imp"><svg class="ico"><use href="#i-down"/></svg>Importer la fiche parcelle (Excel : colonnes Parcour, Parcelle, Variété)</label>
+    <input type="file" id="p-imp" accept=".xlsx,.xls,.csv" hidden>
+    <div id="p-prc"></div>
     <button class="btn" type="button" id="p-addprc">Ajouter un parcours</button>
-    <button class="go" type="button" id="p-save">Enregistrer les paramètres</button>
+    <button class="go" type="button" id="p-save">Enregistrer les réglages</button>
   </div>
 </section>
 <section id="v-compte" data-view hidden>
-  <div class="card">
-    <h2>Mon compte</h2>
-    <p id="c-moi" style="font-size:17px"></p>
-    <h3 style="margin-top:16px">Changer mon mot de passe</h3>
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-user"/></svg><div><h2>Mon compte</h2><span class="ar">الحساب</span></div></div>
+    <p id="c-moi" style="font-size:17px;font-weight:700;margin:0 0 6px"></p>
+    <h3>Changer mon mot de passe</h3>
+    <p class="note" style="margin:-4px 0 10px">6 caractères minimum.</p>
     <div class="g3">
       <label>Mot de passe actuel<input type="password" id="c-old" autocomplete="current-password"></label>
-      <label>Nouveau mot de passe <small>(6 caractères minimum)</small><input type="password" id="c-new" autocomplete="new-password"></label>
+      <label>Nouveau mot de passe<input type="password" id="c-new" autocomplete="new-password"></label>
       <label>Répéter le nouveau<input type="password" id="c-new2" autocomplete="new-password"></label>
     </div>
-    <button class="btn" type="button" id="c-pass" style="margin-top:10px">Changer le mot de passe</button>
-    <button class="btn" type="button" id="c-out" style="margin-top:10px">Se déconnecter</button>
+    <div class="row stack">
+      <button class="btn pri" type="button" id="c-pass">Changer le mot de passe</button>
+      <button class="btn ghost" type="button" id="c-out">Se déconnecter</button>
+    </div>
   </div>
-  <div class="card" id="c-admin" hidden>
-    <h2>Utilisateurs</h2>
-    <p class="note">Rôles : <b>administrateur</b> (tout, y compris Paramètres, Utilisateurs et « Rouvrir » un voyage) ·
-      <b>agent de saisie</b> (Information, La base, Voyage terminé, Résultat) · <b>lecture seule</b> (Résultat).
+
+  <div class="c" id="c-admin" hidden>
+    <div class="hd2"><svg class="ico"><use href="#i-lock"/></svg><div><h2>Utilisateurs</h2><span class="ar">المستخدمون</span></div></div>
+    <p class="note">Rôles : <b>administrateur</b> (tout, y compris Réglages, Utilisateurs et « Rouvrir » un voyage) ·
+      <b>agent de saisie</b> (Information, Saisie, Voyage terminé, Résultats de son parcours, Indicateurs de toute la ferme) · <b>lecture seule</b> (Résultats, Indicateurs).
+      Un agent lié à un parcours ne saisit et ne voit dans Résultats que ce parcours.
       « Désactivé » bloque immédiatement l'accès. Mot de passe oublié : désactivez le compte et créez-en un nouveau.</p>
-    <h3 style="margin-top:14px">Créer un compte</h3>
+    <h3>Créer un compte</h3>
     <div class="g3">
       <label>Identifiant <small>(sans espace, ex. yousef)</small><input id="u-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label>Nom complet<input id="u-nom" autocomplete="off"></label>
-      <label>Mot de passe <small>(6 caractères minimum)</small><input id="u-pass" autocomplete="new-password"></label>
+      <label>Mot de passe <small>(6 car. min.)</small><input id="u-pass" autocomplete="new-password"></label>
       <label>Rôle<select id="u-role"><option value="agent">Agent de saisie</option><option value="lecteur">Lecture seule</option><option value="admin">Administrateur</option></select></label>
+      <label>Parcours <small>(agent de saisie)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
     </div>
-    <button class="go" type="button" id="u-add" style="margin-top:12px">Créer le compte</button>
-    <h3 style="margin-top:20px">Comptes existants</h3>
+    <button class="go" type="button" id="u-add">Créer le compte</button>
+    <h3>Comptes existants</h3>
     <div id="u-list"></div>
   </div>
 </section>
 </main>
 
-<div id="login" hidden><div class="card">
-  <h2>Récolte — connexion</h2>
-  <div id="l-form">
-    <label>Identifiant<input id="l-id" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-    <label style="margin-top:10px">Mot de passe<input type="password" id="l-pass" autocomplete="current-password"></label>
-    <button class="go" type="button" id="l-go">Se connecter</button>
-  </div>
-  <div id="l-init" hidden>
-    <p class="note">Première utilisation : créez le compte <b>administrateur</b>. Il pourra ensuite créer les comptes des agents.</p>
-    <label>Identifiant administrateur<input id="a-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-    <label style="margin-top:10px">Nom complet<input id="a-nom" autocomplete="off"></label>
-    <label style="margin-top:10px">Mot de passe <small>(6 caractères minimum)</small><input type="password" id="a-pass" autocomplete="new-password"></label>
-    <button class="go" type="button" id="a-go">Créer le compte administrateur</button>
-  </div>
-  <div id="l-cfg" hidden>
-    <p class="note">Première installation : collez ci-dessous la <b>configuration Firebase</b> de votre ferme (une seule fois par téléphone).<br>
-      Elle s'obtient sur un ordinateur : console.firebase.google.com &gt; votre projet &gt; ⚙ Paramètres du projet &gt; Vos applications &gt; Web &gt;
-      bloc <code>const firebaseConfig = {…}</code>. Voir le guide d'installation.</p>
-    <textarea id="cfg-txt" spellcheck="false" placeholder="Appui long ici, puis « Coller » le bloc copié depuis la console Firebase"></textarea>
-    <button class="go" type="button" id="cfg-go">Enregistrer la configuration</button>
-  </div>
-  <p class="err" id="l-err" role="alert"></p>
-</div></div>
+<!-- ===================== CONNEXION ===================== -->
+<div id="login" hidden>
+  <div class="box">
+    <div class="brand">
+      <div class="mark"><svg class="i"><use href="#i-leaf"/></svg></div>
+      <div><h2>Récolte</h2><p>fichier de transfert · الحساب</p></div>
+    </div>
+    <div class="card">
+      <div id="l-form">
+        <h3>Se connecter</h3>
+        <p class="note" style="margin:4px 0 14px">Identifiant et mot de passe donnés par l'administrateur.</p>
+        <label>Identifiant<input id="l-id" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ex. yousef"></label>
+        <label style="margin-top:12px">Mot de passe<input type="password" id="l-pass" autocomplete="current-password"></label>
+        <button class="go" type="button" id="l-go">Se connecter</button>
+      </div>
 
-<div id="modal" role="dialog" aria-modal="true"><div class="card"><p id="m-txt"></p><div class="row"><button class="btn" id="m-no" type="button">Annuler</button><button class="btn pri" id="m-yes" type="button">Confirmer</button></div></div></div>
+      <div id="l-init" hidden>
+        <h3>Première utilisation</h3>
+        <p class="note" style="margin:4px 0 14px">Créez le compte <b>administrateur</b>. Il pourra ensuite créer les comptes des agents.</p>
+        <label>Identifiant administrateur<input id="a-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <label style="margin-top:12px">Nom complet<input id="a-nom" autocomplete="off"></label>
+        <label style="margin-top:12px">Mot de passe <small>(6 caractères minimum)</small><input type="password" id="a-pass" autocomplete="new-password"></label>
+        <button class="go" type="button" id="a-go">Créer le compte administrateur</button>
+      </div>
+
+      <div id="l-cfg" hidden>
+        <h3>Configuration Firebase</h3>
+        <p class="note" style="margin:4px 0 10px">Collez la configuration de votre ferme (une seule fois par appareil).<br>
+          Elle s'obtient sur un ordinateur : console.firebase.google.com &gt; votre projet &gt; ⚙ Paramètres du projet &gt; Vos applications &gt; Web &gt; bloc <code>const firebaseConfig = {…}</code>.</p>
+        <textarea id="cfg-txt" spellcheck="false" placeholder="Appui long ici, puis « Coller » le bloc copié depuis la console Firebase"></textarea>
+        <button class="go" type="button" id="cfg-go">Enregistrer la configuration</button>
+      </div>
+
+      <p class="err" id="l-err" role="alert"></p>
+    </div>
+    <p class="foot">Pas de compte ? Demandez à l'administrateur de la ferme.</p>
+  </div>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="card"><p id="m-txt"></p><div class="r"><button class="btn ghost" id="m-no" type="button">Annuler</button><button class="btn pri" id="m-yes" type="button">Confirmer</button></div></div></div>
 
 <script src="lib/xlsx.full.min.js"></script>
 <script src="ferme.js"></script>
@@ -389,7 +577,7 @@ const cleanFiche=f=>({date:String(f.date||""),parcours:String(f.parcours||"").tr
   equipes:(Array.isArray(f.equipes)?f.equipes:[]).map(e=>({equipe:String(e.equipe||"").trim().slice(0,10),effectif:n(e.effectif)})).filter(e=>e.equipe).slice(0,60),ts:n(f.ts)});
 
 /* ---------- état ---------- */
-let db=null,dl=null,canWrite=false,canAdmin=false,usr=null,meId="",moi=null,annuaire=[];
+let db=null,dl=null,canWrite=false,canAdmin=false,usr=null,meId="",monPrc="",moi=null,annuaire=[]; /* monPrc : parcours de l'agent connecté ("" = tous) */
 /* noms des personnes connectées (comptes Claude) : on ne stocke que l'identifiant, le nom est relu à l'affichage */
 const noms=new Map();
 function chargerNoms(){} /* les noms viennent de la collection users (voir plus bas) */
@@ -407,9 +595,30 @@ const close=v=>{$("modal").classList.remove("on");mRes&&mRes(v);mRes=null};
 $("m-yes").onclick=()=>close(true);$("m-no").onclick=()=>close(false);
 $("modal").onclick=e=>{if(e.target.id==="modal")close(null)};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mRes)close(null)});
-const flash=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k;clearTimeout(flash.t);flash.t=setTimeout(()=>m.className="msg",7000);m.scrollIntoView({block:"nearest"})};
-let etatTxt="Connexion à la base…";
-function etat(t){if(t)etatTxt=t;const p=outbox.length;$("etat").innerHTML=esc(etatTxt)+(p?`<b>${p} envoi${p>1?"s":""} en attente</b>`:"")}
+const flash=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k;clearTimeout(flash.t);flash.t=setTimeout(()=>m.className="msg",7000)};
+let etatTxt="Connexion…";
+/* état de la connexion (en haut) + pastille du nombre d'envois en attente sur « Saisie » */
+function etat(t){
+  if(t)etatTxt=t;
+  const p=outbox.length,e=$("etat");
+  $("etat-txt").textContent=etatTxt;
+  const navBase=document.querySelector('#nav a[data-v="base"]');
+  if(navBase){let b=navBase.querySelector(".bdg");
+    if(p&&!b){b=document.createElement("span");b.className="bdg";navBase.appendChild(b)}
+    if(b){b.textContent=p||"";if(!p)b.remove()}}
+  e.classList.toggle("ok",/^Connecté/.test(etatTxt));
+  e.classList.toggle("err",/refus|impossible|manquante|perdue|indisponible/i.test(etatTxt));
+}
+function majOffline(){
+  const off=!navigator.onLine;
+  $("offline").hidden=!off;
+  if(off){const p=outbox.length;
+    $("offline-txt").textContent=p
+      ? `Hors ligne — ${p} saisie${p>1?"s":""} en attente, ${p>1?"elles partiront":"elle partira"} dès que le réseau revient.`
+      : "Hors ligne — les données déjà enregistrées restent sur l'appareil et la connexion reprendra toute seule.";}
+  etat();
+}
+addEventListener("offline",majOffline);
 const savePref=()=>{pref={prc,voy,jour:today()};store.set("recolte-pref3",pref)};
 
 /* ---------- données combinées (base + en attente) ---------- */
@@ -446,9 +655,9 @@ async function flush(){
       const d=o.data.date;if(d&&!days.includes(d)){await timeout(db.doc("jours/"+d).set({date:d}),15000);days.push(d)}
       outbox=outbox.filter(x=>x!==o);store.set("recolte-outbox3",outbox)}
     catch(err){if(err&&(err.code==="invalid_argument"||err.code==="permission-denied")){flash("Envoi refusé : votre compte n'a pas le droit d'écrire. Demandez à l'administrateur le rôle « agent de saisie ».","err");canWrite=false}break}
-  }}finally{flushing=false;etat();render()}
+  }}finally{flushing=false;majOffline();render()}
 }
-addEventListener("online",flush);setInterval(flush,20000);
+addEventListener("online",()=>{majOffline();flush()});setInterval(flush,20000);
 
 /* ========== 1. INFORMATION ========== */
 let iDirty=false,iEq=[],iDate=today();
@@ -456,7 +665,7 @@ function fillInfo(f){
   $("i-prc").value=f.parcours||"";$("i-agent").value=f.agent||"";$("i-chef").value=f.chef||"";$("i-trac").value=f.tracteur||"";$("i-nbeq").value=f.nbEquipes||"";
   iEq=(f.equipes||[]).map(e=>({...e}));drawEff()}
 function drawEff(){
-  $("i-eff").innerHTML=iEq.map((e,i)=>`<tr><td><input data-ie="${i}" data-f="equipe" value="${esc(e.equipe)}" inputmode="numeric" placeholder="N°"></td><td><input type="number" min="0" data-ie="${i}" data-f="effectif" value="${e.effectif||""}" inputmode="numeric" placeholder="0"></td><td><button type="button" class="x" data-rmi="${i}">Retirer</button></td></tr>`).join("")||`<tr><td colspan="3" class="empty">Aucune équipe : cliquez sur « Ajouter une équipe ».</td></tr>`;
+  $("i-eff").innerHTML=iEq.map((e,i)=>`<tr><td><input data-ie="${i}" data-f="equipe" value="${esc(e.equipe)}" inputmode="numeric" placeholder="N°"></td><td><input type="number" min="0" data-ie="${i}" data-f="effectif" value="${e.effectif||""}" inputmode="numeric" placeholder="0"></td><td><button type="button" class="x" data-rmi="${i}" aria-label="Retirer l'équipe">Retirer</button></td></tr>`).join("")||`<tr><td colspan="3" class="empty">Aucune équipe pour l'instant.<br>Appuyez sur « Ajouter une équipe ».</td></tr>`;
   $("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes";
 }
 function fromCfg(code){const p=prcOf(code)||{code,chef:"",agent:"",tracteur:"",equipes:[]};return {parcours:p.code,agent:p.agent,chef:p.chef,tracteur:p.tracteur,nbEquipes:p.equipes.length||"",equipes:p.equipes.map(e=>({equipe:e,effectif:0}))}}
@@ -464,10 +673,10 @@ function renderInfo(){
   if(iDirty)return;
   $("i-date").value=iDate;
   $("dl-prc").innerHTML=cfg.parcours.map(p=>`<option value="${esc(p.code)}">`).join("");
-  const code=$("i-prc").value.trim()||prc||cfg.parcours[0].code;
+  const code=monPrc||$("i-prc").value.trim()||prc||cfg.parcours[0].code;
   const f=ficheOf(iDate,code);
   fillInfo(f||(store.get("recolte-last-"+seg(code),null)?{...store.get("recolte-last-"+seg(code),null)}:fromCfg(code)));
-  $("i-prc").value=code;
+  $("i-prc").value=code;$("i-prc").readOnly=!!monPrc;
   $("i-save").textContent=f?"Mettre à jour l'information du jour":"Enregistrer l'information du jour";
 }
 $("v-information").addEventListener("input",e=>{const t=e.target;
@@ -487,7 +696,7 @@ $("i-save").onclick=async()=>{
   if(!f.equipes.length)return flash("Ajoutez au moins une équipe avec son effectif.","err");
   queue("fiches/"+ficheId(f.date,f.parcours),f);store.set("recolte-last-"+seg(f.parcours),f);
   iDirty=false;prc=f.parcours;savePref();
-  flash(`Information du ${fd(f.date)} enregistrée pour ${f.parcours} : ${f.equipes.length} équipes, ${f.equipes.reduce((a,e)=>a+e.effectif,0)} personnes. Passez à « La base ».`,"ok");
+  flash(`Information du ${fd(f.date)} enregistrée pour ${f.parcours} : ${f.equipes.length} équipes, ${f.equipes.reduce((a,e)=>a+e.effectif,0)} personnes. Passez à « Saisie ».`,"ok");
   render();
 };
 
@@ -496,10 +705,10 @@ const baseDay=()=>today();
 function curRows(){return allRows().filter(r=>r.date===baseDay()&&r.parcours===prc&&r.voyage===voy)}
 function drawForm(){
   const d=baseDay(),ps=[...new Set([...allFiches().filter(f=>f.date===d).map(f=>f.parcours)])].sort(ncmp);
-  const choix=ps.length?ps:cfg.parcours.map(p=>p.code);
+  const choix=monPrc?[monPrc]:ps.length?ps:cfg.parcours.map(p=>p.code); /* un agent ne voit que son parcours */
   if(!choix.includes(prc))prc=choix[0]||"";
   $("f-jour").textContent="· "+fd(d);
-  $("pr").innerHTML=choix.map(p=>`<button type="button" class="pill ink" data-pr="${esc(p)}" aria-pressed="${p===prc}">${esc(p)}</button>`).join("");
+  $("pr").innerHTML=choix.map(p=>`<button type="button" class="pill" data-pr="${esc(p)}" aria-pressed="${p===prc}">${esc(p)}</button>`).join("");
   const f=ficheOf(d,prc),p=prcOf(prc);
   $("f-fiche").className="fiche"+(f?"":" no");
   $("f-fiche").innerHTML=f?`<span>Agent <b>${esc(f.agent)||"—"}</b></span><span>Chef secteur <b>${esc(f.chef)||"—"}</b></span><span>Tracteur <b>${esc(f.tracteur)||"—"}</b></span><span>Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span><span>Effectif <b>${f.equipes.reduce((a,e)=>a+e.effectif,0)}</b></span>`
@@ -509,10 +718,10 @@ function drawForm(){
   $("vy").innerHTML=Array.from({length:Math.max(9,mx+1)},(_,i)=>i+1).map(v=>`<button type="button" class="pill${vs.has(v)?" done":""}${closOf(d,prc,v)?" fini":""}${vOuvert(d,prc,v)?"":" lock"}" data-vy="${v}" aria-pressed="${v===voy}" title="${closOf(d,prc,v)?"Voyage terminé":vOuvert(d,prc,v)?"":"Terminez d'abord le voyage "+(v-1)}">${v}</button>`).join("");
   const cl=closOf(d,prc,voy),nb=new Set(curRows().map(r=>r.equipe)).size,nt=(ficheOf(d,prc)||{equipes:[]}).equipes.length;
   if(cl&&cl.par)chargerNoms([cl.par]);
-  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok">✓ Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.par?" par "+esc(nomDe(cl.par)):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
-    :`<button type="button" class="go2" id="vy-term" ${canWrite?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
+  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok"><svg class="ico"><use href="#i-check"/></svg>Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.par?" par "+esc(nomDe(cl.par)):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
+    :`<button type="button" class="go2" id="vy-term" ${canWrite?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note" style="margin:0">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
   const h=hrsOf(curRows());
-  $("f-hrs").innerHTML=`<span>Heure d'entrée <b>${h.deb==null?"—":fromMin(h.deb)}</b></span><span>Heure de sortie <b>${h.fin==null?"—":fromMin(h.fin)}</b></span><span>Durée <b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></span>`;
+  $("f-hrs").innerHTML=`<div><small>Entrée</small><b>${h.deb==null?"—":fromMin(h.deb)}</b></div><div><small>Sortie</small><b>${h.fin==null?"—":fromMin(h.fin)}</b></div><div><small>Durée</small><b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></div>`;
   /* équipes */
   const teams=f?f.equipes.map(e=>e.equipe):(p?p.equipes:[]);
   if(!teams.includes(eq))eq=teams[0]||"";
@@ -527,7 +736,7 @@ function drawForm(){
 }
 function drawCrates(){
   const keep=qty();
-  $("crates").innerHTML=cfg.calibres.map(c=>`<div class="crate"><b>${esc(c.label)}<small>${c.kg} kg/caisse</small></b><button type="button" data-k="${c.id}" data-d="-1" aria-label="${esc(c.label)} moins un">−</button><input type="number" id="q-${c.id}" min="0" value="${n(keep[c.id])}" inputmode="numeric" aria-label="${esc(c.label)}"><button type="button" data-k="${c.id}" data-d="1" aria-label="${esc(c.label)} plus un">+</button></div>`).join("");
+  $("crates").innerHTML=cfg.calibres.map(c=>`<div class="crate"><div class="lab"><b>${esc(c.label)}<small>${c.kg} kg / caisse</small></b></div><button type="button" data-k="${c.id}" data-d="-1" aria-label="${esc(c.label)} moins un">−</button><input type="number" id="q-${c.id}" min="0" value="${n(keep[c.id])}" inputmode="numeric" aria-label="${esc(c.label)}"><button type="button" class="plus" data-k="${c.id}" data-d="1" aria-label="${esc(c.label)} plus un">+</button></div>`).join("");
   updTot()}
 function qty(){const q={};for(const c of cfg.calibres){const i=$("q-"+c.id);q[c.id]=i?n(i.value):0}return q}
 function updTot(){const q=qty();$("f-tot").textContent=totOf(q);$("f-kg").textContent=kgOf(q)}
@@ -550,7 +759,7 @@ $("vy").onclick=gardeClic(e=>{const b=e.target.closest("[data-vy]");if(!b)return
   voy=v;savePref();drawForm();renderCur()});
 $("eq").onclick=gardeClic(e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;lastParcelle();drawForm()});
 $("pa").onclick=gardeClic(e=>{const b=e.target.closest("[data-pa]");if(b){pa=b.dataset.pa;drawForm()}});
-document.querySelector("header nav").addEventListener("click",async e=>{const a=e.target.closest("a[href^='#']");if(!a||$("v-base").hidden||a.dataset.v==="base"||!enCours())return;e.preventDefault();if(await garde())location.hash=a.getAttribute("href")});
+$("nav").addEventListener("click",async e=>{const a=e.target.closest("a[href^='#']");if(!a||$("v-base").hidden||a.dataset.v==="base"||!enCours())return;e.preventDefault();if(await garde())location.hash=a.getAttribute("href")});
 $("pa").oninput=e=>{if(e.target.id==="pa-new"){pa=e.target.value.trim().slice(0,12);$("pa").querySelectorAll("[data-pa]").forEach(b=>b.setAttribute("aria-pressed","false"))}};
 $("crates").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$("q-"+b.dataset.k);i.value=Math.max(0,n(i.value)+ +b.dataset.d);updTot()};
 $("crates").oninput=updTot;
@@ -602,7 +811,7 @@ function renderCur(){
     eqs.map(e=>{const x=l.filter(r=>r.equipe===e),a=agg(x),h=hrsOf(x),hs=h.deb==null?"—":h.deb===h.fin?fromMin(h.deb):`${fromMin(h.deb)}–${fromMin(h.fin)}`;
       return `<tr><td><b>${esc(e)}</b></td>${cals.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${Math.round(a.kg)}</td><td>${hs}</td></tr>`}).join("")+"</tbody>"
     +`<tfoot><tr><td>Total</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td>${Math.round(t.kg)}</td><td></td></tr></tfoot>`
-    :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
+    :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.<br>Choisissez l'équipe, la parcelle, puis les caisses.</td></tr></tbody>`;
 }
 
 /* ========== 3. RÉSULTAT ========== */
@@ -656,8 +865,8 @@ function renderDash(){
 }
 /* ========== 4. INDICATEURS ========== */
 function renderInd(){
-  const kv=$("k-voy").value,kp=$("k-prc").value,day=allRows().filter(r=>r.date===jour&&(!kp||r.parcours===kp)),l=day.filter(r=>!kv||r.voyage===n(kv)),t=agg(l);
-  $("k-title").textContent=`Indicateurs du ${fd(jour)} — ${kp||"tous les parcours"} — ${kv?"voyage "+kv:"tous les voyages"}`;
+  const kp=$("k-prc").value,day=allRows().filter(r=>r.date===jour&&(!kp||r.parcours===kp)),l=day,t=agg(l);
+  $("k-title").textContent=`Indicateurs du ${fd(jour)} — ${kp||"tous les parcours"}`;
   const fs=allFiches().filter(f=>f.date===jour&&(!kp||f.parcours===kp)).sort((a,b)=>ncmp(a.parcours,b.parcours));
   $("d-fiche").hidden=!fs.length;
   $("d-fiche").innerHTML=fs.map(f=>`<span>Parcours <b>${esc(f.parcours)}</b> · Agent <b>${esc(f.agent)||"—"}</b> · Chef secteur <b>${esc(f.chef)||"—"}</b> · Tracteur <b>${esc(f.tracteur)||"—"}</b> · Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span>`).join("");
@@ -678,7 +887,7 @@ function renderInd(){
     `</tbody><tfoot><tr><td>Total</td>${vc.map(c=>`<td>${qBase(t,c)}</td>`).join("")}<td>${t.total}</td></tr><tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(qBase(t,c),t.total)}</td>`).join("")}<td>100 %</td></tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
   const compo=vc.filter(g=>g.dont.length).map(g=>`${g.label} = ${g.ids.map(c=>c.label).join(" + ")}`);
-  $("var-note").textContent="Ligne % = caisses du calibre réel ÷ total des caisses de la variété."+(compo.length?" Calibre réel : "+compo.join(" ; ")+".":"")+" Calibre réel de chaque calibre et variété de chaque parcours : page Paramètres.";
+  $("var-note").textContent="Ligne % = caisses du calibre réel ÷ total des caisses de la variété."+(compo.length?" Calibre réel : "+compo.join(" ; ")+".":"")+" Calibre réel de chaque calibre et variété de chaque parcours : page Réglages.";
   $("t-prc").innerHTML=lg.length?`<thead><tr><th>Parcours</th><th>Effectif</th><th>Tonnage</th><th>Caisses</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
     lg.map(({p,a,ef})=>`<tr><td><b>${esc(p)}</b></td><td>${ef||"—"}</td><td>${tn(a.kg)}</td><td class="t">${a.total}</td><td>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+
     `</tbody><tfoot><tr><td>Total</td><td>${efT||""}</td><td>${tn(t.kg)}</td><td>${t.total}</td><td>${cpf??""}</td><td>${kpf??""}</td></tr></tfoot>`:`<tbody><tr><td class="empty">Aucune donnée pour ce jour.</td></tr></tbody>`;
@@ -688,17 +897,16 @@ document.querySelectorAll("[data-rg]").forEach(b=>b.onclick=()=>{rgMode=b.datase
 function renderSel(){
   const all=[...new Set([...days,jour,today()])].sort().reverse();
   $("d-date").innerHTML=all.map(d=>`<option value="${esc(d)}"${d===jour?" selected":""}>${esc(fd(d))}</option>`).join("");
-  const dp=$("d-prc").value;$("d-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===dp?" selected":""}>${esc(p)}</option>`).join("");
+  const dp=$("d-prc").value;$("d-prc").innerHTML=monPrc?`<option value="${esc(monPrc)}" selected>${esc(monPrc)}</option>`:`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===dp?" selected":""}>${esc(p)}</option>`).join("");
   const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>r.voyage));
   $("d-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===dv?" selected":""}>Voyage ${v}</option>`).join("");
-  $("k-date").innerHTML=$("d-date").innerHTML;const kv=$("k-voy").value,kp=$("k-prc").value;
+  $("k-date").innerHTML=$("d-date").innerHTML;const kp=$("k-prc").value;
   $("k-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===kp?" selected":""}>${esc(p)}</option>`).join("");
-  $("k-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===kv?" selected":""}>Voyage ${v}</option>`).join("");
 }
 const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderInd()};
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
-$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};$("k-voy").onchange=renderInd;$("k-prc").onchange=renderInd;
+$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};$("k-prc").onchange=renderInd;
 
 /* ---------- suppression ---------- */
 document.addEventListener("click",async e=>{
@@ -714,9 +922,9 @@ document.addEventListener("click",async e=>{
 let draft=null;
 function drawParams(){
   draft=JSON.parse(JSON.stringify(cfg));
-  $("p-droits").textContent=canAdmin?"Ces paramètres s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seul l'administrateur peut modifier les paramètres.";
+  $("p-droits").textContent=canAdmin?"Ces réglages s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seul l'administrateur peut modifier les réglages.";
   drawCal();drawPrc();
-  document.querySelectorAll("#v-parametres input, #v-parametres button").forEach(x=>x.disabled=!canAdmin);
+  document.querySelectorAll("#v-parametres input, #v-parametres button, #v-parametres select").forEach(x=>{x.disabled=!canAdmin});
 }
 function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><label>Calibre réel<select data-c="${i}" data-f="reel"><option value="">—</option>${REELS.map(r=>`<option value="${r.v}"${r.v===c.reel?" selected":""}>${r.l}</option>`).join("")}</select></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
 function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g3"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Chef secteur<input data-p="${i}" data-f="chef" value="${esc(p.chef)}"></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label><label>Variété<input data-p="${i}" data-f="variete" value="${esc(p.variete||"")}" placeholder="ex. VENTURA"></label><label>Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
@@ -736,20 +944,20 @@ $("p-imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
     if(ip>=0&&iv>=0&&il<0){rows.slice(1).forEach(r=>{const a=String(r[ip]??"").trim().slice(0,24),v=String(r[iv]??"").trim().slice(0,30);if(a&&v)vars.set(a,v)});
       if(!vars.size)return flash("Aucune ligne Parcour / Variété trouvée dans ce fichier.","err");
       vars.forEach((v,code)=>{let p=draft.parcours.find(x=>x.code===code);if(!p){p={code,chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]};draft.parcours.push(p)}p.variete=v});
-      draft.parcours.sort((a,b)=>ncmp(a.code,b.code));drawPrc();return flash(`Variétés importées pour ${vars.size} parcours. Cliquez sur « Enregistrer les paramètres ».`,"ok")}
+      draft.parcours.sort((a,b)=>ncmp(a.code,b.code));drawPrc();return flash(`Variétés importées pour ${vars.size} parcours. Appuyez sur « Enregistrer les réglages ».`,"ok")}
     if(ip<0||il<0){ip=0;il=1}
     const m=new Map();rows.slice(1).forEach(r=>{const a=String(r[ip]??"").trim().slice(0,24),b=String(r[il]??"").trim().slice(0,12);if(a&&b){if(!m.has(a))m.set(a,[]);if(!m.get(a).includes(b))m.get(a).push(b)}if(a&&iv>=0&&String(r[iv]??"").trim())vars.set(a,String(r[iv]).trim().slice(0,30))});
     if(!m.size)return flash("Aucune ligne Parcour / Parcelle trouvée dans ce fichier.","err");
     m.forEach((ps,code)=>{let p=draft.parcours.find(x=>x.code===code);if(!p){p={code,chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]};draft.parcours.push(p)}p.parcelles=ps.sort(ncmp).slice(0,60);if(vars.has(code))p.variete=vars.get(code)});
     draft.parcours.sort((a,b)=>ncmp(a.code,b.code));drawPrc();
-    flash(`${m.size} parcours importés (${[...m.values()].reduce((a,x)=>a+x.length,0)} parcelles). Cliquez sur « Enregistrer les paramètres ».`,"ok")}
+    flash(`${m.size} parcours importés (${[...m.values()].reduce((a,x)=>a+x.length,0)} parcelles). Appuyez sur « Enregistrer les réglages ».`,"ok")}
   catch(_){flash("Lecture du fichier impossible.","err")}};
 $("p-save").onclick=async()=>{
   if(!db||!canAdmin)return flash("Modification impossible : base indisponible ou droits insuffisants.","err");
   const c=cleanCfg(draft);
   if(!await ask(`Enregistrer ${c.calibres.length} calibres et ${c.parcours.length} parcours pour tous les utilisateurs ?`))return;
-  try{await timeout(db.doc("config/ferme").set(c),15000);flash("Paramètres enregistrés.","ok")}
-  catch(err){flash("Paramètres non enregistrés ("+(err&&err.code||"erreur")+").","err")}
+  try{await timeout(db.doc("config/ferme").set(c),15000);flash("Réglages enregistrés.","ok")}
+  catch(err){flash("Réglages non enregistrés ("+(err&&err.code||"erreur")+").","err")}
 };
 
 /* ---------- export Excel ---------- */
@@ -763,6 +971,7 @@ async function exportXlsx(all){
       const ids=new Set();l=s.docs.map(d=>{ids.add(d.id);return norm({id:d.id,...d.data()})}).concat(pendOf("saisies/").filter(r=>!ids.has(r.id)).map(r=>norm({...r})));
       const m=new Map(f.docs.map(d=>{const x=cleanFiche(d.data());return [ficheId(x.date,x.parcours),x]}));for(const x of pendOf("fiches/"))m.set(ficheId(x.date,x.parcours),cleanFiche(x));F=[...m.values()]}
     catch(e){return flash("Lecture impossible pour l'export.","err")}}
+  if(monPrc){l=l.filter(r=>r.parcours===monPrc);F=F.filter(f=>f.parcours===monPrc)} /* l'agent exporte son parcours */
   l=sortR(l);F.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:ncmp(a.parcours,b.parcours));
   const C=cfg.calibres,fOf=(d,p)=>F.find(f=>f.date===d&&f.parcours===p),eff=(d,p,e)=>{const f=fOf(d,p),x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
   const wb=XLSX.utils.book_new();
@@ -795,11 +1004,15 @@ $("x-jour").onclick=()=>exportXlsx(false);
 $("x-tout").onclick=()=>exportXlsx(true);
 
 /* ---------- navigation ---------- */
-function route(){const v=(location.hash||"").slice(1);
+function route(){
+  const v=(location.hash||"").slice(1);
   const ok=["information","base","resultat","indicateurs","parametres","compte"].includes(v)?v:(allFiches().some(f=>f.date===today())?"base":"information");
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
-  document.querySelectorAll("header nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
-  if(ok==="parametres")drawParams();if(ok==="compte")drawCompte();if(ok==="information"){iDirty=false;renderInfo()}}
+  document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
+  $("chargement").hidden=true;
+  if(ok==="parametres")drawParams();if(ok==="compte")drawCompte();if(ok==="information"){iDirty=false;renderInfo()}
+  scrollTo({top:0,behavior:"instant"});
+}
 addEventListener("hashchange",route);
 
 /* ---------- base de données : on écoute aujourd'hui (saisie) + le jour affiché ---------- */
@@ -810,14 +1023,14 @@ function subscribe(d){
   const keep=new Set([today(),jour,iDate]);
   for(const [k,u] of subsByDay)if(!keep.has(k)){u.forEach(f=>f());subsByDay.delete(k);dataByDay.delete(k)}
   const slot={rows:[],fiches:[],clos:[]};dataByDay.set(d,slot);
-  const timer=setTimeout(()=>etat("Données pas encore joignables — les saisies restent sur le téléphone et partiront dès que le réseau revient."),10000);
+  const timer=setTimeout(()=>etat("Données pas joignables"),10000);
   subsByDay.set(d,[
-    db.collection("saisies").where("date","==",d).onSnapshot(s=>{slot.rows=s.docs.map(x=>norm({id:x.id,...x.data()}));if(!s.metadata.fromCache){clearTimeout(timer);etat("Connecté — données partagées en direct")}rebuild()},
-      err=>{clearTimeout(timer);etat("Connexion perdue ("+(err&&err.code||"erreur")+"). Rechargez la page quand le réseau revient.")}),
+    db.collection("saisies").where("date","==",d).onSnapshot(s=>{slot.rows=s.docs.map(x=>norm({id:x.id,...x.data()}));if(!s.metadata.fromCache){clearTimeout(timer);etat("Connecté")}rebuild()},
+      err=>{clearTimeout(timer);etat("Connexion perdue ("+(err&&err.code||"erreur")+")")}),
     db.collection("fiches").where("date","==",d).onSnapshot(s=>{slot.fiches=s.docs.map(x=>cleanFiche(x.data()));rebuild()},()=>{}),
     db.collection("clotures").where("date","==",d).onSnapshot(s=>{slot.clos=s.docs.map(x=>{const c=x.data();return {date:String(c.date),parcours:String(c.parcours),voyage:n(c.voyage),heure:String(c.heure||""),par:String(c.par||""),path:"clotures/"+x.id}});rebuild()},()=>{})]);
 }
-drawCrates();render();route();etat();
+drawCrates();render();route();majOffline();
 /* ===================== VERSION INDÉPENDANTE : Firebase (comptes + base de données) ===================== */
 /* L'identifiant d'un utilisateur devient une adresse technique « identifiant@recolte.example.com » :
    Firebase l'exige, mais aucun e-mail n'est jamais envoyé (example.com est un domaine réservé). */
@@ -832,10 +1045,12 @@ const msgErr=e=>{const c=(e&&e.code)||"";return ({
   "auth/invalid-email":"Identifiant non valable.","auth/too-many-requests":"Trop d'essais. Réessayez dans quelques minutes.",
   "auth/network-request-failed":"Pas de réseau : la connexion demande internet.","auth/email-already-in-use":"Cet identifiant existe déjà.",
   "auth/weak-password":"Mot de passe trop court (6 caractères minimum).","auth/requires-recent-login":"Reconnectez-vous puis recommencez.",
-  "permission-denied":"Action refusée : votre compte n'a pas ce droit.","unavailable":"Pas de réseau pour le moment."
+  "auth/operation-not-allowed":"La connexion par identifiant n'est pas activée dans Firebase (Authentication > Sign-in method > E-mail/Mot de passe).",
+  "permission-denied":"Action refusée : votre compte n'a pas ce droit.","unavailable":"Pas de réseau pour le moment.",
+  "timeout":"Le serveur ne répond pas. Vérifiez le réseau et réessayez."
   })[c]||("Erreur : "+(c||(e&&e.message)||"inconnue"))};
 const lerr=t=>{$("l-err").textContent=t||""};
-function montrer(part){$("login").hidden=!part;["l-form","l-init","l-cfg"].forEach(id=>$(id).hidden=id!==part)}
+function montrer(part){$("login").hidden=!part;["l-form","l-init","l-cfg"].forEach(id=>$(id).hidden=id!==part);if(part)$("chargement").hidden=true}
 
 /* ---------- téléchargement du fichier Excel ---------- */
 dl={async save({filename,data}){
@@ -866,11 +1081,13 @@ let auth=null,fdb=null,demarre=false,enCreation=false; /* moi et annuaire : déc
 const emuler=a=>{if(FB.emulateur&&!a.__emu){a.useEmulator("http://"+FB.emulateur+":9099",{disableWarnings:true});a.__emu=1}};
 if(!FB){montrer("l-cfg");etat("Configuration Firebase manquante.")}
 else{
-  firebase.initializeApp(FB);auth=firebase.auth();fdb=firebase.firestore();
-  emuler(auth);if(FB.emulateur)fdb.useEmulator(FB.emulateur,8080);
-  fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{}); /* données gardées sur le téléphone hors réseau */
-  etat("Connexion…");
-  auth.onAuthStateChanged(u=>{u?ouvrir(u):fermer()});
+  try{
+    firebase.initializeApp(FB);auth=firebase.auth();fdb=firebase.firestore();
+    emuler(auth);if(FB.emulateur)fdb.useEmulator(FB.emulateur,8080);
+    fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{}); /* données gardées sur le téléphone hors réseau */
+    etat("Connexion…");
+    auth.onAuthStateChanged(u=>{u?ouvrir(u):fermer()});
+  }catch(e){montrer("l-form");lerr("Démarrage impossible : "+msgErr(e))}
 }
 
 async function fermer(){
@@ -880,8 +1097,11 @@ async function fermer(){
 }
 $("l-go").onclick=async()=>{const i=propre($("l-id").value),p=$("l-pass").value;lerr("");
   if(!i||!p)return lerr("Entrez l'identifiant et le mot de passe.");
-  $("l-go").disabled=true;
-  try{await auth.signInWithEmailAndPassword(idVersEmail(i),p)}catch(e){if(!cleRefusee(e))lerr(msgErr(e))}finally{$("l-go").disabled=false}};
+  const b=$("l-go");b.disabled=true;b.classList.add("loading");b.textContent="Connexion…";
+  try{await auth.signInWithEmailAndPassword(idVersEmail(i),p)}
+  catch(e){if(!cleRefusee(e))lerr(msgErr(e))}
+  finally{b.disabled=false;b.classList.remove("loading");b.textContent="Se connecter"}};
+$("l-id").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-pass").focus()});
 $("l-pass").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 
 /* première utilisation : le premier compte créé est l'administrateur (les règles Firebase ne l'autorisent qu'une fois) */
@@ -889,13 +1109,13 @@ $("a-go").onclick=async()=>{const i=propre($("a-id").value),nom=$("a-nom").value
   if(!idValide(i))return lerr("Identifiant : 2 à 30 caractères (lettres minuscules, chiffres, point, tiret), sans espace.");
   if(!nom)return lerr("Entrez le nom complet.");
   if(p.length<6)return lerr("Mot de passe trop court (6 caractères minimum).");
-  $("a-go").disabled=true;enCreation=true;
+  const bt=$("a-go");bt.disabled=true;bt.textContent="Création…";enCreation=true;
   try{const cr=await auth.createUserWithEmailAndPassword(idVersEmail(i),p),uid=cr.user.uid;
     const b=fdb.batch();
     b.set(fdb.doc("users/"+uid),{identifiant:i,nom,role:"admin",cree:Date.now(),par:uid});
     b.set(fdb.doc("meta/init"),{admin:uid,date:Date.now()});
     await b.commit();enCreation=false;ouvrir(cr.user)}
-  catch(e){enCreation=false;if(!cleRefusee(e))lerr(msgErr(e));$("a-go").disabled=false;if(auth.currentUser)auth.signOut()}};
+  catch(e){enCreation=false;if(!cleRefusee(e))lerr(msgErr(e));bt.disabled=false;bt.textContent="Créer le compte administrateur";if(auth.currentUser)auth.signOut()}};
 
 async function ouvrir(u){
   if(enCreation)return;
@@ -907,23 +1127,24 @@ async function ouvrir(u){
   store.set("recolte-profil-"+u.uid,p);
   moi={uid:u.uid,...p};meId=u.uid;
   canAdmin=p.role==="admin";canWrite=p.role==="admin"||p.role==="agent";
+  monPrc=p.role==="agent"&&p.parcours?String(p.parcours):""; /* agent lié à un parcours : il ne saisit et ne voit que celui-ci */
   noms.set(meId,p.nom||p.identifiant||"");
-  $("qui").textContent=`👤 ${p.nom||p.identifiant} — ${ROLES[p.role]}`;
-  $("login").hidden=true;
+  $("qui").textContent=`${p.nom||p.identifiant} · ${ROLES[p.role]}${monPrc?" · parcours "+monPrc:""}`;
+  $("login").hidden=true;$("chargement").hidden=true;
   if(demarre)return;demarre=true;db=fdb;
   if(!canWrite)flash("Accès en lecture seule : vous pouvez consulter les résultats.","info");
   fdb.collection("users").onSnapshot(s=>{
       annuaire=s.docs.map(d=>({uid:d.id,...d.data()}));annuaire.forEach(x=>noms.set(x.uid,x.nom||x.identifiant||""));
-      const m=annuaire.find(x=>x.uid===meId);if(m&&m.role!==moi.role&&!s.metadata.hasPendingWrites){location.reload();return} /* rôle changé par l'administrateur (confirmé par le serveur) */
+      const m=annuaire.find(x=>x.uid===meId);if(m&&(m.role!==moi.role||String(m.parcours||"")!==String(moi.parcours||""))&&!s.metadata.hasPendingWrites){location.reload();return} /* rôle ou parcours changé par l'administrateur (confirmé par le serveur) */
       render();if(location.hash==="#compte")drawCompte()},
     err=>{if(err&&err.code==="permission-denied")location.reload()});
   db.doc("config/ferme").onSnapshot(s=>{
       /* base neuve : l'administrateur y enregistre automatiquement les paramètres de départ de la ferme (ferme.js) */
-      if(!s.exists&&canAdmin&&!s.metadata.fromCache){fdb.doc("config/ferme").set(cleanCfg(DEFAUT)).then(()=>flash("Paramètres de la ferme chargés : calibres, parcours et parcelles. Modifiables dans Paramètres.","ok")).catch(()=>{});return}
+      if(!s.exists&&canAdmin&&!s.metadata.fromCache){fdb.doc("config/ferme").set(cleanCfg(DEFAUT)).then(()=>flash("Paramètres de la ferme chargés : calibres, parcours et parcelles. Modifiables dans Réglages.","ok")).catch(()=>{});return}
       /* base déjà remplie sans variétés : l'administrateur ajoute une fois celles de ferme.js aux parcours qui n'en ont pas */
       if(s.exists&&canAdmin&&!s.metadata.fromCache&&!s.metadata.hasPendingWrites){const c=cleanCfg(s.data()),F=window.RECOLTE_FERME;
         if(F&&!c.parcours.some(p=>p.variete)){let k=0;c.parcours.forEach(p=>{const d=F.parcours.find(x=>x.code===p.code);if(d&&d.variete){p.variete=d.variete;k++}});
-          if(k){fdb.doc("config/ferme").set(c).then(()=>flash(`Variétés ajoutées à ${k} parcours. Modifiables dans Paramètres.`,"ok")).catch(()=>{})}}}
+          if(k){fdb.doc("config/ferme").set(c).then(()=>flash(`Variétés ajoutées à ${k} parcours. Modifiables dans Réglages.`,"ok")).catch(()=>{})}}}
       if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
   db.collection("jours").onSnapshot(s=>{days=s.docs.map(d=>String(d.data().date||d.id));renderSel()},()=>{});
   subscribe(today());flush();route();
@@ -932,36 +1153,44 @@ async function ouvrir(u){
 /* ---------- page Compte ---------- */
 function drawCompte(){
   if(!moi)return;
-  $("c-moi").innerHTML=`<b>${esc(moi.nom||"")}</b> · identifiant <b>${esc(moi.identifiant||"")}</b> · ${esc(ROLES[moi.role]||"")}`;
+  $("c-moi").innerHTML=`<b>${esc(moi.nom||"")}</b> · identifiant <b>${esc(moi.identifiant||"")}</b> · ${esc(ROLES[moi.role]||"")}${monPrc?` · parcours <b>${esc(monPrc)}</b>`:""}`;
   $("c-admin").hidden=!canAdmin;if(!canAdmin)return;
+  const optP=v=>`<option value="">Tous les parcours</option>`+cfg.parcours.map(p=>`<option value="${esc(p.code)}"${p.code===v?" selected":""}>${esc(p.code)}${p.variete?" — "+esc(p.variete):""}</option>`).join("");
+  {const v=$("u-prc").value;$("u-prc").innerHTML=optP(v)}
   const l=[...annuaire].sort((a,b)=>(a.role==="desactive")-(b.role==="desactive")||String(a.nom||"").localeCompare(String(b.nom||""),"fr"));
-  $("u-list").innerHTML=l.map(x=>`<div class="urow"><div><b class="role-${esc(x.role)}">${esc(x.nom||"")}</b><small>identifiant : ${esc(x.identifiant||"")}</small></div>
+  $("u-list").innerHTML=l.map(x=>`<div class="urow"><div><b class="role-${esc(x.role)}">${esc(x.nom||"")}</b><small>identifiant : ${esc(x.identifiant||"")}${x.cree?" · créé le "+new Date(x.cree).toLocaleDateString("fr-FR"):""}${x.uid===meId?" · (vous)":""}</small></div>
     <select data-urole="${esc(x.uid)}" aria-label="Rôle de ${esc(x.nom||"")}" ${x.uid===meId?"disabled":""}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===x.role?"selected":""}>${v}</option>`).join("")}</select>
-    <small>${x.cree?"créé le "+new Date(x.cree).toLocaleDateString("fr-FR"):""}</small><small>${x.uid===meId?"(vous)":""}</small></div>`).join("")||`<p class="empty">Aucun compte.</p>`;
+    ${x.role==="agent"?`<select data-uprc="${esc(x.uid)}" aria-label="Parcours de ${esc(x.nom||"")}">${optP(String(x.parcours||""))}</select>`:"<span></span>"}</div>`).join("")||`<p class="empty">Aucun compte.</p>`;
 }
-$("u-list").addEventListener("change",async e=>{const t=e.target.closest("[data-urole]");if(!t)return;const x=annuaire.find(a=>a.uid===t.dataset.urole);if(!x)return;
+$("u-list").addEventListener("change",async e=>{
+  const tp=e.target.closest("[data-uprc]");
+  if(tp){const x=annuaire.find(a=>a.uid===tp.dataset.uprc);if(!x)return;
+    try{await timeout(fdb.doc("users/"+x.uid).update({parcours:tp.value}),15000);flash(`${x.nom} : ${tp.value?"parcours "+tp.value:"tous les parcours"}.`,"ok")}
+    catch(err){tp.value=String(x.parcours||"");flash(msgErr(err),"err")}
+    return}
+  const t=e.target.closest("[data-urole]");if(!t)return;const x=annuaire.find(a=>a.uid===t.dataset.urole);if(!x)return;
   if(!await ask(`Passer ${x.nom} en « ${ROLES[t.value]} » ?`)){t.value=x.role;return}
   try{await timeout(fdb.doc("users/"+x.uid).update({role:t.value}),15000);flash(`${x.nom} : ${ROLES[t.value]}.`,"ok")}
   catch(err){t.value=x.role;flash(msgErr(err),"err")}});
 $("u-add").onclick=async()=>{
   if(!canAdmin)return;
-  const i=propre($("u-id").value),nom=$("u-nom").value.trim().slice(0,60),p=$("u-pass").value,role=$("u-role").value;
+  const i=propre($("u-id").value),nom=$("u-nom").value.trim().slice(0,60),p=$("u-pass").value,role=$("u-role").value,parcours=role==="agent"?$("u-prc").value:"";
   if(!idValide(i))return flash("Identifiant : 2 à 30 caractères (lettres minuscules, chiffres, point, tiret), sans espace.","err");
   if(!nom)return flash("Entrez le nom complet.","err");
   if(p.length<6)return flash("Mot de passe trop court (6 caractères minimum).","err");
   if(annuaire.some(a=>a.identifiant===i))return flash("Cet identifiant existe déjà.","err");
-  $("u-add").disabled=true;
+  const bu=$("u-add");bu.disabled=true;
   try{
     /* une 2e connexion Firebase crée le compte sans déconnecter l'administrateur */
     const sec=firebase.apps.find(a=>a.name==="creation")||firebase.initializeApp(FB,"creation"),sa=sec.auth();emuler(sa);
     await sa.setPersistence(firebase.auth.Auth.Persistence.NONE);
     const cr=await sa.createUserWithEmailAndPassword(idVersEmail(i),p);
-    await timeout(fdb.doc("users/"+cr.user.uid).set({identifiant:i,nom,role,cree:Date.now(),par:meId}),15000);
+    await timeout(fdb.doc("users/"+cr.user.uid).set({identifiant:i,nom,role,parcours,cree:Date.now(),par:meId}),15000);
     await sa.signOut();
     $("u-id").value=$("u-nom").value=$("u-pass").value="";
     flash(`Compte créé pour ${nom} : identifiant « ${i} ». Donnez-lui son identifiant et son mot de passe.`,"ok")}
   catch(e){flash(msgErr(e),"err")}
-  finally{$("u-add").disabled=false}};
+  finally{bu.disabled=false}};
 $("c-pass").onclick=async()=>{const o=$("c-old").value,a=$("c-new").value,b=$("c-new2").value;
   if(a.length<6)return flash("Nouveau mot de passe trop court (6 caractères minimum).","err");
   if(a!==b)return flash("Les deux nouveaux mots de passe ne sont pas identiques.","err");

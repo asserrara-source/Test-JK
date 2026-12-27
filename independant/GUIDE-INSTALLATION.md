@@ -47,19 +47,25 @@ Pour une ferme de cette taille, l'offre **gratuite** de Firebase (« Spark ») s
 
    | Rôle | Pour qui | Droits |
    |---|---|---|
-   | **Administrateur** | vous, le responsable technique | tout : Paramètres, Utilisateurs, « Rouvrir » un voyage |
-   | **Agent de saisie** | agents de transfert | Information, La base, « Voyage terminé », Résultat |
-   | **Lecture seule** | chefs secteur, direction | Résultat seulement |
+   | **Administrateur** | vous, le responsable technique | tout : Réglages, Utilisateurs, « Rouvrir » un voyage |
+   | **Agent de saisie** | un agent de transfert par parcours | Information, Saisie, « Voyage terminé », Résultats **de son parcours**, Indicateurs de toute la ferme |
+   | **Lecture seule** | chefs secteur, direction | Résultats et Indicateurs |
+
+   Pour un agent de saisie, choisissez aussi son **Parcours** (ex. P02) : il ne pourra saisir que sur ce parcours
+   (même règle côté Firebase), et ses Résultats ne montrent que ce parcours. Les 5 agents peuvent saisir en même temps.
+   « Tous les parcours » laisse l'agent travailler partout. Le parcours se change à tout moment dans la liste des comptes.
+
+   ⚠ Si vous aviez déjà publié les règles avant la version 2.2, **republiez `firestore.rules`** (étape 2).
 
 3. Donnez à chaque personne **son identifiant et son mot de passe**. Chacun peut ensuite changer son mot de passe
    dans **Compte > Changer mon mot de passe**.
 4. **Mot de passe oublié ou départ d'un agent** : passez son compte en **« désactivé »**, ce qui le bloque immédiatement,
    puis créez-lui un nouveau compte si besoin.
 
-## 4. Paramètres de la ferme
+## 4. Réglages de la ferme
 
 Une fois connecté en administrateur :
-- ouvrez **Paramètres** et importez la **fiche parcelle** (Excel avec les colonnes Parcour et Parcelle) ;
+- ouvrez **Réglages** et importez la **fiche parcelle** (Excel avec les colonnes Parcour et Parcelle) ;
 - complétez les parcours (agent, chef secteur, tracteur, équipes) et les calibres ;
 - cliquez sur **Enregistrer les paramètres**. Tous les téléphones reçoivent les nouveaux paramètres.
 

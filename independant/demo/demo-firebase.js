@@ -3,7 +3,7 @@
    Les droits (admin / agent / lecture seule) sont imités ici pour que l'essai ressemble au vrai. */
 (function () {
   "use strict";
-  var KDB = "demo-recolte-db", KAUTH = "demo-recolte-auth", KSESS = "demo-recolte-session";
+  var KDB = "demo-recolte-db2", KAUTH = "demo-recolte-auth2", KSESS = "demo-recolte-session2";
   var lire = function (k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   var ecrire = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   var clone = function (o) { return o == null ? o : JSON.parse(JSON.stringify(o)); };
@@ -22,7 +22,8 @@
     var db = {
       "meta/init": { admin: "u_admin", date: t },
       "users/u_admin": { identifiant: "admin", nom: "Administrateur (démo)", role: "admin", cree: t },
-      "users/u_yousef": { identifiant: "yousef", nom: "Yousef (agent)", role: "agent", cree: t },
+      "users/u_yousef": { identifiant: "yousef", nom: "Yousef (agent P01)", role: "agent", parcours: "P01", cree: t },
+      "users/u_said": { identifiant: "said", nom: "Saïd (agent P03)", role: "agent", parcours: "P03", cree: t },
       "users/u_chef": { identifiant: "chef", nom: "Chef secteur (lecture)", role: "lecteur", cree: t },
       "config/ferme": ferme
     };
@@ -39,6 +40,7 @@
     var comptes = {};
     comptes["admin" + DOM] = { uid: "u_admin", pw: "admin123" };
     comptes["yousef" + DOM] = { uid: "u_yousef", pw: "agent123" };
+    comptes["said" + DOM] = { uid: "u_said", pw: "agent123" };
     comptes["chef" + DOM] = { uid: "u_chef", pw: "chef123" };
     ecrire(KAUTH, comptes);
   }
@@ -143,10 +145,10 @@
   /* ---------- bandeau « démonstration » et comptes d'essai ---------- */
   function bandeau() {
     var st = document.createElement("style");
-    st.textContent = "#demo-bandeau{background:#b9793c;color:#fff;font:600 14px Barlow,system-ui,sans-serif;padding:6px 12px;text-align:center}" +
+    st.textContent = "#demo-bandeau{background:#bf4600;color:#fff;font:700 14px system-ui,sans-serif;padding:6px 12px;text-align:center}" +
       "#demo-bandeau button{margin-left:8px;font:inherit;border:1px solid #fff;background:transparent;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer}" +
-      "#demo-comptes{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--leaf2);font-size:15px}" +
-      "#demo-comptes button{display:block;width:100%;text-align:left;margin-top:6px;min-height:44px;border:1px solid var(--leaf);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;padding:6px 10px;cursor:pointer}";
+      "#demo-comptes{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--pri2);font-size:15px}" +
+      "#demo-comptes button{display:block;width:100%;text-align:left;margin-top:6px;min-height:44px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;padding:6px 10px;cursor:pointer}";
     document.head.appendChild(st);
     var b = document.createElement("div"); b.id = "demo-bandeau";
     b.innerHTML = "VERSION DE DÉMONSTRATION — données gardées dans ce navigateur seulement <button type='button' id='demo-reset'>Remettre à zéro</button>";
@@ -157,7 +159,8 @@
       var c = document.createElement("div"); c.id = "demo-comptes";
       c.innerHTML = "<b>Comptes d'essai</b> (touchez pour remplir) :" +
         "<button type='button' data-i='admin' data-p='admin123'><b>admin</b> / admin123 — administrateur</button>" +
-        "<button type='button' data-i='yousef' data-p='agent123'><b>yousef</b> / agent123 — agent de saisie</button>" +
+        "<button type='button' data-i='yousef' data-p='agent123'><b>yousef</b> / agent123 — agent du parcours P01</button>" +
+        "<button type='button' data-i='said' data-p='agent123'><b>said</b> / agent123 — agent du parcours P03</button>" +
         "<button type='button' data-i='chef' data-p='chef123'><b>chef</b> / chef123 — lecture seule</button>";
       f.parentNode.insertBefore(c, f);
       c.onclick = function (e) { var t = e.target.closest("[data-i]"); if (!t) return; document.getElementById("l-id").value = t.dataset.i; document.getElementById("l-pass").value = t.dataset.p; };

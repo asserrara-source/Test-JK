@@ -39,88 +39,98 @@ rep('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.m
 rep('  parcours:[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};',
     '  parcours:(window.RECOLTE_FERME&&window.RECOLTE_FERME.parcours)||[{code:"P01",chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]}]};')
 
-# ---------- styles ----------
-rep('#qui:empty{display:none}', '''#qui:empty{display:none}
-#login{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:24px 14px}
-#login .card{max-width:420px;margin:6vh auto 0}
-#login h2{color:var(--leaf)}
-#login .go{width:100%;margin-top:14px}
-#login .err{color:var(--accent);font-weight:600;min-height:1.5em;margin:10px 0 0}
-#login textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px}
-.urow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.urow b{display:block}.urow small{color:var(--mute)}
-@media(max-width:600px){.urow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.role-admin{color:var(--leaf);font-weight:700}.role-desactive{color:var(--accent);text-decoration:line-through}''')
+# ---------- styles : déjà dans le thème (connexion, comptes) ----------
 
 # ---------- titre ----------
 rep('<title>Récolte – fichier de transfert</title>', '<title>Récolte – saisie des caisses</title>')
 
 # ---------- navigation : page Compte ----------
-rep('    <a href="#parametres" data-v="parametres">Paramètres</a>\n',
-    '    <a href="#parametres" data-v="parametres">Paramètres</a>\n'
-    '    <a href="#compte" data-v="compte">Compte</a>\n')
+rep('  <a href="#parametres" data-v="parametres"><svg class="ico"><use href="#i-gear"/></svg>Réglages</a>\n',
+    '  <a href="#parametres" data-v="parametres"><svg class="ico"><use href="#i-gear"/></svg>Réglages</a>\n'
+    '  <a href="#compte" data-v="compte"><svg class="ico"><use href="#i-user"/></svg>Compte</a>\n')
 
 # ---------- écran de connexion + page Compte ----------
 rep('</main>\n', '''<section id="v-compte" data-view hidden>
-  <div class="card">
-    <h2>Mon compte</h2>
-    <p id="c-moi" style="font-size:17px"></p>
-    <h3 style="margin-top:16px">Changer mon mot de passe</h3>
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-user"/></svg><div><h2>Mon compte</h2><span class="ar">الحساب</span></div></div>
+    <p id="c-moi" style="font-size:17px;font-weight:700;margin:0 0 6px"></p>
+    <h3>Changer mon mot de passe</h3>
+    <p class="note" style="margin:-4px 0 10px">6 caractères minimum.</p>
     <div class="g3">
       <label>Mot de passe actuel<input type="password" id="c-old" autocomplete="current-password"></label>
-      <label>Nouveau mot de passe <small>(6 caractères minimum)</small><input type="password" id="c-new" autocomplete="new-password"></label>
+      <label>Nouveau mot de passe<input type="password" id="c-new" autocomplete="new-password"></label>
       <label>Répéter le nouveau<input type="password" id="c-new2" autocomplete="new-password"></label>
     </div>
-    <button class="btn" type="button" id="c-pass" style="margin-top:10px">Changer le mot de passe</button>
-    <button class="btn" type="button" id="c-out" style="margin-top:10px">Se déconnecter</button>
+    <div class="row stack">
+      <button class="btn pri" type="button" id="c-pass">Changer le mot de passe</button>
+      <button class="btn ghost" type="button" id="c-out">Se déconnecter</button>
+    </div>
   </div>
-  <div class="card" id="c-admin" hidden>
-    <h2>Utilisateurs</h2>
-    <p class="note">Rôles : <b>administrateur</b> (tout, y compris Paramètres, Utilisateurs et « Rouvrir » un voyage) ·
-      <b>agent de saisie</b> (Information, La base, Voyage terminé, Résultat) · <b>lecture seule</b> (Résultat).
+
+  <div class="c" id="c-admin" hidden>
+    <div class="hd2"><svg class="ico"><use href="#i-lock"/></svg><div><h2>Utilisateurs</h2><span class="ar">المستخدمون</span></div></div>
+    <p class="note">Rôles : <b>administrateur</b> (tout, y compris Réglages, Utilisateurs et « Rouvrir » un voyage) ·
+      <b>agent de saisie</b> (Information, Saisie, Voyage terminé, Résultats de son parcours, Indicateurs de toute la ferme) · <b>lecture seule</b> (Résultats, Indicateurs).
+      Un agent lié à un parcours ne saisit et ne voit dans Résultats que ce parcours.
       « Désactivé » bloque immédiatement l'accès. Mot de passe oublié : désactivez le compte et créez-en un nouveau.</p>
-    <h3 style="margin-top:14px">Créer un compte</h3>
+    <h3>Créer un compte</h3>
     <div class="g3">
       <label>Identifiant <small>(sans espace, ex. yousef)</small><input id="u-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label>Nom complet<input id="u-nom" autocomplete="off"></label>
-      <label>Mot de passe <small>(6 caractères minimum)</small><input id="u-pass" autocomplete="new-password"></label>
+      <label>Mot de passe <small>(6 car. min.)</small><input id="u-pass" autocomplete="new-password"></label>
       <label>Rôle<select id="u-role"><option value="agent">Agent de saisie</option><option value="lecteur">Lecture seule</option><option value="admin">Administrateur</option></select></label>
+      <label>Parcours <small>(agent de saisie)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
     </div>
-    <button class="go" type="button" id="u-add" style="margin-top:12px">Créer le compte</button>
-    <h3 style="margin-top:20px">Comptes existants</h3>
+    <button class="go" type="button" id="u-add">Créer le compte</button>
+    <h3>Comptes existants</h3>
     <div id="u-list"></div>
   </div>
 </section>
 </main>
 
-<div id="login" hidden><div class="card">
-  <h2>Récolte — connexion</h2>
-  <div id="l-form">
-    <label>Identifiant<input id="l-id" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-    <label style="margin-top:10px">Mot de passe<input type="password" id="l-pass" autocomplete="current-password"></label>
-    <button class="go" type="button" id="l-go">Se connecter</button>
+<!-- ===================== CONNEXION ===================== -->
+<div id="login" hidden>
+  <div class="box">
+    <div class="brand">
+      <div class="mark"><svg class="i"><use href="#i-leaf"/></svg></div>
+      <div><h2>Récolte</h2><p>fichier de transfert · الحساب</p></div>
+    </div>
+    <div class="card">
+      <div id="l-form">
+        <h3>Se connecter</h3>
+        <p class="note" style="margin:4px 0 14px">Identifiant et mot de passe donnés par l'administrateur.</p>
+        <label>Identifiant<input id="l-id" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ex. yousef"></label>
+        <label style="margin-top:12px">Mot de passe<input type="password" id="l-pass" autocomplete="current-password"></label>
+        <button class="go" type="button" id="l-go">Se connecter</button>
+      </div>
+
+      <div id="l-init" hidden>
+        <h3>Première utilisation</h3>
+        <p class="note" style="margin:4px 0 14px">Créez le compte <b>administrateur</b>. Il pourra ensuite créer les comptes des agents.</p>
+        <label>Identifiant administrateur<input id="a-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <label style="margin-top:12px">Nom complet<input id="a-nom" autocomplete="off"></label>
+        <label style="margin-top:12px">Mot de passe <small>(6 caractères minimum)</small><input type="password" id="a-pass" autocomplete="new-password"></label>
+        <button class="go" type="button" id="a-go">Créer le compte administrateur</button>
+      </div>
+
+      <div id="l-cfg" hidden>
+        <h3>Configuration Firebase</h3>
+        <p class="note" style="margin:4px 0 10px">Collez la configuration de votre ferme (une seule fois par appareil).<br>
+          Elle s'obtient sur un ordinateur : console.firebase.google.com &gt; votre projet &gt; ⚙ Paramètres du projet &gt; Vos applications &gt; Web &gt; bloc <code>const firebaseConfig = {…}</code>.</p>
+        <textarea id="cfg-txt" spellcheck="false" placeholder="Appui long ici, puis « Coller » le bloc copié depuis la console Firebase"></textarea>
+        <button class="go" type="button" id="cfg-go">Enregistrer la configuration</button>
+      </div>
+
+      <p class="err" id="l-err" role="alert"></p>
+    </div>
+    <p class="foot">Pas de compte ? Demandez à l'administrateur de la ferme.</p>
   </div>
-  <div id="l-init" hidden>
-    <p class="note">Première utilisation : créez le compte <b>administrateur</b>. Il pourra ensuite créer les comptes des agents.</p>
-    <label>Identifiant administrateur<input id="a-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-    <label style="margin-top:10px">Nom complet<input id="a-nom" autocomplete="off"></label>
-    <label style="margin-top:10px">Mot de passe <small>(6 caractères minimum)</small><input type="password" id="a-pass" autocomplete="new-password"></label>
-    <button class="go" type="button" id="a-go">Créer le compte administrateur</button>
-  </div>
-  <div id="l-cfg" hidden>
-    <p class="note">Première installation : collez ci-dessous la <b>configuration Firebase</b> de votre ferme (une seule fois par téléphone).<br>
-      Elle s'obtient sur un ordinateur : console.firebase.google.com &gt; votre projet &gt; ⚙ Paramètres du projet &gt; Vos applications &gt; Web &gt;
-      bloc <code>const firebaseConfig = {…}</code>. Voir le guide d'installation.</p>
-    <textarea id="cfg-txt" spellcheck="false" placeholder="Appui long ici, puis « Coller » le bloc copié depuis la console Firebase"></textarea>
-    <button class="go" type="button" id="cfg-go">Enregistrer la configuration</button>
-  </div>
-  <p class="err" id="l-err" role="alert"></p>
-</div></div>
+</div>
 ''')
 
 # ---------- variables de session déclarées tôt (la page Compte peut s'afficher avant la connexion) ----------
-rep('let db=null,dl=null,canWrite=true,canAdmin=false,usr=null,meId="";',
-    'let db=null,dl=null,canWrite=false,canAdmin=false,usr=null,meId="",moi=null,annuaire=[];')
+rep('let db=null,dl=null,canWrite=true,canAdmin=false,usr=null,meId="",monPrc="";',
+    'let db=null,dl=null,canWrite=false,canAdmin=false,usr=null,meId="",monPrc="",moi=null,annuaire=[];')
 
 # ---------- noms des personnes : lus dans la collection users ----------
 rep('''async function chargerNoms(ids){if(!usr||!usr.profiles)return;const m=[...new Set(ids)].filter(i=>i&&!noms.has(i));if(!m.length)return;
@@ -132,8 +142,8 @@ rep('''catch(err){if(err&&err.code==="invalid_argument"){flash("Envoi refusé : 
     '''catch(err){if(err&&(err.code==="invalid_argument"||err.code==="permission-denied")){flash("Envoi refusé : votre compte n'a pas le droit d'écrire. Demandez à l'administrateur le rôle « agent de saisie ».","err");canWrite=false}break}''')
 rep('''return fail("Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");''',
     '''return fail("Accès en lecture seule : demandez à l'administrateur le rôle « agent de saisie ».","err");''')
-rep('''"Lecture seule : seuls le propriétaire et les éditeurs de la page peuvent modifier les paramètres."''',
-    '''"Lecture seule : seul l'administrateur peut modifier les paramètres."''')
+rep('''"Lecture seule : seuls le propriétaire et les éditeurs de la page peuvent modifier les réglages."''',
+    '''"Lecture seule : seul l'administrateur peut modifier les réglages."''')
 
 # ---------- route : page Compte ----------
 rep('''const ok=["information","base","resultat","indicateurs","parametres"].includes(v)''',

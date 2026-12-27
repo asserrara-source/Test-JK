@@ -9,6 +9,9 @@ service cloud.firestore {
     function actif() { return role() in ['admin', 'agent', 'lecteur']; }
     function agent() { return role() in ['admin', 'agent']; }
     function admin() { return role() == 'admin'; }
+    // agent lié à un parcours (champ "parcours" de sa fiche users) : il n'écrit que sur ce parcours
+    function sonPrc() { return get(profil()).data.get('parcours', ''); }
+    function prcOk(d) { return admin() || sonPrc() == '' || d.parcours == sonPrc(); }
     function init() { return /databases/$(base)/documents/meta/init; }
 
     // Premier lancement : le tout premier compte devient administrateur, une seule fois.
@@ -38,13 +41,14 @@ service cloud.firestore {
 
     match /fiches/{doc} {
       allow read: if actif();
-      allow create, update: if agent();
+      allow create, update: if agent() && prcOk(request.resource.data);
       allow delete: if admin();
     }
 
     match /saisies/{doc} {
       allow read: if actif();
-      allow create, update, delete: if agent();
+      allow create, update: if agent() && prcOk(request.resource.data);
+      allow delete: if agent() && prcOk(resource.data);
     }
 
     match /jours/{doc} {
@@ -55,7 +59,7 @@ service cloud.firestore {
     // « Voyage terminé » : l'agent le crée ; seul l'administrateur peut le modifier ou le rouvrir (supprimer).
     match /clotures/{doc} {
       allow read: if actif();
-      allow create: if agent();
+      allow create: if agent() && prcOk(request.resource.data);
       allow update: if admin() || (agent() && request.resource.data == resource.data);
       allow delete: if admin();
     }
