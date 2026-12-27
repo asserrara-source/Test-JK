@@ -110,6 +110,7 @@ async function ouvrir(u){
       if(!s.exists&&canAdmin&&!s.metadata.fromCache){fdb.doc("config/ferme").set(cleanCfg(DEFAUT)).then(()=>flash("Paramètres de la ferme chargés : calibres, parcours et parcelles. Modifiables dans Réglages.","ok")).catch(()=>{});return}
       /* base déjà remplie sans variétés : l'administrateur ajoute une fois celles de ferme.js aux parcours qui n'en ont pas */
       if(s.exists&&canAdmin&&!s.metadata.fromCache&&!s.metadata.hasPendingWrites){const c=cleanCfg(s.data()),F=window.RECOLTE_FERME;
+        if(F&&F.surfaces&&!Object.keys(c.surfaces||{}).length){c.surfaces=F.surfaces;fdb.doc("config/ferme").set(c).then(()=>flash("Surfaces des parcelles ajoutées. Modifiables dans Réglages (import de la fiche parcelle).","ok")).catch(()=>{});return}
         if(F&&!c.parcours.some(p=>p.variete)){let k=0;c.parcours.forEach(p=>{const d=F.parcours.find(x=>x.code===p.code);if(d&&d.variete){p.variete=d.variete;k++}});
           if(k){fdb.doc("config/ferme").set(c).then(()=>flash(`Variétés ajoutées à ${k} parcours. Modifiables dans Réglages.`,"ok")).catch(()=>{})}}}
       if(s.exists){cfg=cleanCfg(s.data());store.set("recolte-cfg3",cfg);drawCrates();render();if(location.hash==="#parametres")drawParams()}},()=>{});
