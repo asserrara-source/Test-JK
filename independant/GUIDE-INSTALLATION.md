@@ -55,7 +55,7 @@ Pour une ferme de cette taille, l'offre **gratuite** de Firebase (« Spark ») s
    (même règle côté Firebase), et ses Résultats ne montrent que ce parcours. Les 5 agents peuvent saisir en même temps.
    « Tous les parcours » laisse l'agent travailler partout. Le parcours se change à tout moment dans la liste des comptes.
 
-   ⚠ Si vous aviez déjà publié les règles avant la version 2.2, **republiez `firestore.rules`** (étape 2).
+   ⚠ Si vous aviez déjà publié les règles avant la version 2.2, **republiez `firestore.rules`** (étape 2). Idem en 2.3 (ajout de la Prévision journalière).
 
 3. Donnez à chaque personne **son identifiant et son mot de passe**. Chacun peut ensuite changer son mot de passe
    dans **Compte > Changer mon mot de passe**.

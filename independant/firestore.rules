@@ -51,6 +51,13 @@ service cloud.firestore {
       allow delete: if agent() && prcOk(resource.data);
     }
 
+    // Prévision journalière : l'agent saisit celle de son parcours ; « supprimer » = marquer supprime:true
+    match /previsions/{doc} {
+      allow read: if actif();
+      allow create, update: if agent() && prcOk(request.resource.data);
+      allow delete: if admin();
+    }
+
     match /jours/{doc} {
       allow read: if actif();
       allow write: if agent();
