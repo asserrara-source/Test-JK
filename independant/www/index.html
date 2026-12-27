@@ -448,7 +448,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     </div>
     <datalist id="dl-pvpar"></datalist>
     <h3>Récolté dans le tunnel (kg) <span class="ar">المحصول في البيت</span></h3>
-    <div class="g3" id="pv-kg"></div>
+    <div class="crates" id="pv-kg"></div>
     <h3>Poids de 50 fruits (kg) <small class="note">— facultatif</small></h3>
     <div class="g3" id="pv-50"></div>
     <h3>Calcul <span class="ar">الحساب</span></h3>
@@ -1026,13 +1026,17 @@ function allPrevs(){const m=new Map(prevs.map(p=>[prevId(p),p]));for(const p of 
   return [...m.values()].filter(p=>p.date===pvDate&&!p.supprime&&(!monPrc||p.parcours===monPrc)).sort((a,b)=>ncmp(a.parcours,b.parcours)||ncmp(a.sp,b.sp))}
 function subPrev(){if(!db||prevDay===pvDate)return;if(prevUnsub)prevUnsub();prevDay=pvDate;prevs=[];
   prevUnsub=db.collection("previsions").where("date","==",pvDate).onSnapshot(s=>{prevs=s.docs.map(d=>cleanPrev(d.data()));renderPrev()},()=>{})}
-$("pv-kg").innerHTML=PVK.map(([k,l])=>`<label>Récolté ${l} (kg)<input type="text" inputmode="decimal" id="pv-${k}" data-pv></label>`).join("");
+/* récolté dans le tunnel : comme la page Saisie, boutons − et + (1 kg) ; on peut aussi taper les décimales (ex. 12,832) */
+$("pv-kg").innerHTML=PVK.map(([k,l])=>`<div class="crate"><div class="lab"><b>${l}<small>kg récoltés</small></b></div><button type="button" data-pvk="${k}" data-d="-1" aria-label="${l} moins un kg">−</button><input type="text" inputmode="decimal" id="pv-${k}" aria-label="${l} kg récoltés" placeholder="0"><button type="button" class="plus" data-pvk="${k}" data-d="1" aria-label="${l} plus un kg">+</button></div>`).join("")+
+  `<div class="tot" style="grid-column:1/-1;margin-top:4px"><small>Total</small><span id="pv-tot">0</span><small>kg récoltés</small></div>`;
+$("pv-kg").addEventListener("click",e=>{const b=e.target.closest("[data-pvk]");if(!b)return;const i=$("pv-"+b.dataset.pvk);
+  const v=Math.max(0,Math.round((dec(i.value)+(+b.dataset.d))*1000)/1000);i.value=v?String(v).replace(".",","):"";calcAff()});
 $("pv-50").innerHTML=PV50.map(([k,l])=>`<label>50 fruits ${l} (kg)<input type="text" inputmode="decimal" id="pv-${k}" data-pv></label>`).join("");
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
   ssp:$("pv-ssp").value,stun:$("pv-stun").value,norme:$("pv-norme").value};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;return cleanPrev(o)}
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
   $("pv-ssp").value=p.ssp||"";$("pv-stun").value=p.stun||"";$("pv-norme").value=p.norme||"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
-function calcAff(){const p=lirePrev(),c=calcPrev(p);
+function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-tot").textContent=q3(c.P);
   $("pv-kpis").innerHTML=[["Total prévu",q0(c.W)+" kg","a"],["Kg/ha prévu",q0(c.V)],["Caisses prévues",q0(c.cais)],["Palettes",q1(c.pal)],["Effectif 8 h",q0(c.eff8)],["Équipes",q1(c.eq)],["Effectif 9 h",q0(c.eff9)]]
     .map(([l,v,a])=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`).join("");
   $("pv-cal").innerHTML=`<thead><tr><th>Calibre</th><th>Récolté (kg)</th><th>%</th><th>Prévu (kg)</th></tr></thead><tbody>`+
