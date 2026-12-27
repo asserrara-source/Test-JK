@@ -132,6 +132,7 @@ font-size:17px;font-weight:800;cursor:pointer}
 /* ---------- caisses par calibre ---------- */
 .crates{display:grid;gap:10px;margin-top:6px}
 @media(min-width:700px){.crates{grid-template-columns:1fr 1fr}}
+#pv-kg.crates{grid-template-columns:1fr;max-width:560px} /* prévision : calibres l'un sous l'autre */
 .crate{display:grid;grid-template-columns:1fr 58px 84px 58px;grid-template-areas:"lab moin qty plus";gap:8px;align-items:center;
 padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line2)}
 .crate .lab{grid-area:lab}
