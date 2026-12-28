@@ -470,12 +470,6 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
   <div class="c">
     <h3 style="margin-top:0" id="pv-title">Résultats de la prévision</h3>
     <div class="scroll"><table id="t-pv"></table></div>
-    <h4 style="margin-top:18px">Détail : heures, parcelles et échantillon</h4>
-    <div class="scroll"><table id="t-pve"></table></div>
-    <p class="note">Calculs comme le fichier « PREV JOUR » : Kg/ha prévu = total récolté ÷ surface du tunnel ·
-      Total prévu = Kg/ha × surface à récolter (somme des parcelles choisies × leur %) · Prévu par calibre = total prévu × % du calibre ·
-      Caisses = (total prévu + 20 %) ÷ 3 kg · Palettes = caisses ÷ 272 · Norme prévue = ((heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient) ÷ nombre de récolteuses, pour information · Effectif = total prévu ÷ norme réelle ·
-      Équipes = effectif ÷ 18.</p>
   </div>
 </section>
 
@@ -1125,7 +1119,7 @@ function renderPrev(){
   $("pv-save").disabled=!canWrite;
   const L=allPrevs(),C=L.map(calcPrev),T=C.reduce((a,c)=>{a.W+=c.W;a.cais+=c.cais;a.pal+=c.pal;a.eff+=c.eff;a.eq+=c.eq;for(const [k] of PVK)a.prev[k]=(a.prev[k]||0)+c.prev[k];return a},{W:0,cais:0,pal:0,eff:0,eq:0,prev:{}}),NR=L.reduce((a,p)=>a+p.nbrec,0);
   $("pv-title").textContent=`Résultats de la prévision du ${fd(pvDate)}`+(monPrc?` — ${monPrc}`:"");
-  if(!L.length){$("t-pv").innerHTML=`<tbody><tr><td class="empty">Aucune prévision pour cette date.<br>Remplissez le formulaire ci-dessus puis « Enregistrer la prévision ».</td></tr></tbody>`;$("t-pve").innerHTML="";return}
+  if(!L.length){$("t-pv").innerHTML=`<tbody><tr><td class="empty">Aucune prévision pour cette date.<br>Remplissez le formulaire ci-dessus puis « Enregistrer la prévision ».</td></tr></tbody>`;return}
   const act=p=>`<td><button type="button" class="btn ghost" data-pvm="${esc(prevId(p))}" style="min-height:40px;padding:6px 10px">Modifier</button>${canAdmin?` <button type="button" class="btn ghost" data-pvd="${esc(prevId(p))}" style="min-height:40px;padding:6px 10px">Supprimer</button>`:""}</td>`;
   /* tableau principal : une ligne par parcours (P01, P02…) dans l'ordre du calcul */
   const SS=L.reduce((a,p)=>a+p.ssp,0),pm=x=>x>0?q1(x):"";
@@ -1135,9 +1129,7 @@ function renderPrev(){
       PVK.map(([k])=>`<td>${q0(c.prev[k])}</td>`).join("")+PVK.map(([k])=>`<td>${pcs(c.pc[k])}</td>`).join("")+PV50.map(([k])=>`<td>${pm(pMoy(p[k]))}</td>`).join("")+act(p)+`</tr>`}).join("")+
     `</tbody><tfoot><tr><td class="g">Total</td><td>${q0(T.W)}</td><td>${SS?q0(T.W/SS):""}</td><td>${q0(T.eff)}</td><td>${q1(T.eq)}</td><td>${q0(T.cais)}</td><td>${q1(T.pal)}</td><td>${""}</td><td>${T.eff?q1(T.W/T.eff):""}</td>`+
     PVK.map(([k])=>`<td>${q0(T.prev[k]||0)}</td>`).join("")+PVK.map(([k])=>`<td>${T.W?pcs((T.prev[k]||0)/T.W):""}</td>`).join("")+PV50.map(()=>`<td></td>`).join("")+`<td></td></tr></tfoot>`;
-  /* détail : heures, parcelles, échantillon */
-  $("t-pve").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Sous parcours</th><th>Chef secteur</th><th>Heure début</th><th>Heure fin</th><th>Durée</th><th style="text-align:left">Parcelles à récolter</th><th>Surface (ha)</th><th>Heures de travail</th><th>Nb récolteuses</th><th>Parcelle échantillon</th><th>Tunnel (ha)</th>`+PVK.map(([,l])=>`<th>${l} (kg)</th>`).join("")+`<th>Total (kg)</th>`+PV50.map(([,l])=>`<th>50 fr. ${l} (kg)</th>`).join("")+`</tr></thead><tbody>`+
-    L.map((p,i)=>{const c=C[i];return `<tr><td class="g"><b>${esc(p.parcours)}</b></td><td>${esc(p.sp)}</td><td>${esc(p.chef)}</td><td><b>${esc(p.hdeb||"—")}</b></td><td><b>${esc(p.hfin||"—")}</b></td><td>${pvDuree(p)}</td><td style="text-align:left;min-width:9em;white-space:normal">${esc(pcsTxt(p)||"—")}</td><td>${q2(p.ssp)}</td><td>${q1(c.H)}</td><td>${p.nbrec||"—"}</td><td>${esc(p.parcelle)}${p.tunnel?" · T"+esc(p.tunnel):""}</td><td>${q3(p.stun)}</td>`+PVK.map(([k])=>`<td>${q3(p[k])}</td>`).join("")+`<td><b>${q3(c.P)}</b></td>`+PV50.map(([k])=>`<td>${p[k]?q3(p[k]):""}</td>`).join("")+`</tr>`}).join("")+`</tbody>`;
+
 }
 $("pv-date").onchange=()=>{pvDate=$("pv-date").value||today();subPrev();renderPrev()};
 $("pv-prc").onchange=()=>{$("pv-chef").value="";pvSel=[];pvPct={};pvDefauts()};
