@@ -441,7 +441,6 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Début de récolte<input type="time" id="pv-hdeb"></label>
       <label>Fin de récolte<input type="time" id="pv-hfin"></label>
       <label>Nombre de récolteuses<input type="number" id="pv-nbrec" min="0" inputmode="numeric" placeholder="ex. 120"></label>
-      <label>Nombre d'heures de travail<input type="text" id="pv-heures" inputmode="decimal" placeholder="8"></label>
       <label>Chef secteur<input type="text" id="pv-chef"></label>
       <label>Sous parcours<input type="text" id="pv-sp" placeholder="ex. 1"></label>
     </div>
@@ -452,7 +451,6 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
       <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
       <label>N° tunnel<input type="text" id="pv-tun" inputmode="numeric"></label>
-      <label>Surface du tunnel récolté (ha)<input type="text" id="pv-stun" inputmode="decimal" value="0.04"></label>
       <label>La norme (kg / personne)<input type="text" id="pv-norme" inputmode="decimal" placeholder="ex. 40"></label>
     </div>
     <datalist id="dl-pvpar"></datalist>
@@ -462,6 +460,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <h3>Poids de 50 fruits (kg) <small class="note">— facultatif</small></h3>
     <div class="g3" id="pv-50"></div>
     <h3>Calcul <span class="ar">الحساب</span></h3>
+    <p class="note" id="pv-regl" style="margin:12px 0 0"></p>
     <div id="pv-kpis"></div>
     <div class="scroll"><table id="pv-cal"></table></div>
     <button class="go" type="button" id="pv-save"><svg class="ico"><use href="#i-check"/></svg>Enregistrer la prévision</button>
@@ -495,6 +494,12 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <input type="file" id="p-imp" accept=".xlsx,.xls,.csv" hidden>
     <div id="p-prc"></div>
     <button class="btn" type="button" id="p-addprc">Ajouter un parcours</button>
+    <h3>Prévision journalière <span class="ar">التوقع اليومي</span></h3>
+    <div class="g3">
+      <label>Nombre d'heures de travail<input type="text" id="p-pvh" inputmode="decimal" placeholder="8"></label>
+      <label>Surface du tunnel récolté (ha)<input type="text" id="p-pvs" inputmode="decimal" placeholder="0,04"></label>
+    </div>
+    <p class="note">Utilisés pour toutes les prévisions : effectif = total prévu ÷ norme × 8 ÷ heures de travail · kg/ha = récolté dans le tunnel ÷ surface du tunnel.</p>
     <button class="go" type="button" id="p-save">Enregistrer les réglages</button>
   </div>
 </section>
@@ -544,6 +549,8 @@ function cleanCfg(c){
   if(!o.parcours.length)o.parcours=DEFAUT.parcours;
   o.surfaces={};const sf=c&&c.surfaces&&typeof c.surfaces==="object"?c.surfaces:(DEFAUT.surfaces||{});
   for(const [k,v] of Object.entries(sf).slice(0,400)){const x=+String(v).replace(",",".");if(k&&x>0)o.surfaces[String(k).trim().toUpperCase().slice(0,12)]=Math.round(x*1000)/1000}
+  const pv=c&&c.prev||{},nb=(v,d,mx)=>{const x=+String(v??"").replace(",",".");return x>0&&x<=mx?Math.round(x*1000)/1000:d};
+  o.prev={heures:nb(pv.heures,8,24),stun:nb(pv.stun,0.04,100)};
   return o}
 const surfDe=pa=>cfg.surfaces&&cfg.surfaces[String(pa).toUpperCase()]||0;
 let cfg=cleanCfg(store.get("recolte-cfg3",DEFAUT));
@@ -903,6 +910,7 @@ function drawParams(){
   draft=JSON.parse(JSON.stringify(cfg));
   $("p-droits").textContent=canAdmin?"Ces réglages s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seuls le propriétaire et les éditeurs de la page peuvent modifier les réglages.";
   drawCal();drawPrc();
+  $("p-pvh").value=String(draft.prev.heures).replace(".",",");$("p-pvs").value=String(draft.prev.stun).replace(".",",");
   document.querySelectorAll("#v-parametres input, #v-parametres button, #v-parametres select").forEach(x=>{x.disabled=!canAdmin});
 }
 function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><label>Calibre réel<select data-c="${i}" data-f="reel"><option value="">—</option>${REELS.map(r=>`<option value="${r.v}"${r.v===c.reel?" selected":""}>${r.l}</option>`).join("")}</select></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
@@ -935,7 +943,7 @@ $("p-imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
   catch(_){flash("Lecture du fichier impossible.","err")}};
 $("p-save").onclick=async()=>{
   if(!db||!canAdmin)return flash("Modification impossible : base indisponible ou droits insuffisants.","err");
-  const c=cleanCfg(draft);
+  draft.prev={heures:$("p-pvh").value,stun:$("p-pvs").value};const c=cleanCfg(draft);
   if(!await ask(`Enregistrer ${c.calibres.length} calibres et ${c.parcours.length} parcours pour tous les utilisateurs ?`))return;
   try{await timeout(db.doc("config/ferme").set(c),15000);flash("Réglages enregistrés.","ok")}
   catch(err){flash("Réglages non enregistrés ("+(err&&err.code||"erreur")+").","err")}
@@ -998,11 +1006,12 @@ $("pv-pct").addEventListener("change",e=>{const t=e.target.closest("[data-pvs]")
 $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v)return flash("Toutes les parcelles du parcours sont déjà ajoutées.","info");pvSel=[...pvSel,v];majSurf();
   const l=$("pv-pct").querySelectorAll("[data-pvs]");l[l.length-1]&&l[l.length-1].focus()};
 
-function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:$("pv-heures").value,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
-  ssp:$("pv-ssp").value,stun:$("pv-stun").value,norme:$("pv-norme").value};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;return cleanPrev(o)}
-function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";$("pv-heures").value=p.heures?String(p.heures).replace(".",","):"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
-  $("pv-ssp").value=p.ssp||"";$("pv-stun").value=p.stun||"";$("pv-norme").value=p.norme||"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
+function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:cfg.prev.heures,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
+  ssp:$("pv-ssp").value,stun:cfg.prev.stun,norme:$("pv-norme").value};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;return cleanPrev(o)}
+function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
+  $("pv-ssp").value=p.ssp||"";$("pv-norme").value=p.norme||"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
 function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-tot").textContent=q3(c.P);
+  $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · surface du tunnel <b>${q3(cfg.prev.stun)} ha</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
   const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`,ligne=(n,h)=>`<div class="kpis pv-ligne" style="grid-template-columns:repeat(${n},minmax(0,1fr));margin:10px 0 0">${h}</div>`;
   $("pv-kpis").innerHTML=
     ligne(3,kp("Total prévu",q0(c.W)+" kg","a")+kp("Kg/ha prévu",q0(c.V))+kp("Norme prévue",p.norme?q1(p.norme)+" kg/pers.":"—"))+
@@ -1037,7 +1046,7 @@ function renderPrev(){
 }
 $("pv-date").onchange=()=>{pvDate=$("pv-date").value||today();subPrev();renderPrev()};
 $("pv-prc").onchange=()=>{$("pv-chef").value="";pvSel=[];pvPct={};pvDefauts()};
-$("pv-new").onclick=()=>{remplirPrev(cleanPrev({date:pvDate,parcours:$("pv-prc").value,stun:0.04}));$("pv-chef").value="";pvDefauts()};
+$("pv-new").onclick=()=>{remplirPrev(cleanPrev({date:pvDate,parcours:$("pv-prc").value}));$("pv-chef").value="";pvDefauts()};
 $("t-pv").addEventListener("click",async e=>{const m=e.target.closest("[data-pvm]"),d=e.target.closest("[data-pvd]");
   if(m){const p=allPrevs().find(x=>prevId(x)===m.dataset.pvm);if(p){remplirPrev(p);$("pv-date").scrollIntoView({behavior:"smooth",block:"center"})}}
   if(d&&canAdmin){const p=allPrevs().find(x=>prevId(x)===d.dataset.pvd);if(!p||!await ask(`Supprimer la prévision ${p.parcours}${p.sp?" sous parcours "+p.sp:""} du ${fd(p.date)} ?`))return;
@@ -1050,7 +1059,7 @@ $("pv-save").onclick=()=>{
   if(monPrc&&p.parcours!==monPrc)return flash("Vous ne pouvez saisir que le parcours "+monPrc+".","err");
   if(!p.ssp)return flash("Choisissez les parcelles à récolter, ou indiquez la surface à récolter (ha).","err");
   if(p.hdeb&&p.hfin&&p.hfin<=p.hdeb)return flash("L'heure de fin doit être après l'heure de début.","err");
-  if(!p.stun)return flash("Indiquez la surface du tunnel récolté (ha).","err");
+  if(!p.stun)return flash("Surface du tunnel récolté manquante : à régler dans Réglages.","err");
   if(!p.norme)return flash("Indiquez la norme (kg par personne).","err");
   const c=calcPrev(p);if(!c.P)return flash("Entrez les kg récoltés dans le tunnel (au moins un calibre).","err");
   const o={...p};delete o.pend;
