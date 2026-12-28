@@ -452,7 +452,8 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
       <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
       <label>N° tunnel<input type="text" id="pv-tun" inputmode="numeric"></label>
-      <label>Norme prévue (kg / personne) — calculée<input type="text" id="pv-norme" readonly tabindex="-1" placeholder="heures début / fin + kg du tunnel" style="background:var(--bg);font-weight:800"></label>
+      <label>Norme prévue (kg / personne) — calculée<input type="text" id="pv-norme" readonly tabindex="-1" placeholder="heures + kg du tunnel + nb récolteuses" style="background:var(--bg);font-weight:800"></label>
+      <label>Norme réelle (kg / personne)<input type="text" id="pv-nreel" inputmode="decimal" placeholder="ex. 50" style="font-weight:800"></label>
     </div>
     <datalist id="dl-pvpar"></datalist>
 
@@ -473,7 +474,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="scroll"><table id="t-pve"></table></div>
     <p class="note">Calculs comme le fichier « PREV JOUR » : Kg/ha prévu = total récolté ÷ surface du tunnel ·
       Total prévu = Kg/ha × surface à récolter (somme des parcelles choisies × leur %) · Prévu par calibre = total prévu × % du calibre ·
-      Caisses = (total prévu + 20 %) ÷ 3 kg · Palettes = caisses ÷ 272 · Norme prévue = (heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient · Effectif = total prévu ÷ norme ·
+      Caisses = (total prévu + 20 %) ÷ 3 kg · Palettes = caisses ÷ 272 · Norme prévue = ((heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient) ÷ nombre de récolteuses, pour information · Effectif = total prévu ÷ norme réelle ·
       Équipes = effectif ÷ 18.</p>
   </div>
 </section>
@@ -500,7 +501,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Surface du tunnel récolté (ha)<input type="text" id="p-pvs" inputmode="decimal" placeholder="0,04"></label>
       <label>Coefficient de la norme<input type="text" id="p-pvc" inputmode="decimal" placeholder="1"></label>
     </div>
-    <p class="note">Utilisés pour toutes les prévisions : norme prévue = (heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient · effectif = total prévu ÷ norme · kg/ha = récolté dans le tunnel ÷ surface du tunnel.</p>
+    <p class="note">Utilisés pour toutes les prévisions : norme prévue = ((heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient) ÷ nombre de récolteuses · effectif = total prévu ÷ norme réelle · kg/ha = récolté dans le tunnel ÷ surface du tunnel.</p>
     <button class="go" type="button" id="p-save">Enregistrer les réglages</button>
   </div>
 </section>
@@ -1036,7 +1037,7 @@ const dec=v=>{const x=parseFloat(String(v??"").replace(",","."));return isFinite
 const PV_MARGE=0.2,PV_KG_CAISSE=3,PV_CAISSES_PALETTE=272,PV_PERS_EQUIPE=18;
 function cleanPrev(x){x=x||{};const o={date:String(x.date||""),parcours:String(x.parcours||"").trim().toUpperCase(),chef:String(x.chef||"").slice(0,60),
   sp:String(x.sp||"").trim().slice(0,20),parcelle:String(x.parcelle||"").trim().toUpperCase().slice(0,20),tunnel:String(x.tunnel||"").trim().slice(0,10),
-  ssp:dec(x.ssp),stun:dec(x.stun),norme:dec(x.norme),nbrec:Math.round(dec(x.nbrec)),heures:Math.min(24,dec(x.heures)),coef:Math.min(10,dec(x.coef)),par:String(x.par||""),ts:+x.ts||0,supprime:!!x.supprime,
+  ssp:dec(x.ssp),stun:dec(x.stun),norme:dec(x.norme),nreel:dec(x.nreel),nbrec:Math.round(dec(x.nbrec)),heures:Math.min(24,dec(x.heures)),coef:Math.min(10,dec(x.coef)),par:String(x.par||""),ts:+x.ts||0,supprime:!!x.supprime,
   hdeb:/^\d\d:\d\d$/.test(x.hdeb)?x.hdeb:"",hfin:/^\d\d:\d\d$/.test(x.hfin)?x.hfin:"",
   parcelles:[...new Set((Array.isArray(x.parcelles)?x.parcelles:[]).map(v=>String(v).trim().toUpperCase().slice(0,12)).filter(Boolean))].slice(0,80),pcts:{}};
   const pc=x.pcts&&typeof x.pcts==="object"?x.pcts:{};for(const k of o.parcelles){const v=Math.round(+pc[k]);if(v>0&&v<100)o.pcts[k]=v} /* % de la parcelle à récolter (absent = 100 %) */
@@ -1046,7 +1047,8 @@ function calcPrev(p){
   const P=PVK.reduce((a,[k])=>a+p[k],0),pc={},prev={};for(const [k] of PVK)pc[k]=P?p[k]/P:0;
   const V=p.stun?P/p.stun:0,W=V*p.ssp;for(const [k] of PVK)prev[k]=W*pc[k];
   /* la norme est le kg par personne pour la journée (heures de travail) : effectif = total prévu ÷ norme */
-  const cais=W*(1+PV_MARGE)/PV_KG_CAISSE,H=p.heures||8,eff=p.norme?W/p.norme:0;
+  /* l'effectif se calcule avec la norme RÉELLE ; la norme prévue est seulement affichée */
+  const cais=W*(1+PV_MARGE)/PV_KG_CAISSE,H=p.heures||8,eff=p.nreel?W/p.nreel:0;
   return {P,pc,V,W,prev,cais,pal:cais/PV_CAISSES_PALETTE,H,eff,eq:eff/PV_PERS_EQUIPE}}
 const q0=x=>Math.round(x).toLocaleString("fr-FR"),q1=x=>(Math.round(x*10)/10).toLocaleString("fr-FR"),q3=x=>(Math.round(x*1000)/1000).toLocaleString("fr-FR"),pcs=x=>q1(x*100)+" %";
 let pvDate=today(),prevs=[],prevUnsub=null,prevDay="";
@@ -1066,8 +1068,8 @@ $("pv-50").addEventListener("click",e=>{const b=e.target.closest("[data-pv5]");i
 /* poids moyen d'un fruit (g) = poids de 50 fruits (kg) ÷ 50 */
 const pMoy=kg=>kg>0?kg/50*1000:0;
 const pvMin=p=>{if(!p.hdeb||!p.hfin)return 0;const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?m:0};
-/* norme prévue = (heures de travail × kg récolté dans le tunnel ÷ durée de récolte en heures) × coefficient (Réglages) */
-const normeDe=p=>{const P=PVK.reduce((a,[k])=>a+p[k],0),m=pvMin(p);return m&&P?Math.round((p.heures||8)*P/(m/60)*(p.coef||1)*100)/100:0};
+/* norme prévue = ((heures de travail × kg récolté dans le tunnel ÷ durée de récolte en heures) × coefficient) ÷ nombre de récolteuses */
+const normeDe=p=>{const P=PVK.reduce((a,[k])=>a+p[k],0),m=pvMin(p);return m&&P&&p.nbrec?Math.round((p.heures||8)*P/(m/60)*(p.coef||1)/p.nbrec*100)/100:0};
 const pvDuree=p=>{if(!p.hdeb||!p.hfin)return "—";const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?`${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")}`:"—"};
 let pvSel=[],pvPct={};const pctDe=x=>pvPct[x]>0&&pvPct[x]<100?pvPct[x]:100,surfSel=()=>pvSel.reduce((a,x)=>a+surfDe(x)*pctDe(x)/100,0);
 const pcsTxt=p=>p.parcelles.map(x=>p.pcts&&p.pcts[x]?`${x} (${p.pcts[x]} %)`:x).join(", ");const q2=x=>(Math.round(x*100)/100).toLocaleString("fr-FR");
@@ -1095,15 +1097,15 @@ $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v
   const l=$("pv-pct").querySelectorAll("[data-pvs]");l[l.length-1]&&l[l.length-1].focus()};
 
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:cfg.prev.heures,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
-  ssp:$("pv-ssp").value,stun:cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
+  ssp:$("pv-ssp").value,nreel:$("pv-nreel").value,stun:cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
-  $("pv-ssp").value=p.ssp||"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
-function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q1(p.norme):"";$("pv-tot").textContent=q3(c.P);
+  $("pv-ssp").value=p.ssp||"";$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
+function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q2(p.norme):"";$("pv-tot").textContent=q3(c.P);
   $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · surface du tunnel <b>${q3(cfg.prev.stun)} ha</b> · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
   const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`,ligne=(n,h)=>`<div class="kpis pv-ligne" style="grid-template-columns:repeat(${n},minmax(0,1fr));margin:10px 0 0">${h}</div>`;
   $("pv-kpis").innerHTML=
-    ligne(3,kp("Total prévu",q0(c.W)+" kg","a")+kp("Kg/ha prévu",q0(c.V))+kp("Norme prévue",p.norme?q1(p.norme)+" kg/pers.":"—"))+
-    ligne(2,kp(`Effectif (${q1(c.H)} h de travail)`,q0(c.eff)+(p.nbrec?` <small style="font-size:13px;font-weight:700;color:var(--mute)">/ ${p.nbrec} récolteuses</small>`:""))+kp("Équipes",q1(c.eq)))+
+    ligne(3,kp("Total prévu",q0(c.W)+" kg","a")+kp("Kg/ha prévu",q0(c.V))+kp("Norme prévue",p.norme?q2(p.norme)+" kg/pers.":"—"))+
+    ligne(3,kp("Norme réelle",p.nreel?q1(p.nreel)+" kg/pers.":"—")+kp(`Effectif (${q1(c.H)} h de travail)`,(p.nreel?q0(c.eff):"—")+(p.nbrec?` <small style="font-size:13px;font-weight:700;color:var(--mute)">/ ${p.nbrec} récolteuses</small>`:""))+kp("Équipes",q1(c.eq)))+
     ligne(2,kp("Caisses prévues",q0(c.cais))+kp("Palettes prévues",q1(c.pal)))+
     `<p class="note" style="margin:12px 0 0"><b>Prévu par calibre</b> (kg et % du récolté dans le tunnel)</p>`+
     ligne(5,PVK.map(([k,l])=>kp("Prévu "+l,q0(c.prev[k])+" kg"+`<small style="display:block;font-size:15px;font-weight:800;color:var(--acc);margin-top:4px;text-transform:none">${c.P?pcs(c.pc[k]):"—"}</small>`)).join("")).replace('class="kpis pv-ligne"','class="kpis pv-ligne pv-l5"')+
@@ -1127,11 +1129,11 @@ function renderPrev(){
   const act=p=>`<td><button type="button" class="btn ghost" data-pvm="${esc(prevId(p))}" style="min-height:40px;padding:6px 10px">Modifier</button>${canAdmin?` <button type="button" class="btn ghost" data-pvd="${esc(prevId(p))}" style="min-height:40px;padding:6px 10px">Supprimer</button>`:""}</td>`;
   /* tableau principal : une ligne par parcours (P01, P02…) dans l'ordre du calcul */
   const SS=L.reduce((a,p)=>a+p.ssp,0),pm=x=>x>0?q1(x):"";
-  $("t-pv").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Total prévu (kg)</th><th>Kg/ha prévu</th><th>Effectif</th><th>Équipes</th><th>Caisses prévues</th><th>Palettes prévues</th><th>Norme prévue (kg/pers.)</th>`+
+  $("t-pv").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Total prévu (kg)</th><th>Kg/ha prévu</th><th>Effectif</th><th>Équipes</th><th>Caisses prévues</th><th>Palettes prévues</th><th>Norme prévue (kg/pers.)</th><th>Norme réelle (kg/pers.)</th>`+
     PVK.map(([,l])=>`<th>Prévu ${l} (kg)</th>`).join("")+PVK.map(([,l])=>`<th>% ${l}</th>`).join("")+PV50.map(([,l])=>`<th>Poids moyen ${l} (g)</th>`).join("")+`<th></th></tr></thead><tbody>`+
-    L.map((p,i)=>{const c=C[i];return `<tr><td class="g"><b>${esc(p.parcours)}</b>${p.sp?` <small>SP ${esc(p.sp)}</small>`:""}${p.pend?" ⏳":""}</td><td><b>${q0(c.W)}</b></td><td>${q0(c.V)}</td><td><b>${q0(c.eff)}</b></td><td>${q1(c.eq)}</td><td>${q0(c.cais)}</td><td>${q1(c.pal)}</td><td>${q1(p.norme)}</td>`+
+    L.map((p,i)=>{const c=C[i];return `<tr><td class="g"><b>${esc(p.parcours)}</b>${p.sp?` <small>SP ${esc(p.sp)}</small>`:""}${p.pend?" ⏳":""}</td><td><b>${q0(c.W)}</b></td><td>${q0(c.V)}</td><td><b>${q0(c.eff)}</b></td><td>${q1(c.eq)}</td><td>${q0(c.cais)}</td><td>${q1(c.pal)}</td><td>${p.norme?q2(p.norme):"—"}</td><td><b>${q1(p.nreel)}</b></td>`+
       PVK.map(([k])=>`<td>${q0(c.prev[k])}</td>`).join("")+PVK.map(([k])=>`<td>${pcs(c.pc[k])}</td>`).join("")+PV50.map(([k])=>`<td>${pm(pMoy(p[k]))}</td>`).join("")+act(p)+`</tr>`}).join("")+
-    `</tbody><tfoot><tr><td class="g">Total</td><td>${q0(T.W)}</td><td>${SS?q0(T.W/SS):""}</td><td>${q0(T.eff)}</td><td>${q1(T.eq)}</td><td>${q0(T.cais)}</td><td>${q1(T.pal)}</td><td>${T.eff?q1(T.W/T.eff):""}</td>`+
+    `</tbody><tfoot><tr><td class="g">Total</td><td>${q0(T.W)}</td><td>${SS?q0(T.W/SS):""}</td><td>${q0(T.eff)}</td><td>${q1(T.eq)}</td><td>${q0(T.cais)}</td><td>${q1(T.pal)}</td><td>${""}</td><td>${T.eff?q1(T.W/T.eff):""}</td>`+
     PVK.map(([k])=>`<td>${q0(T.prev[k]||0)}</td>`).join("")+PVK.map(([k])=>`<td>${T.W?pcs((T.prev[k]||0)/T.W):""}</td>`).join("")+PV50.map(()=>`<td></td>`).join("")+`<td></td></tr></tfoot>`;
   /* détail : heures, parcelles, échantillon */
   $("t-pve").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Sous parcours</th><th>Chef secteur</th><th>Heure début</th><th>Heure fin</th><th>Durée</th><th style="text-align:left">Parcelles à récolter</th><th>Surface (ha)</th><th>Heures de travail</th><th>Nb récolteuses</th><th>Parcelle échantillon</th><th>Tunnel (ha)</th>`+PVK.map(([,l])=>`<th>${l} (kg)</th>`).join("")+`<th>Total (kg)</th>`+PV50.map(([,l])=>`<th>50 fr. ${l} (kg)</th>`).join("")+`</tr></thead><tbody>`+
@@ -1154,7 +1156,7 @@ $("pv-save").onclick=()=>{
   if(p.hdeb&&p.hfin&&p.hfin<=p.hdeb)return flash("L'heure de fin doit être après l'heure de début.","err");
   if(!p.stun)return flash("Surface du tunnel récolté manquante : à régler dans Réglages.","err");
   const c=calcPrev(p);if(!c.P)return flash("Entrez les kg récoltés dans le tunnel (au moins un calibre).","err");
-  if(!p.norme)return flash("Indiquez l'heure de début et de fin de récolte : la norme est calculée avec la durée.","err");
+  if(!p.nreel)return flash("Indiquez la norme réelle (kg par personne) : l'effectif est calculé avec elle.","err");
   const o={...p};delete o.pend;
   pvDate=p.date;queue("previsions/"+prevId(p),o);subPrev();renderPrev();
   flash(`Prévision ${p.parcours}${p.sp?" sous parcours "+p.sp:""} du ${fd(p.date)} : ${q0(c.W)} kg, ${q0(c.cais)} caisses, ${q0(c.eff)} personnes (${q1(c.eq)} équipes).`,"ok")};
@@ -1199,10 +1201,10 @@ async function exportXlsx(all){
     const m=new Map(P.map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))if(all||p.date===jour)m.set(prevId(p),cleanPrev(p));
     P=[...m.values()].filter(p=>!p.supprime&&(!monPrc||p.parcours===monPrc)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:ncmp(a.parcours,b.parcours)||ncmp(a.sp,b.sp));
     const R3=x=>Math.round(x*1000)/1000,R1=x=>Math.round(x*10)/10;
-    XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Chef secteur","Sous parcours","Heure début","Heure fin","Durée","Parcelles à récolter","Parcelle échantillon","N° tunnel","Surface à récolter (ha)","Surface tunnel récolté (ha)","Norme prévue (kg/pers.)",
+    XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Chef secteur","Sous parcours","Heure début","Heure fin","Durée","Parcelles à récolter","Parcelle échantillon","N° tunnel","Surface à récolter (ha)","Surface tunnel récolté (ha)","Norme prévue (kg/pers.)","Norme réelle (kg/pers.)",
       ...PVK.map(([,l])=>"Récolté "+l+" (kg)"),"Total récolté (kg)",...PVK.map(([,l])=>l+" (%)"),"Kg/ha prévu","Total prévu (kg)",...PVK.map(([,l])=>"Prévu "+l+" (kg)"),
       "Nb caisses prévues","Nb palettes","Heures de travail","Effectif prévu","Nbr équipes","Nb récolteuses",...PV50.map(([,l])=>"50 fruits "+l+" (kg)"),...PV50.map(([,l])=>"Poids moyen "+l+" (g)")],
-      ...P.map(p=>{const c=calcPrev(p);return [fd(p.date),p.parcours,p.chef,p.sp,p.hdeb,p.hfin,pvDuree(p)==="—"?"":pvDuree(p),pcsTxt(p),p.parcelle,p.tunnel,p.ssp,p.stun,p.norme,...PVK.map(([k])=>p[k]),R3(c.P),...PVK.map(([k])=>R1(c.pc[k]*100)),
+      ...P.map(p=>{const c=calcPrev(p);return [fd(p.date),p.parcours,p.chef,p.sp,p.hdeb,p.hfin,pvDuree(p)==="—"?"":pvDuree(p),pcsTxt(p),p.parcelle,p.tunnel,p.ssp,p.stun,p.norme||null,p.nreel,...PVK.map(([k])=>p[k]),R3(c.P),...PVK.map(([k])=>R1(c.pc[k]*100)),
         Math.round(c.V),Math.round(c.W),...PVK.map(([k])=>Math.round(c.prev[k])),Math.round(c.cais),R1(c.pal),c.H,Math.round(c.eff),R1(c.eq),p.nbrec||null,...PV50.map(([k])=>p[k]||null),...PV50.map(([k])=>pMoy(p[k])?R1(pMoy(p[k])):null)]})]),"Prévision")}
   catch(e){}
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
