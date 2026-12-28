@@ -445,9 +445,8 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Sous parcours<input type="text" id="pv-sp" placeholder="ex. 1"></label>
     </div>
     <div class="lg">Parcelles à récolter <span class="ar">القطع المراد جنيها</span> <small id="pv-pcs-info"></small></div>
-    <div class="pills" id="pv-pcs"></div>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="pv-pcs-all">Tout le parcours</button><button class="btn ghost" type="button" id="pv-pcs-none">Aucune</button></div>
-    <div class="crates" id="pv-pct" style="margin-top:12px"></div>
+    <div class="crates" id="pv-pct"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pv-pcs-add">＋ Ajouter une parcelle</button><button class="btn ghost" type="button" id="pv-pcs-all">Tout le parcours</button></div>
     <div class="g3" style="margin-top:14px">
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
       <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
@@ -1053,18 +1052,29 @@ $("pv-50").innerHTML=PV50.map(([k,l])=>`<label>50 fruits ${l} (kg)<input type="t
 const pvDuree=p=>{if(!p.hdeb||!p.hfin)return "—";const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?`${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")}`:"—"};
 let pvSel=[],pvPct={};const pctDe=x=>pvPct[x]>0&&pvPct[x]<100?pvPct[x]:100,surfSel=()=>pvSel.reduce((a,x)=>a+surfDe(x)*pctDe(x)/100,0);
 const pcsTxt=p=>p.parcelles.map(x=>p.pcts&&p.pcts[x]?`${x} (${p.pcts[x]} %)`:x).join(", ");const q2=x=>(Math.round(x*100)/100).toLocaleString("fr-FR");
-function drawPcs(){const p=prcOf($("pv-prc").value),L=p?p.parcelles:[];
-  $("pv-pcs").innerHTML=L.length?L.map(x=>{const s=surfDe(x);return `<button type="button" class="pill" style="flex-direction:column;line-height:1.1" data-pvp="${esc(x)}" aria-pressed="${pvSel.includes(String(x).toUpperCase())}">${esc(x)}${s?`<small style="display:block;font-size:11px;font-weight:700;opacity:.8">${q2(s)} ha</small>`:""}</button>`}).join(""):`<span class="note">Aucune parcelle pour ce parcours (Réglages).</span>`;
-  $("pv-pct").innerHTML=pvSel.map(x=>`<div class="crate"><div class="lab"><b>${esc(x)}<small data-pvh="${esc(x)}">${surfDe(x)?`${q2(surfDe(x))} ha × ${pctDe(x)} % = ${q2(surfDe(x)*pctDe(x)/100)} ha`:"surface inconnue"}</small></b></div><button type="button" data-pvq="${esc(x)}" data-d="-10" aria-label="${esc(x)} moins 10 %">−</button><input type="number" min="1" max="100" inputmode="numeric" data-pvi="${esc(x)}" value="${pctDe(x)}" aria-label="% de ${esc(x)} à récolter"><button type="button" class="plus" data-pvq="${esc(x)}" data-d="10" aria-label="${esc(x)} plus 10 %">+</button></div>`).join("")+(pvSel.length?`<p class="note" style="margin:0">% de chaque parcelle à récolter (100 % = toute la parcelle).</p>`:"");
+/* parcelles à récolter : une ligne par parcelle (comme « Récolté dans le tunnel ») — choix de la parcelle, puis − [%] + */
+const pvParcs=()=>{const p=prcOf($("pv-prc").value);return p?p.parcelles.map(x=>String(x).toUpperCase()):[]};
+const pvTxt=x=>surfDe(x)?`${q2(surfDe(x))} ha × ${pctDe(x)} % = ${q2(surfDe(x)*pctDe(x)/100)} ha`:"surface inconnue";
+function drawPcs(){const L=pvParcs();
+  $("pv-pct").innerHTML=pvSel.map((x,i)=>`<div class="crate"><div class="lab"><select data-pvs="${i}" aria-label="Parcelle ${i+1}" style="height:48px;font-size:17px;font-weight:800;padding:0 8px">`+
+    [...new Set([x,...L])].filter(v=>v===x||!pvSel.includes(v)).map(v=>`<option value="${esc(v)}"${v===x?" selected":""}>${esc(v)}${surfDe(v)?" — "+q2(surfDe(v))+" ha":""}</option>`).join("")+
+    `</select><small data-pvh="${esc(x)}" style="display:block;font-size:12px;font-weight:700;color:var(--mute);margin-top:4px">${pvTxt(x)}</small><button type="button" data-pvr="${i}" style="all:unset;cursor:pointer;margin-top:6px;display:inline-block;color:var(--err);font-size:14px;font-weight:800;text-decoration:underline;grid-area:auto;height:auto;width:auto">✕ Retirer</button></div>`+
+    `<button type="button" data-pvq="${esc(x)}" data-d="-10" aria-label="${esc(x)} moins 10 %">−</button><input type="number" min="1" max="100" inputmode="numeric" data-pvi="${esc(x)}" value="${pctDe(x)}" aria-label="% de ${esc(x)} à récolter"><button type="button" class="plus" data-pvq="${esc(x)}" data-d="10" aria-label="${esc(x)} plus 10 %">+</button></div>`).join("")+
+    (pvSel.length?`<p class="note" style="margin:0">% de chaque parcelle à récolter (100 % = toute la parcelle).</p>`:`<p class="note" style="margin:0">Aucune parcelle. Appuyez sur « Ajouter une parcelle ».</p>`);
+  $("pv-pcs-add").disabled=!L.some(v=>!pvSel.includes(v));
   infoPcs()}
-function infoPcs(){$("pv-pcs-info").textContent=pvSel.length?`· ${pvSel.length} parcelle${pvSel.length>1?"s":""} · ${q2(surfSel())} ha à récolter`:"· touchez pour choisir"}
+function infoPcs(){$("pv-pcs-info").textContent=pvSel.length?`· ${pvSel.length} parcelle${pvSel.length>1?"s":""} · ${q2(surfSel())} ha à récolter`:""}
 function majSurf(redessiner=true){const t=surfSel();if(t)$("pv-ssp").value=String(Math.round(t*100)/100).replace(".",",");if(redessiner)drawPcs();else infoPcs();calcAff()}
-$("pv-pct").addEventListener("click",e=>{const b=e.target.closest("[data-pvq]");if(!b)return;const x=b.dataset.pvq;pvPct[x]=Math.min(100,Math.max(10,Math.round((pctDe(x)+(+b.dataset.d))/10)*10));majSurf()});
+$("pv-pct").addEventListener("click",e=>{
+  const r=e.target.closest("[data-pvr]");if(r){const x=pvSel[+r.dataset.pvr];pvSel.splice(+r.dataset.pvr,1);delete pvPct[x];majSurf();return}
+  const b=e.target.closest("[data-pvq]");if(!b)return;const x=b.dataset.pvq;pvPct[x]=Math.min(100,Math.max(10,Math.round((pctDe(x)+(+b.dataset.d))/10)*10));majSurf()});
 $("pv-pct").addEventListener("input",e=>{const i=e.target.closest("[data-pvi]");if(!i)return;e.stopPropagation();const x=i.dataset.pvi,v=Math.round(+i.value);pvPct[x]=v>0&&v<=100?v:100;
-  const h=$("pv-pct").querySelector(`[data-pvh="${x}"]`);if(h&&surfDe(x))h.textContent=`${q2(surfDe(x))} ha × ${pctDe(x)} % = ${q2(surfDe(x)*pctDe(x)/100)} ha`;majSurf(false)});
-$("pv-pcs").addEventListener("click",e=>{const b=e.target.closest("[data-pvp]");if(!b)return;const v=b.dataset.pvp.toUpperCase();if(pvSel.includes(v)){pvSel=pvSel.filter(x=>x!==v);delete pvPct[v]}else pvSel=[...pvSel,v];majSurf()});
-$("pv-pcs-all").onclick=()=>{const p=prcOf($("pv-prc").value);pvSel=p?p.parcelles.map(x=>String(x).toUpperCase()):[];majSurf()};
-$("pv-pcs-none").onclick=()=>{pvSel=[];pvPct={};drawPcs()};
+  const h=$("pv-pct").querySelector(`[data-pvh="${x}"]`);if(h)h.textContent=pvTxt(x);majSurf(false)});
+$("pv-pct").addEventListener("change",e=>{const t=e.target.closest("[data-pvs]");if(!t)return;const i=+t.dataset.pvs,old=pvSel[i],v=t.value;
+  if(pvPct[old]){pvPct[v]=pvPct[old]}delete pvPct[old];pvSel[i]=v;majSurf()});
+$("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v)return flash("Toutes les parcelles du parcours sont déjà ajoutées.","info");pvSel=[...pvSel,v];majSurf();
+  const l=$("pv-pct").querySelectorAll("[data-pvs]");l[l.length-1]&&l[l.length-1].focus()};
+$("pv-pcs-all").onclick=()=>{pvSel=pvParcs();majSurf()};
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
   ssp:$("pv-ssp").value,stun:$("pv-stun").value,norme:$("pv-norme").value};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;return cleanPrev(o)}
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
