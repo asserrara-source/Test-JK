@@ -132,7 +132,7 @@ font-size:17px;font-weight:800;cursor:pointer}
 /* ---------- caisses par calibre ---------- */
 .crates{display:grid;gap:10px;margin-top:6px}
 @media(min-width:700px){.crates{grid-template-columns:1fr 1fr}}
-#pv-kg.crates,#pv-pct.crates{grid-template-columns:1fr;max-width:560px} /* prévision : calibres l'un sous l'autre */
+#pv-kg.crates,#pv-pct.crates,#pv-50.crates{grid-template-columns:1fr;max-width:560px} /* prévision : calibres l'un sous l'autre */
 .crate{display:grid;grid-template-columns:1fr 58px 84px 58px;grid-template-areas:"lab moin qty plus";gap:8px;align-items:center;
 padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line2)}
 .crate .lab{grid-area:lab}
@@ -458,7 +458,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <h3>Récolté dans le tunnel (kg) <span class="ar">المحصول في البيت</span></h3>
     <div class="crates" id="pv-kg"></div>
     <h3>Poids de 50 fruits (kg) <small class="note">— facultatif</small></h3>
-    <div class="g3" id="pv-50"></div>
+    <div class="crates" id="pv-50"></div>
     <h3>Calcul <span class="ar">الحساب</span></h3>
     <p class="note" id="pv-regl" style="margin:12px 0 0"></p>
     <div id="pv-kpis"></div>
@@ -979,7 +979,10 @@ $("pv-kg").innerHTML=PVK.map(([k,l])=>`<div class="crate"><div class="lab"><b>${
   `<div class="tot" style="grid-column:1/-1;margin-top:4px"><small>Total</small><span id="pv-tot">0</span><small>kg récoltés</small></div>`;
 $("pv-kg").addEventListener("click",e=>{const b=e.target.closest("[data-pvk]");if(!b)return;const i=$("pv-"+b.dataset.pvk);
   const v=Math.max(0,Math.round((dec(i.value)+(+b.dataset.d))*1000)/1000);i.value=v?String(v).replace(".",","):"";calcAff()});
-$("pv-50").innerHTML=PV50.map(([k,l])=>`<label>50 fruits ${l} (kg)<input type="text" inputmode="decimal" id="pv-${k}" data-pv></label>`).join("");
+/* poids de 50 fruits : même forme que « Récolté dans le tunnel », pas de 0,1 kg */
+$("pv-50").innerHTML=PV50.map(([k,l])=>`<div class="crate"><div class="lab"><b>${l}<small>kg pour 50 fruits</small></b></div><button type="button" data-pv5="${k}" data-d="-0.1" aria-label="50 fruits ${l} moins 0,1 kg">−</button><input type="text" inputmode="decimal" id="pv-${k}" data-pv aria-label="Poids de 50 fruits ${l} (kg)" placeholder="0"><button type="button" class="plus" data-pv5="${k}" data-d="0.1" aria-label="50 fruits ${l} plus 0,1 kg">+</button></div>`).join("");
+$("pv-50").addEventListener("click",e=>{const b=e.target.closest("[data-pv5]");if(!b)return;const i=$("pv-"+b.dataset.pv5);
+  const v=Math.max(0,Math.round((dec(i.value)+(+b.dataset.d))*1000)/1000);i.value=v?String(v).replace(".",","):"";calcAff()});
 /* poids moyen d'un fruit (g) = poids de 50 fruits (kg) ÷ 50 */
 const pMoy=kg=>kg>0?kg/50*1000:0;
 const pvMin=p=>{if(!p.hdeb||!p.hfin)return 0;const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?m:0};
