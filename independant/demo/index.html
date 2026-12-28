@@ -446,7 +446,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     </div>
     <div class="lg">Parcelles à récolter <span class="ar">القطع المراد جنيها</span> <small id="pv-pcs-info"></small></div>
     <div class="crates" id="pv-pct"></div>
-    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pv-pcs-add">＋ Ajouter une parcelle</button><button class="btn ghost" type="button" id="pv-pcs-all">Tout le parcours</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pv-pcs-add">＋ Ajouter une parcelle</button></div>
     <div class="g3" style="margin-top:14px">
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
       <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
@@ -1071,7 +1071,7 @@ $("pv-pct").addEventListener("change",e=>{const t=e.target.closest("[data-pvs]")
   if(pvPct[old]){pvPct[v]=pvPct[old]}delete pvPct[old];pvSel[i]=v;majSurf()});
 $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v)return flash("Toutes les parcelles du parcours sont déjà ajoutées.","info");pvSel=[...pvSel,v];majSurf();
   const l=$("pv-pct").querySelectorAll("[data-pvs]");l[l.length-1]&&l[l.length-1].focus()};
-$("pv-pcs-all").onclick=()=>{pvSel=pvParcs();majSurf()};
+
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
   ssp:$("pv-ssp").value,stun:$("pv-stun").value,norme:$("pv-norme").value};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;return cleanPrev(o)}
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
