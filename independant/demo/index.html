@@ -166,7 +166,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 
 /* ---------- KPI et barres ---------- */
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
-@media(max-width:619px){.kpis:not(.pv-ligne) .kpi:last-child:nth-child(odd){grid-column:1/-1}.pv-ligne .kpi{padding:10px}.pv-ligne .kpi small{font-size:11px;letter-spacing:0}}
+@media(max-width:619px){.kpis:not(.pv-ligne) .kpi:last-child:nth-child(odd){grid-column:1/-1}.pv-ligne .kpi{padding:10px}.pv-l4{grid-template-columns:1fr 1fr!important}.pv-l5{grid-template-columns:1fr 1fr!important}.pv-l5 .kpi:last-child{grid-column:1/-1}.pv-ligne .kpi small{font-size:11px;letter-spacing:0}}
 @media(min-width:620px){.kpis{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:900px){.kpis{grid-template-columns:repeat(5,1fr)}}
 .kpi{border-radius:14px;padding:12px 14px;background:var(--bg);border:1px solid var(--line2)}
@@ -463,7 +463,6 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <h3>Calcul <span class="ar">الحساب</span></h3>
     <p class="note" id="pv-regl" style="margin:12px 0 0"></p>
     <div id="pv-kpis"></div>
-    <div class="scroll"><table id="pv-cal"></table></div>
     <button class="go" type="button" id="pv-save"><svg class="ico"><use href="#i-check"/></svg>Enregistrer la prévision</button>
     <button class="btn ghost" type="button" id="pv-new" style="margin-top:10px;width:100%">Nouvelle prévision (vider)</button>
   </div>
@@ -1058,6 +1057,8 @@ $("pv-kg").innerHTML=PVK.map(([k,l])=>`<div class="crate"><div class="lab"><b>${
 $("pv-kg").addEventListener("click",e=>{const b=e.target.closest("[data-pvk]");if(!b)return;const i=$("pv-"+b.dataset.pvk);
   const v=Math.max(0,Math.round((dec(i.value)+(+b.dataset.d))*1000)/1000);i.value=v?String(v).replace(".",","):"";calcAff()});
 $("pv-50").innerHTML=PV50.map(([k,l])=>`<label>50 fruits ${l} (kg)<input type="text" inputmode="decimal" id="pv-${k}" data-pv></label>`).join("");
+/* poids moyen d'un fruit (g) = poids de 50 fruits (kg) ÷ 50 */
+const pMoy=kg=>kg>0?kg/50*1000:0;
 const pvMin=p=>{if(!p.hdeb||!p.hfin)return 0;const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?m:0};
 /* norme prévue = (heures de travail × kg récolté dans le tunnel ÷ durée de récolte en heures) × coefficient (Réglages) */
 const normeDe=p=>{const P=PVK.reduce((a,[k])=>a+p[k],0),m=pvMin(p);return m&&P?Math.round((p.heures||8)*P/(m/60)*(p.coef||1)*100)/100:0};
@@ -1097,10 +1098,12 @@ function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?
   $("pv-kpis").innerHTML=
     ligne(3,kp("Total prévu",q0(c.W)+" kg","a")+kp("Kg/ha prévu",q0(c.V))+kp("Norme prévue",p.norme?q1(p.norme)+" kg/pers.":"—"))+
     ligne(2,kp(`Effectif (${q1(c.H)} h de travail)`,q0(c.eff)+(p.nbrec?` <small style="font-size:13px;font-weight:700;color:var(--mute)">/ ${p.nbrec} récolteuses</small>`:""))+kp("Équipes",q1(c.eq)))+
-    ligne(2,kp("Caisses prévues",q0(c.cais))+kp("Palettes prévues",q1(c.pal)));
-  $("pv-cal").innerHTML=`<thead><tr><th>Calibre</th><th>Récolté (kg)</th><th>%</th><th>Prévu (kg)</th></tr></thead><tbody>`+
-    PVK.map(([k,l])=>`<tr><td>${l}</td><td>${q3(p[k])}</td><td>${pcs(c.pc[k])}</td><td>${q0(c.prev[k])}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total</td><td>${q3(c.P)}</td><td>${c.P?"100 %":"—"}</td><td>${q0(c.W)}</td></tr></tfoot>`}
+    ligne(2,kp("Caisses prévues",q0(c.cais))+kp("Palettes prévues",q1(c.pal)))+
+    `<p class="note" style="margin:12px 0 0"><b>Prévu par calibre</b> (kg et % du récolté dans le tunnel)</p>`+
+    ligne(5,PVK.map(([k,l])=>kp("Prévu "+l,q0(c.prev[k])+" kg"+`<small style="display:block;font-size:15px;font-weight:800;color:var(--acc);margin-top:4px;text-transform:none">${c.P?pcs(c.pc[k]):"—"}</small>`)).join("")).replace('class="kpis pv-ligne"','class="kpis pv-ligne pv-l5"')+
+    `<p class="note" style="margin:12px 0 0"><b>Poids moyen d'un fruit</b> = poids de 50 fruits ÷ 50</p>`+
+    ligne(4,PV50.map(([k,l])=>kp("Poids moyen "+l,pMoy(p[k])?q1(pMoy(p[k]))+" g":"—")).join("")).replace('class="kpis pv-ligne"','class="kpis pv-ligne pv-l4"');
+}
 $("v-prevision").addEventListener("input",e=>{if(e.target.id!=="pv-date")calcAff()});
 function pvDefauts(){const code=$("pv-prc").value,p=prcOf(code),f=ficheOf(pvDate,code)||ficheOf(today(),code);
   $("dl-pvpar").innerHTML=(p?p.parcelles:[]).map(x=>`<option value="${esc(x)}">`).join("");
@@ -1122,8 +1125,8 @@ function renderPrev(){
       PVK.map(([k])=>`<td>${q0(c.prev[k])}</td>`).join("")+`<td><b>${q0(c.cais)}</b></td><td>${q1(c.pal)}</td><td>${q1(c.H)}</td><td><b>${q0(c.eff)}</b></td><td>${q1(c.eq)}</td><td>${p.nbrec||"—"}</td>${act(p)}</tr>`}).join("")+
     `</tbody><tfoot><tr><td class="g">Total</td><td></td><td></td><td></td><td style="text-align:left">${L.reduce((a,p)=>a+p.parcelles.length,0)||""} parcelles</td><td>${q2(L.reduce((a,p)=>a+p.ssp,0))}</td><td></td><td></td><td></td><td></td><td>${q0(T.W)}</td>`+PVK.map(([k])=>`<td>${q0(T.prev[k]||0)}</td>`).join("")+
     `<td>${q0(T.cais)}</td><td>${q1(T.pal)}</td><td></td><td>${q0(T.eff)}</td><td>${q1(T.eq)}</td><td>${NR||""}</td><td></td></tr></tfoot>`;
-  $("t-pve").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Sous parcours</th><th>Parcelle échantillon</th><th>Tunnel (ha)</th>`+PVK.map(([,l])=>`<th>${l} (kg)</th>`).join("")+`<th>Total (kg)</th>`+PVK.map(([,l])=>`<th>${l} %</th>`).join("")+PV50.map(([,l])=>`<th>50 fr. ${l}</th>`).join("")+`</tr></thead><tbody>`+
-    L.map((p,i)=>{const c=C[i];return `<tr><td class="g"><b>${esc(p.parcours)}</b></td><td>${esc(p.sp)}</td><td>${esc(p.parcelle)}${p.tunnel?" · T"+esc(p.tunnel):""}</td><td>${q3(p.stun)}</td>`+PVK.map(([k])=>`<td>${q3(p[k])}</td>`).join("")+`<td><b>${q3(c.P)}</b></td>`+PVK.map(([k])=>`<td>${pcs(c.pc[k])}</td>`).join("")+PV50.map(([k])=>`<td>${p[k]?q3(p[k]):""}</td>`).join("")+`</tr>`}).join("")+`</tbody>`;
+  $("t-pve").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Sous parcours</th><th>Parcelle échantillon</th><th>Tunnel (ha)</th>`+PVK.map(([,l])=>`<th>${l} (kg)</th>`).join("")+`<th>Total (kg)</th>`+PVK.map(([,l])=>`<th>${l} %</th>`).join("")+PV50.map(([,l])=>`<th>50 fr. ${l}</th>`).join("")+PV50.map(([,l])=>`<th>Poids moyen ${l} (g)</th>`).join("")+`</tr></thead><tbody>`+
+    L.map((p,i)=>{const c=C[i];return `<tr><td class="g"><b>${esc(p.parcours)}</b></td><td>${esc(p.sp)}</td><td>${esc(p.parcelle)}${p.tunnel?" · T"+esc(p.tunnel):""}</td><td>${q3(p.stun)}</td>`+PVK.map(([k])=>`<td>${q3(p[k])}</td>`).join("")+`<td><b>${q3(c.P)}</b></td>`+PVK.map(([k])=>`<td>${pcs(c.pc[k])}</td>`).join("")+PV50.map(([k])=>`<td>${p[k]?q3(p[k]):""}</td>`).join("")+PV50.map(([k])=>`<td>${pMoy(p[k])?q1(pMoy(p[k])):""}</td>`).join("")+`</tr>`}).join("")+`</tbody>`;
 }
 $("pv-date").onchange=()=>{pvDate=$("pv-date").value||today();subPrev();renderPrev()};
 $("pv-prc").onchange=()=>{$("pv-chef").value="";pvSel=[];pvPct={};pvDefauts()};
@@ -1189,9 +1192,9 @@ async function exportXlsx(all){
     const R3=x=>Math.round(x*1000)/1000,R1=x=>Math.round(x*10)/10;
     XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Chef secteur","Sous parcours","Heure début","Heure fin","Durée","Parcelles à récolter","Parcelle échantillon","N° tunnel","Surface à récolter (ha)","Surface tunnel récolté (ha)","Norme prévue (kg/pers.)",
       ...PVK.map(([,l])=>"Récolté "+l+" (kg)"),"Total récolté (kg)",...PVK.map(([,l])=>l+" (%)"),"Kg/ha prévu","Total prévu (kg)",...PVK.map(([,l])=>"Prévu "+l+" (kg)"),
-      "Nb caisses prévues","Nb palettes","Heures de travail","Effectif prévu","Nbr équipes","Nb récolteuses",...PV50.map(([,l])=>"50 fruits "+l+" (kg)")],
+      "Nb caisses prévues","Nb palettes","Heures de travail","Effectif prévu","Nbr équipes","Nb récolteuses",...PV50.map(([,l])=>"50 fruits "+l+" (kg)"),...PV50.map(([,l])=>"Poids moyen "+l+" (g)")],
       ...P.map(p=>{const c=calcPrev(p);return [fd(p.date),p.parcours,p.chef,p.sp,p.hdeb,p.hfin,pvDuree(p)==="—"?"":pvDuree(p),pcsTxt(p),p.parcelle,p.tunnel,p.ssp,p.stun,p.norme,...PVK.map(([k])=>p[k]),R3(c.P),...PVK.map(([k])=>R1(c.pc[k]*100)),
-        Math.round(c.V),Math.round(c.W),...PVK.map(([k])=>Math.round(c.prev[k])),Math.round(c.cais),R1(c.pal),c.H,Math.round(c.eff),R1(c.eq),p.nbrec||null,...PV50.map(([k])=>p[k]||null)]})]),"Prévision")}
+        Math.round(c.V),Math.round(c.W),...PVK.map(([k])=>Math.round(c.prev[k])),Math.round(c.cais),R1(c.pal),c.H,Math.round(c.eff),R1(c.eq),p.nbrec||null,...PV50.map(([k])=>p[k]||null),...PV50.map(([k])=>pMoy(p[k])?R1(pMoy(p[k])):null)]})]),"Prévision")}
   catch(e){}
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
   try{await dl.save({filename:all?`Fichier_de_Transfer_complet_${today()}.xlsx`:`Fichier_de_Transfer_${jour}.xlsx`,data:buf})}
