@@ -467,6 +467,10 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <button class="btn ghost" type="button" id="pv-new" style="margin-top:10px;width:100%">Nouvelle prévision (vider)</button>
   </div>
   <div class="c">
+    <h3 style="margin-top:0" id="pv-mat-title">Besoin de matériel <span class="ar">الحاجة من المعدات</span></h3>
+    <div class="scroll"><table id="t-mat"></table></div>
+  </div>
+  <div class="c">
     <h3 style="margin-top:0" id="pv-title">Résultats de la prévision</h3>
     <div class="scroll"><table id="t-pv"></table></div>
   </div>
@@ -1030,6 +1034,17 @@ $("v-prevision").addEventListener("input",e=>{if(e.target.id!=="pv-date")calcAff
 function pvDefauts(){const code=$("pv-prc").value,p=prcOf(code),f=ficheOf(pvDate,code)||ficheOf(today(),code);
   $("dl-pvpar").innerHTML=(p?p.parcelles:[]).map(x=>`<option value="${esc(x)}">`).join("");
   if(!$("pv-chef").value)$("pv-chef").value=(f&&f.chef)||(p&&p.chef)||"";drawPcs()}
+/* besoin de matériel (par parcours) : carafes = effectif × 3 ; tamis 16, seaux CAT 2, chariots = effectif ;
+   étiquettes 16-20 = (prévu 16-20 kg ÷ 3) + 15 % */
+const PV_ETIQ_MARGE=0.15;
+const matDe=c=>{const e=Math.round(c.eff);return {eff:e,eq:c.eq,cais:c.cais,pal:c.pal,caraf:e*3,tamis:e,seau:e,chariot:e,etiq:Math.ceil((c.prev.k1620||0)/PV_KG_CAISSE*(1+PV_ETIQ_MARGE))}};
+const MATC=[["eff","Effectif",q0],["eq","Équipes",q1],["cais","Caisses prévues",q0],["pal","Palettes prévues",q1],["caraf","Carafes prévues",q0],["tamis","Tamis calibre 16",q0],["seau","Seaux CAT 2",q0],["chariot","Chariots",q0],["etiq","Étiquettes 16-20",q0]];
+function drawMat(L,C){
+  if(!L.length){$("t-mat").innerHTML=`<tbody><tr><td class="empty">Aucune prévision pour cette date.</td></tr></tbody>`;return}
+  const M=C.map(matDe),T={};for(const [k] of MATC)T[k]=M.reduce((a,m)=>a+m[k],0);
+  $("t-mat").innerHTML=`<thead><tr><th class="g">Parcours</th>${MATC.map(([,l])=>`<th>${l}</th>`).join("")}</tr></thead><tbody>`+
+    L.map((p,i)=>`<tr><td class="g"><b>${esc(p.parcours)}</b>${p.sp?` <small>SP ${esc(p.sp)}</small>`:""}</td>${MATC.map(([k,,f])=>`<td>${k==="eff"||k==="caraf"?"<b>"+f(M[i][k])+"</b>":f(M[i][k])}</td>`).join("")}</tr>`).join("")+
+    `</tbody><tfoot><tr><td class="g">Total</td>${MATC.map(([k,,f])=>`<td>${f(T[k])}</td>`).join("")}</tr></tfoot>`}
 function renderPrev(){
   $("pv-date").value=pvDate;
   const codes=monPrc?[monPrc]:cfg.parcours.map(p=>p.code),cur=$("pv-prc").value;
@@ -1039,6 +1054,7 @@ function renderPrev(){
   $("pv-save").disabled=!canWrite;
   const L=allPrevs(),C=L.map(calcPrev),T=C.reduce((a,c)=>{a.W+=c.W;a.cais+=c.cais;a.pal+=c.pal;a.eff+=c.eff;a.eq+=c.eq;for(const [k] of PVK)a.prev[k]=(a.prev[k]||0)+c.prev[k];return a},{W:0,cais:0,pal:0,eff:0,eq:0,prev:{}}),NR=L.reduce((a,p)=>a+p.nbrec,0);
   $("pv-title").textContent=`Résultats de la prévision du ${fd(pvDate)}`+(monPrc?` — ${monPrc}`:"");
+  drawMat(L,C);
   if(!L.length){$("t-pv").innerHTML=`<tbody><tr><td class="empty">Aucune prévision pour cette date.<br>Remplissez le formulaire ci-dessus puis « Enregistrer la prévision ».</td></tr></tbody>`;return}
   const act=p=>`<td><button type="button" class="btn ghost" data-pvm="${esc(prevId(p))}" style="min-height:40px;padding:6px 10px">Modifier</button>${canAdmin?` <button type="button" class="btn ghost" data-pvd="${esc(prevId(p))}" style="min-height:40px;padding:6px 10px">Supprimer</button>`:""}</td>`;
   /* tableau principal : une ligne par parcours (P01, P02…) dans l'ordre du calcul */
@@ -1113,6 +1129,7 @@ async function exportXlsx(all){
     const m=new Map(P.map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))if(all||p.date===jour)m.set(prevId(p),cleanPrev(p));
     P=[...m.values()].filter(p=>!p.supprime&&(!monPrc||p.parcours===monPrc)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:ncmp(a.parcours,b.parcours)||ncmp(a.sp,b.sp));
     const R3=x=>Math.round(x*1000)/1000,R1=x=>Math.round(x*10)/10;
+    XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours",...MATC.map(([,l])=>l)],...P.map(p=>{const m=matDe(calcPrev(p));return [fd(p.date),p.parcours+(p.sp?" SP "+p.sp:""),...MATC.map(([k])=>k==="eq"||k==="pal"?R1(m[k]):Math.round(m[k]))]})]),"Besoin matériel");
     XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Chef secteur","Sous parcours","Heure début","Heure fin","Durée","Parcelles à récolter","Parcelle échantillon","N° tunnel","Surface à récolter (ha)","Surface tunnel récolté (ha)","Norme prévue (kg/pers.)","Norme réelle (kg/pers.)",
       ...PVK.map(([,l])=>"Récolté "+l+" (kg)"),"Total récolté (kg)",...PVK.map(([,l])=>l+" (%)"),"Kg/ha prévu","Total prévu (kg)",...PVK.map(([,l])=>"Prévu "+l+" (kg)"),
       "Nb caisses prévues","Nb palettes","Heures de travail","Effectif prévu","Nbr équipes","Nb récolteuses",...PV50.map(([,l])=>"50 fruits "+l+" (kg)"),...PV50.map(([,l])=>"Poids moyen "+l+" (g)")],
