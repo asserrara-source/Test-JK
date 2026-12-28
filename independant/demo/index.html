@@ -452,7 +452,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
       <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
       <label>N° tunnel<input type="text" id="pv-tun" inputmode="numeric"></label>
-      <label>La norme (kg / personne)<input type="text" id="pv-norme" inputmode="decimal" placeholder="ex. 40"></label>
+      <label>Norme prévue (kg / personne) — calculée<input type="text" id="pv-norme" readonly tabindex="-1" placeholder="heures début / fin + kg du tunnel" style="background:var(--bg);font-weight:800"></label>
     </div>
     <datalist id="dl-pvpar"></datalist>
 
@@ -474,7 +474,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="scroll"><table id="t-pve"></table></div>
     <p class="note">Calculs comme le fichier « PREV JOUR » : Kg/ha prévu = total récolté ÷ surface du tunnel ·
       Total prévu = Kg/ha × surface à récolter (somme des parcelles choisies × leur %) · Prévu par calibre = total prévu × % du calibre ·
-      Caisses = (total prévu + 20 %) ÷ 3 kg · Palettes = caisses ÷ 272 · Effectif = total prévu ÷ norme × 8 ÷ heures de travail (norme = kg par personne en 8 h) ·
+      Caisses = (total prévu + 20 %) ÷ 3 kg · Palettes = caisses ÷ 272 · Norme prévue = (heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient · Effectif = total prévu ÷ norme ·
       Équipes = effectif ÷ 18.</p>
   </div>
 </section>
@@ -499,8 +499,9 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="g3">
       <label>Nombre d'heures de travail<input type="text" id="p-pvh" inputmode="decimal" placeholder="8"></label>
       <label>Surface du tunnel récolté (ha)<input type="text" id="p-pvs" inputmode="decimal" placeholder="0,04"></label>
+      <label>Coefficient de la norme<input type="text" id="p-pvc" inputmode="decimal" placeholder="1"></label>
     </div>
-    <p class="note">Utilisés pour toutes les prévisions : effectif = total prévu ÷ norme × 8 ÷ heures de travail · kg/ha = récolté dans le tunnel ÷ surface du tunnel.</p>
+    <p class="note">Utilisés pour toutes les prévisions : norme prévue = (heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient · effectif = total prévu ÷ norme · kg/ha = récolté dans le tunnel ÷ surface du tunnel.</p>
     <button class="go" type="button" id="p-save">Enregistrer les réglages</button>
   </div>
 </section>
@@ -628,7 +629,7 @@ function cleanCfg(c){
   o.surfaces={};const sf=c&&c.surfaces&&typeof c.surfaces==="object"?c.surfaces:(DEFAUT.surfaces||{});
   for(const [k,v] of Object.entries(sf).slice(0,400)){const x=+String(v).replace(",",".");if(k&&x>0)o.surfaces[String(k).trim().toUpperCase().slice(0,12)]=Math.round(x*1000)/1000}
   const pv=c&&c.prev||{},nb=(v,d,mx)=>{const x=+String(v??"").replace(",",".");return x>0&&x<=mx?Math.round(x*1000)/1000:d};
-  o.prev={heures:nb(pv.heures,8,24),stun:nb(pv.stun,0.04,100)};
+  o.prev={heures:nb(pv.heures,8,24),stun:nb(pv.stun,0.04,100),coef:nb(pv.coef,1,10)};
   return o}
 const surfDe=pa=>cfg.surfaces&&cfg.surfaces[String(pa).toUpperCase()]||0;
 let cfg=cleanCfg(store.get("recolte-cfg3",DEFAUT));
@@ -987,7 +988,7 @@ function drawParams(){
   draft=JSON.parse(JSON.stringify(cfg));
   $("p-droits").textContent=canAdmin?"Ces réglages s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seul l'administrateur peut modifier les réglages.";
   drawCal();drawPrc();
-  $("p-pvh").value=String(draft.prev.heures).replace(".",",");$("p-pvs").value=String(draft.prev.stun).replace(".",",");
+  $("p-pvh").value=String(draft.prev.heures).replace(".",",");$("p-pvs").value=String(draft.prev.stun).replace(".",",");$("p-pvc").value=String(draft.prev.coef).replace(".",",");
   document.querySelectorAll("#v-parametres input, #v-parametres button, #v-parametres select").forEach(x=>{x.disabled=!canAdmin});
 }
 function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><label>Calibre réel<select data-c="${i}" data-f="reel"><option value="">—</option>${REELS.map(r=>`<option value="${r.v}"${r.v===c.reel?" selected":""}>${r.l}</option>`).join("")}</select></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
@@ -1020,7 +1021,7 @@ $("p-imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
   catch(_){flash("Lecture du fichier impossible.","err")}};
 $("p-save").onclick=async()=>{
   if(!db||!canAdmin)return flash("Modification impossible : base indisponible ou droits insuffisants.","err");
-  draft.prev={heures:$("p-pvh").value,stun:$("p-pvs").value};const c=cleanCfg(draft);
+  draft.prev={heures:$("p-pvh").value,stun:$("p-pvs").value,coef:$("p-pvc").value};const c=cleanCfg(draft);
   if(!await ask(`Enregistrer ${c.calibres.length} calibres et ${c.parcours.length} parcours pour tous les utilisateurs ?`))return;
   try{await timeout(db.doc("config/ferme").set(c),15000);flash("Réglages enregistrés.","ok")}
   catch(err){flash("Réglages non enregistrés ("+(err&&err.code||"erreur")+").","err")}
@@ -1033,7 +1034,7 @@ const dec=v=>{const x=parseFloat(String(v??"").replace(",","."));return isFinite
 const PV_MARGE=0.2,PV_KG_CAISSE=3,PV_CAISSES_PALETTE=272,PV_PERS_EQUIPE=18;
 function cleanPrev(x){x=x||{};const o={date:String(x.date||""),parcours:String(x.parcours||"").trim().toUpperCase(),chef:String(x.chef||"").slice(0,60),
   sp:String(x.sp||"").trim().slice(0,20),parcelle:String(x.parcelle||"").trim().toUpperCase().slice(0,20),tunnel:String(x.tunnel||"").trim().slice(0,10),
-  ssp:dec(x.ssp),stun:dec(x.stun),norme:dec(x.norme),nbrec:Math.round(dec(x.nbrec)),heures:Math.min(24,dec(x.heures)),par:String(x.par||""),ts:+x.ts||0,supprime:!!x.supprime,
+  ssp:dec(x.ssp),stun:dec(x.stun),norme:dec(x.norme),nbrec:Math.round(dec(x.nbrec)),heures:Math.min(24,dec(x.heures)),coef:Math.min(10,dec(x.coef)),par:String(x.par||""),ts:+x.ts||0,supprime:!!x.supprime,
   hdeb:/^\d\d:\d\d$/.test(x.hdeb)?x.hdeb:"",hfin:/^\d\d:\d\d$/.test(x.hfin)?x.hfin:"",
   parcelles:[...new Set((Array.isArray(x.parcelles)?x.parcelles:[]).map(v=>String(v).trim().toUpperCase().slice(0,12)).filter(Boolean))].slice(0,80),pcts:{}};
   const pc=x.pcts&&typeof x.pcts==="object"?x.pcts:{};for(const k of o.parcelles){const v=Math.round(+pc[k]);if(v>0&&v<100)o.pcts[k]=v} /* % de la parcelle à récolter (absent = 100 %) */
@@ -1042,8 +1043,8 @@ const prevId=p=>`${p.date}_${seg(p.parcours)}_${seg(p.sp||"-")}`;
 function calcPrev(p){
   const P=PVK.reduce((a,[k])=>a+p[k],0),pc={},prev={};for(const [k] of PVK)pc[k]=P?p[k]/P:0;
   const V=p.stun?P/p.stun:0,W=V*p.ssp;for(const [k] of PVK)prev[k]=W*pc[k];
-  /* la norme est le kg par personne pour 8 h (comme « Effectif Prévue 8H ») : effectif = total prévu ÷ norme × 8 ÷ heures de travail */
-  const cais=W*(1+PV_MARGE)/PV_KG_CAISSE,H=p.heures||8,eff=p.norme?W/p.norme*8/H:0;
+  /* la norme est le kg par personne pour la journée (heures de travail) : effectif = total prévu ÷ norme */
+  const cais=W*(1+PV_MARGE)/PV_KG_CAISSE,H=p.heures||8,eff=p.norme?W/p.norme:0;
   return {P,pc,V,W,prev,cais,pal:cais/PV_CAISSES_PALETTE,H,eff,eq:eff/PV_PERS_EQUIPE}}
 const q0=x=>Math.round(x).toLocaleString("fr-FR"),q1=x=>(Math.round(x*10)/10).toLocaleString("fr-FR"),q3=x=>(Math.round(x*1000)/1000).toLocaleString("fr-FR"),pcs=x=>q1(x*100)+" %";
 let pvDate=today(),prevs=[],prevUnsub=null,prevDay="";
@@ -1057,6 +1058,9 @@ $("pv-kg").innerHTML=PVK.map(([k,l])=>`<div class="crate"><div class="lab"><b>${
 $("pv-kg").addEventListener("click",e=>{const b=e.target.closest("[data-pvk]");if(!b)return;const i=$("pv-"+b.dataset.pvk);
   const v=Math.max(0,Math.round((dec(i.value)+(+b.dataset.d))*1000)/1000);i.value=v?String(v).replace(".",","):"";calcAff()});
 $("pv-50").innerHTML=PV50.map(([k,l])=>`<label>50 fruits ${l} (kg)<input type="text" inputmode="decimal" id="pv-${k}" data-pv></label>`).join("");
+const pvMin=p=>{if(!p.hdeb||!p.hfin)return 0;const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?m:0};
+/* norme prévue = (heures de travail × kg récolté dans le tunnel ÷ durée de récolte en heures) × coefficient (Réglages) */
+const normeDe=p=>{const P=PVK.reduce((a,[k])=>a+p[k],0),m=pvMin(p);return m&&P?Math.round((p.heures||8)*P/(m/60)*(p.coef||1)*100)/100:0};
 const pvDuree=p=>{if(!p.hdeb||!p.hfin)return "—";const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?`${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")}`:"—"};
 let pvSel=[],pvPct={};const pctDe=x=>pvPct[x]>0&&pvPct[x]<100?pvPct[x]:100,surfSel=()=>pvSel.reduce((a,x)=>a+surfDe(x)*pctDe(x)/100,0);
 const pcsTxt=p=>p.parcelles.map(x=>p.pcts&&p.pcts[x]?`${x} (${p.pcts[x]} %)`:x).join(", ");const q2=x=>(Math.round(x*100)/100).toLocaleString("fr-FR");
@@ -1084,11 +1088,11 @@ $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v
   const l=$("pv-pct").querySelectorAll("[data-pvs]");l[l.length-1]&&l[l.length-1].focus()};
 
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:cfg.prev.heures,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
-  ssp:$("pv-ssp").value,stun:cfg.prev.stun,norme:$("pv-norme").value};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;return cleanPrev(o)}
+  ssp:$("pv-ssp").value,stun:cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
-  $("pv-ssp").value=p.ssp||"";$("pv-norme").value=p.norme||"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
-function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-tot").textContent=q3(c.P);
-  $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · surface du tunnel <b>${q3(cfg.prev.stun)} ha</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
+  $("pv-ssp").value=p.ssp||"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
+function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q1(p.norme):"";$("pv-tot").textContent=q3(c.P);
+  $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · surface du tunnel <b>${q3(cfg.prev.stun)} ha</b> · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
   const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`,ligne=(n,h)=>`<div class="kpis pv-ligne" style="grid-template-columns:repeat(${n},minmax(0,1fr));margin:10px 0 0">${h}</div>`;
   $("pv-kpis").innerHTML=
     ligne(3,kp("Total prévu",q0(c.W)+" kg","a")+kp("Kg/ha prévu",q0(c.V))+kp("Norme prévue",p.norme?q1(p.norme)+" kg/pers.":"—"))+
@@ -1137,8 +1141,8 @@ $("pv-save").onclick=()=>{
   if(!p.ssp)return flash("Choisissez les parcelles à récolter, ou indiquez la surface à récolter (ha).","err");
   if(p.hdeb&&p.hfin&&p.hfin<=p.hdeb)return flash("L'heure de fin doit être après l'heure de début.","err");
   if(!p.stun)return flash("Surface du tunnel récolté manquante : à régler dans Réglages.","err");
-  if(!p.norme)return flash("Indiquez la norme (kg par personne).","err");
   const c=calcPrev(p);if(!c.P)return flash("Entrez les kg récoltés dans le tunnel (au moins un calibre).","err");
+  if(!p.norme)return flash("Indiquez l'heure de début et de fin de récolte : la norme est calculée avec la durée.","err");
   const o={...p};delete o.pend;
   pvDate=p.date;queue("previsions/"+prevId(p),o);subPrev();renderPrev();
   flash(`Prévision ${p.parcours}${p.sp?" sous parcours "+p.sp:""} du ${fd(p.date)} : ${q0(c.W)} kg, ${q0(c.cais)} caisses, ${q0(c.eff)} personnes (${q1(c.eq)} équipes).`,"ok")};
