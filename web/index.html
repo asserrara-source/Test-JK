@@ -447,6 +447,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="lg">Parcelles à récolter <span class="ar">القطع المراد جنيها</span> <small id="pv-pcs-info"></small></div>
     <div class="crates" id="pv-pct"></div>
     <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pv-pcs-add">＋ Ajouter une parcelle</button></div>
+    <div class="g3" style="margin-top:12px"><label>Surface du tunnel récolté (ha)<input type="text" id="pv-stun" inputmode="decimal" placeholder="0,04"></label></div>
     <div class="g3" style="margin-top:14px">
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
       <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
@@ -495,7 +496,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <h3>Prévision journalière <span class="ar">التوقع اليومي</span></h3>
     <div class="g3">
       <label>Nombre d'heures de travail<input type="text" id="p-pvh" inputmode="decimal" placeholder="8"></label>
-      <label>Surface du tunnel récolté (ha)<input type="text" id="p-pvs" inputmode="decimal" placeholder="0,04"></label>
+      <label>Surface du tunnel par défaut (ha)<input type="text" id="p-pvs" inputmode="decimal" placeholder="0,04"></label>
       <label>Coefficient de la norme<input type="text" id="p-pvc" inputmode="decimal" placeholder="1"></label>
     </div>
     <p class="note">Utilisés pour toutes les prévisions : norme prévue = ((heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient) ÷ nombre de récolteuses · effectif = total prévu ÷ norme réelle · kg/ha = récolté dans le tunnel ÷ surface du tunnel.</p>
@@ -1015,11 +1016,11 @@ $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v
   const l=$("pv-pct").querySelectorAll("[data-pvs]");l[l.length-1]&&l[l.length-1].focus()};
 
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:cfg.prev.heures,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
-  ssp:$("pv-ssp").value,nreel:$("pv-nreel").value,stun:cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
+  ssp:$("pv-ssp").value,nreel:$("pv-nreel").value,stun:$("pv-stun").value||cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
-  $("pv-ssp").value=p.ssp||"";$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
+  $("pv-ssp").value=p.ssp||"";$("pv-stun").value=String(p.stun||cfg.prev.stun).replace(".",",");$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
 function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q2(p.norme):"";$("pv-tot").textContent=q3(c.P);
-  $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · surface du tunnel <b>${q3(cfg.prev.stun)} ha</b> · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
+  $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
   const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`,ligne=(n,h)=>`<div class="kpis pv-ligne" style="grid-template-columns:repeat(${n},minmax(0,1fr));margin:10px 0 0">${h}</div>`;
   $("pv-kpis").innerHTML=
     ligne(3,kp("Total prévu",q0(c.W)+" kg","a")+kp("Kg/ha prévu",q0(c.V))+kp("Norme prévue",p.norme?q2(p.norme)+" kg/pers.":"—"))+
@@ -1033,6 +1034,7 @@ function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?
 $("v-prevision").addEventListener("input",e=>{if(e.target.id!=="pv-date")calcAff()});
 function pvDefauts(){const code=$("pv-prc").value,p=prcOf(code),f=ficheOf(pvDate,code)||ficheOf(today(),code);
   $("dl-pvpar").innerHTML=(p?p.parcelles:[]).map(x=>`<option value="${esc(x)}">`).join("");
+  if(!$("pv-stun").value)$("pv-stun").value=String(cfg.prev.stun).replace(".",",");
   if(!$("pv-chef").value)$("pv-chef").value=(f&&f.chef)||(p&&p.chef)||"";drawPcs()}
 /* besoin de matériel (par parcours) : carafes = effectif × 3 ; tamis 12-16, tamis 16-20, seaux CAT 2, chariots = effectif ;
    étiquettes 16-20 = (prévu 16-20 kg ÷ 3) + 15 % */
