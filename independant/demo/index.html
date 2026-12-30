@@ -1261,6 +1261,7 @@ const pctR=(a,b)=>b>0?q1(a/b*100)+" %":"—";
 const RCOL=[["Parcours","Parcours",90,(x,t)=>[t?"Total":x.code],1],
   ["Passage","Passage",80,(x,t)=>[t?"":x.pas?String(x.pas):"—"]],
   ["Tonnage réalisé (kg)","Tonnage (kg)",120,x=>[q0(x.kg)]],
+  ["Rendement (kg/pers.)","Rdt (kg/pers.)",115,x=>[x.eff?q1(x.kg/x.eff):"—"]],
   ["Effectif","Effectif",85,x=>[x.eff?String(x.eff):"—"]],
   ["Surface réalisée (ha)","Surface (ha)",110,x=>[x.sf?q3(x.sf):"—"]],
   ["Rendement surface (ha/pers.)","Rdt (ha/pers.)",120,x=>[x.sf&&x.eff?q4(x.sf/x.eff):"—"]],
@@ -1274,7 +1275,7 @@ function renderReal(){
   const L=rapportReal();
   if(!L.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;$("r-img").disabled=true;return}
   $("r-img").disabled=false;const T=totalR(L);
-  const ligne=(x,t)=>RCOL.map(([,, ,f,g],k)=>{const v=f(x,t).map(esc).join("<br>");return k===0?`<td class="g"><b>${v}</b></td>`:`<td${g?' style="text-align:left;white-space:nowrap"':""}>${t||k===1||k===5||k===8?"<b>"+v+"</b>":v}</td>`}).join("");
+  const ligne=(x,t)=>RCOL.map(([,, ,f,g],k)=>{const v=f(x,t).map(esc).join("<br>");return k===0?`<td class="g"><b>${v}</b></td>`:`<td${g?' style="text-align:left;white-space:nowrap"':""}>${t||k===1||k===3||k===6||k===9?"<b>"+v+"</b>":v}</td>`}).join("");
   $("t-real").innerHTML=`<thead><tr>${RCOL.map(([h],k)=>`<th${k===0?' class="g"':""}>${h}</th>`).join("")}</tr></thead><tbody>`+L.map(x=>`<tr>${ligne(x)}</tr>`).join("")+`</tbody><tfoot><tr>${ligne(T,1)}</tr></tfoot>`}
 /* image du rapport : dessinée sur un canvas, puis copiée (ou partagée / téléchargée) */
 function imageRapport(){const L=rapportReal(),T=totalR(L),rows=[...L.map(x=>RCOL.map(c=>c[3](x,0))),RCOL.map(c=>c[3](T,1))];
