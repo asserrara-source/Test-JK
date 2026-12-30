@@ -1263,6 +1263,7 @@ function rapportReal(){const R=new Map(allRz().map(r=>[r.parcours,r]));
 function derniereRecolte(pa,avant){const m=new Map(rzHist.map(r=>[realId(r),r]));for(const r of pendOf("realisations/"))m.set(realId(r),cleanReal(r));
   let d="";for(const r of m.values())if(!r.supprime&&r.date<avant&&r.date>d&&r.parcelles.some(x=>x.pa===pa&&x.tun))d=r.date;return d}
 const joursEntre=(a,b)=>Math.round((Date.UTC(...b.split("-").map((v,i)=>i===1?v-1:+v))-Date.UTC(...a.split("-").map((v,i)=>i===1?v-1:+v)))/864e5);
+const q4=v=>(Math.round(v*10000)/10000).toLocaleString("fr-FR",{minimumFractionDigits:4,maximumFractionDigits:4});
 const RPC=[["k20","+20"],["k1620","16-20"],["k1216","12-16"]];
 function renderReal(){
   if(!$("r-date"))return;$("r-date").value=jour;$("r-date").max=today();renderRzForm();drawRzTable();drawCarte();
@@ -1270,13 +1271,13 @@ function renderReal(){
   if(!L.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;$("r-img").disabled=true;return}
   $("r-img").disabled=false;
   const T={kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
-  const ligne=(x,tot)=>`<td>${tot?"":"<b>"+(x.pas||"—")+"</b>"}</td><td>${tot?"<b>"+q0(x.kg)+"</b>":q0(x.kg)}</td><td>${x.eff||"—"}</td><td><b>${x.eff?q1(x.kg/x.eff):"—"}</b></td><td>${x.sf?q3(x.sf):"—"}</td><td><b>${x.sf?q0(x.kg/x.sf):"—"}</b></td>`+(tot?`<td></td><td></td><td></td>`:`<td>${esc(x.pa||"—")}</td><td>${x.last?fd(x.last):"—"}</td><td><b>${x.jv||"—"}</b></td>`)+RPC.map(([k])=>`<td>${pct(x.kgC[k],x.kg)}</td>`).join("");
-  $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Passage</th><th>Tonnage réalisé (kg)</th><th>Effectif</th><th>Rendement (kg/pers.)</th><th>Surface réalisée (ha)</th><th>Rendement surface (kg/ha)</th><th>Parcelle principale</th><th>Dernière récolte</th><th>Jours vides</th>${RPC.map(([,l])=>`<th>% ${l}</th>`).join("")}</tr></thead><tbody>`+
+  const ligne=(x,tot)=>`<td>${tot?"":"<b>"+(x.pas||"—")+"</b>"}</td><td>${tot?"<b>"+q0(x.kg)+"</b>":q0(x.kg)}</td><td>${x.eff||"—"}</td><td><b>${x.eff?q1(x.kg/x.eff):"—"}</b></td><td>${x.sf?q3(x.sf):"—"}</td><td><b>${x.sf&&x.eff?q4(x.sf/x.eff):"—"}</b></td>`+(tot?`<td></td><td></td><td></td>`:`<td>${esc(x.pa||"—")}</td><td>${x.last?fd(x.last):"—"}</td><td><b>${x.jv||"—"}</b></td>`)+RPC.map(([k])=>`<td>${pct(x.kgC[k],x.kg)}</td>`).join("");
+  $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Passage</th><th>Tonnage réalisé (kg)</th><th>Effectif</th><th>Rendement (kg/pers.)</th><th>Surface réalisée (ha)</th><th>Rendement surface (ha/pers.)</th><th>Parcelle principale</th><th>Dernière récolte</th><th>Jours vides</th>${RPC.map(([,l])=>`<th>% ${l}</th>`).join("")}</tr></thead><tbody>`+
     L.map(x=>`<tr><td class="g"><b>${esc(x.code)}</b></td>${ligne(x)}</tr>`).join("")+`</tbody><tfoot><tr><td class="g">Total</td>${ligne(T,1)}</tr></tfoot>`}
 /* image du rapport : dessinée sur un canvas, puis copiée (ou partagée / téléchargée) */
 function imageRapport(){const L=rapportReal(),T={code:"Total",kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
-  const pct=(a,b)=>b>0?q1(a/b*100)+" %":"—",H=["Parcours","Passage","Tonnage (kg)","Effectif","Rdt (kg/pers.)","Surface (ha)","Rdt (kg/ha)","Parcelle","Dern. récolte","Jours vides",...RPC.map(([,l])=>"% "+l)];
-  const cel=x=>[x.code,x.code==="Total"?"":x.pas?String(x.pas):"—",q0(x.kg),x.eff?String(x.eff):"—",x.eff?q1(x.kg/x.eff):"—",x.sf?q3(x.sf):"—",x.sf?q0(x.kg/x.sf):"—",x.code==="Total"?"":x.pa||"—",x.code==="Total"?"":x.last?fd(x.last):"—",x.code==="Total"?"":x.jv?String(x.jv):"—",...RPC.map(([k])=>pct(x.kgC[k],x.kg))];
+  const pct=(a,b)=>b>0?q1(a/b*100)+" %":"—",H=["Parcours","Passage","Tonnage (kg)","Effectif","Rdt (kg/pers.)","Surface (ha)","Rdt (ha/pers.)","Parcelle","Dern. récolte","Jours vides",...RPC.map(([,l])=>"% "+l)];
+  const cel=x=>[x.code,x.code==="Total"?"":x.pas?String(x.pas):"—",q0(x.kg),x.eff?String(x.eff):"—",x.eff?q1(x.kg/x.eff):"—",x.sf?q3(x.sf):"—",x.sf&&x.eff?q4(x.sf/x.eff):"—",x.code==="Total"?"":x.pa||"—",x.code==="Total"?"":x.last?fd(x.last):"—",x.code==="Total"?"":x.jv?String(x.jv):"—",...RPC.map(([k])=>pct(x.kgC[k],x.kg))];
   const rows=[...L.map(cel),cel(T)],sc=2,W=[100,85,130,90,130,115,115,90,125,105,90,90,90],rh=38,top=86,w=W.reduce((a,b)=>a+b,0)+40,h=top+rh*(rows.length+1)+40;
   const c=document.createElement("canvas");c.width=w*sc;c.height=h*sc;const g=c.getContext("2d");g.scale(sc,sc);g.fillStyle="#fff";g.fillRect(0,0,w,h);
   g.fillStyle="#0b4a86";g.font="800 22px system-ui,sans-serif";g.fillText("Rapport de réalisation — "+fd(jour),20,36);g.fillStyle="#475569";g.font="600 14px system-ui,sans-serif";g.fillText("Tonnage : page Saisie · Effectif : page Information · Surface : tunnels réalisés · Jours vides = jour − dernière récolte + 1",20,60);
