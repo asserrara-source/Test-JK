@@ -451,7 +451,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <p class="note" id="r-carte-info" style="margin-top:0"></p>
     <div class="scroll" id="r-carte-box"><div id="r-carte"></div></div>
     <div class="row" style="margin-top:12px"><button class="btn" type="button" id="r-carte-img"><svg class="ico"><use href="#i-down"/></svg>Copier l'image de la carte</button></div>
-    <p class="note">En couleur : les tunnels récoltés ce jour, avec la date écrite dessus. Le tunnel n° 1 est à gauche de chaque parcelle (même sens que A, B, C, D).</p>
+    <p class="note">En couleur : les tunnels récoltés ce jour, avec la date et JV (jours vides = jour − dernière récolte − 1) écrits dessus. Le tunnel n° 1 est à gauche de chaque parcelle (même sens que A, B, C, D).</p>
   </div>
 </section>
 
@@ -534,6 +534,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61). Dans la page Saisie, seules les parcelles du parcours choisi sont proposées.</p>
     <label class="imp" for="p-imp"><svg class="ico"><use href="#i-down"/></svg>Importer la fiche parcelle (Excel : colonnes Parcour, Parcelle, Variété, Surface)</label>
     <input type="file" id="p-imp" accept=".xlsx,.xls,.csv" hidden>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="p-reseau">Appliquer les parcelles du plan (R01 = P01 … R05 = P05)</button></div>
     <div id="p-prc"></div>
     <button class="btn" type="button" id="p-addprc">Ajouter un parcours</button>
     <h3>Prévision journalière <span class="ar">التوقع اليومي</span></h3>
@@ -1062,6 +1063,8 @@ $("p-imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
     draft.parcours.sort((a,b)=>ncmp(a.code,b.code));drawPrc();
     flash(`${m.size} parcours importés (${[...m.values()].reduce((a,x)=>a+x.length,0)} parcelles${ns?`, ${ns} surfaces`:""}). Appuyez sur « Enregistrer les réglages ».`,"ok")}
   catch(_){flash("Lecture du fichier impossible.","err")}};
+$("p-reseau").onclick=()=>{let n=0;for(const [code,L] of Object.entries(RESEAU)){let p=draft.parcours.find(x=>x.code===code);if(!p){p={code,chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]};draft.parcours.push(p)}p.parcelles=L.split(" ");n+=p.parcelles.length}
+  draft.parcours.sort((a,b)=>ncmp(a.code,b.code));drawPrc();flash(`Parcelles du plan appliquées (${n} parcelles, P01 à P05). Appuyez sur « Enregistrer les réglages ».`,"ok")};
 $("p-save").onclick=async()=>{
   if(!db||!canAdmin)return flash("Modification impossible : base indisponible ou droits insuffisants.","err");
   draft.prev={heures:$("p-pvh").value,stun:$("p-pvs").value,coef:$("p-pvc").value};const c=cleanCfg(draft);
@@ -1325,7 +1328,8 @@ function carteSVG(){const rec=new Map();for(const r of allRz())for(const x of r.
   h+=`<path d="${bordsParcours(prcDe)}" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
   let nb=0;for(const [pa,T] of rec){for(const Q of cMorceaux(pa,T)){nb++;h+=`<polygon class="rec" points="${cPts(Q)}" fill="#16a34a" stroke="#065f46" stroke-width=".8"/>`}}
   for(const [pa,P] of Object.entries(CARTE)){const [x,y]=cCentre(P),r=rec.has(pa);h+=`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" font-size="10" font-weight="${r?800:500}" fill="${r?"#fff":"#334155"}" text-anchor="middle" transform="rotate(15.2 ${x.toFixed(1)} ${y.toFixed(1)})">${pa}</text>`}
-  for(const [pa,T] of rec)for(const Q of cMorceaux(pa,T)){const [x,y]=cCentre(Q);h+=`<text x="${x.toFixed(1)}" y="${(y-12).toFixed(1)}" font-size="13" font-weight="900" fill="#b91c1c" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" transform="rotate(15.2 ${x.toFixed(1)} ${y.toFixed(1)})">${lab}</text>`}
+  for(const [pa,T] of rec){const last=derniereRecolte(pa,jour),jv=last?Math.max(0,joursEntre(last,jour)-1):null,t=lab+(jv==null?"":` · JV : ${jv}`);
+    for(const Q of cMorceaux(pa,T)){const [x,y]=cCentre(Q);h+=`<text x="${x.toFixed(1)}" y="${(y-12).toFixed(1)}" font-size="13" font-weight="900" fill="#b91c1c" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" transform="rotate(15.2 ${x.toFixed(1)} ${y.toFixed(1)})">${t}</text>`}}
   for(const [c,L] of Object.entries(grp)){const x=L.reduce((a,p)=>a+p[0],0)/L.length,y=L.reduce((a,p)=>a+p[1],0)/L.length;h+=`<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="30" font-weight="900" fill="#dc2626" fill-opacity=".55" text-anchor="middle">${esc(c)}</text>`}
   h+=`<text x="1270" y="690" font-size="14" font-weight="800" fill="#0b4a86" text-anchor="end">Parcelles récoltées le ${fd(jour)}</text></svg>`;
   return {svg:h,nb:rec.size,tun:[...rec.values()].reduce((a,T)=>a+T.length,0)}}
