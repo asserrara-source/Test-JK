@@ -133,7 +133,7 @@ font-size:17px;font-weight:800;cursor:pointer}
 .crates{display:grid;gap:10px;margin-top:6px}
 @media(min-width:700px){.crates{grid-template-columns:1fr 1fr}}
 #rz-pcs.crates{grid-template-columns:1fr;max-width:640px}
-.rz-row{display:block!important}.rz-row .tch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rz-row{display:block!important}.rz-row .tch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none}
 .rz-row .tch button,.rz-row .rzq{width:auto!important;height:auto!important;grid-area:auto!important;font-size:15px!important}.rz-row .tch button{min-width:44px;min-height:40px;padding:4px 8px;border-radius:10px;border:2px solid var(--line2);background:#fff;font-weight:800;font-size:15px}
 .rz-row .tch button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
 #pv-kg.crates,#pv-pct.crates,#pv-50.crates{grid-template-columns:1fr;max-width:560px} /* prévision : calibres l'un sous l'autre */
@@ -437,11 +437,10 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="scroll"><table id="t-rz"></table></div>
   </div>
   <div class="c">
-    <h3 style="margin-top:0">Prévu / réalisé <span class="ar">المتوقع / المنجز</span></h3>
-    <div id="r-kpis"></div>
+    <h3 style="margin-top:0">Rapport de réalisation <span class="ar">تقرير الإنجاز</span></h3>
     <div class="scroll"><table id="t-real"></table></div>
-    <h4 style="margin-top:18px">Par calibre réel</h4>
-    <div class="scroll"><table id="t-realc"></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" type="button" id="r-img"><svg class="ico"><use href="#i-down"/></svg>Copier l'image du rapport</button></div>
+    <p class="note">L'image du tableau est copiée : collez-la dans WhatsApp ou un e-mail. Si la copie n'est pas possible sur cet appareil, l'image est partagée ou téléchargée.</p>
   </div>
 </section>
 
@@ -1107,20 +1106,33 @@ function drawRz(){const L=rzParcs();
       [...new Set([x.pa,...L])].filter(v=>v===x.pa||!rzSel.some(y=>y.pa===v)).map(v=>`<option value="${esc(v)}"${v===x.pa?" selected":""}>${esc(v)}${tunNb(v)?" — "+tunNb(v)+" tunnels":""}</option>`).join("")+
       `</select><button type="button" data-rzr="${i}" style="all:unset;cursor:pointer;color:var(--err);font-size:14px;font-weight:800;text-decoration:underline">✕ Retirer</button></div>`+
       `<label style="margin-top:10px">Tunnels récoltés (ex. 1-20, 25)<input type="text" data-rzt="${i}" value="${esc(tunTexte(T))}" inputmode="numeric" placeholder="ex. 1-20"></label>`+
-      `<div class="row" style="margin-top:8px;gap:6px"><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="tous" style="min-height:40px;padding:4px 10px">Tous (1-${nb})</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="m1" style="min-height:40px;padding:4px 10px">1re moitié</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="m2" style="min-height:40px;padding:4px 10px">2e moitié</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="aucun" style="min-height:40px;padding:4px 10px">Aucun</button></div>`+
-      `<div class="tch">${Array.from({length:nb},(_,k)=>`<button type="button" data-rzc="${i}" data-t="${k+1}" aria-pressed="${set.has(k+1)}">${k+1}</button>`).join("")}</div>`+
+      `<div class="row" style="margin-top:8px;gap:6px"><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="tous" style="min-height:40px;padding:4px 10px">Tous (1-${nb})</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="aucun" style="min-height:40px;padding:4px 10px">Aucun</button></div>`+
+      `<p class="note" style="margin:8px 0 0">Appuyez sur un tunnel et glissez le doigt jusqu'au dernier (ex. de 1 à 10) : tous ceux du passage sont choisis. Recommencez pour en ajouter d'autres ; partez d'un tunnel déjà choisi pour en enlever.</p><div class="tch" data-tch="${i}">${Array.from({length:nb},(_,k)=>`<button type="button" data-rzc="${i}" data-t="${k+1}" aria-pressed="${set.has(k+1)}">${k+1}</button>`).join("")}</div>`+
       `<small data-rzh="${i}" style="display:block;margin-top:8px;font-size:14px;font-weight:800;color:var(--mute)">${T.length} tunnel${T.length>1?"s":""} sur ${nb} · ${q3(sf)} ha</small></div>`}).join("")+
     (rzSel.length?"":`<p class="note" style="margin:0">Aucune parcelle. Appuyez sur « Ajouter une parcelle ».</p>`);
   $("rz-add").disabled=!L.some(v=>!rzSel.some(y=>y.pa===v));rzInfo()}
 function rzInfo(){let nt=0,sf=0;for(const x of rzSel){const T=tunListe(x.tun,tunNb(x.pa));nt+=T.length;sf+=tunSurfL(x.pa,T)}$("rz-info").textContent=rzSel.length?`· ${rzSel.length} parcelle${rzSel.length>1?"s":""} · ${nt} tunnels · ${q3(sf)} ha`:""}
 $("rz-pcs").addEventListener("click",e=>{const r=e.target.closest("[data-rzr]");if(r){rzSel.splice(+r.dataset.rzr,1);drawRz();return}
-  const q=e.target.closest("[data-rzq]");if(q){const x=rzSel[+q.dataset.rzq],nb=tunNb(x.pa),h=Math.ceil(nb/2);x.tun=q.dataset.q==="tous"?`1-${nb}`:q.dataset.q==="m1"?`1-${h}`:q.dataset.q==="m2"?`${h+1}-${nb}`:"";drawRz();return}
-  const c=e.target.closest("[data-rzc]");if(c){const x=rzSel[+c.dataset.rzc],T=new Set(tunListe(x.tun,tunNb(x.pa))),t=+c.dataset.t;T.has(t)?T.delete(t):T.add(t);x.tun=tunTexte([...T].sort((a,b)=>a-b));drawRz()}});
+  const q=e.target.closest("[data-rzq]");if(q){const x=rzSel[+q.dataset.rzq],nb=tunNb(x.pa),h=Math.ceil(nb/2);x.tun=q.dataset.q==="tous"?`1-${nb}`:"";drawRz();return}
+  const c=e.target.closest("[data-rzc]");if(c){if(rzClicSuivant)return;const x=rzSel[+c.dataset.rzc],T=new Set(tunListe(x.tun,tunNb(x.pa))),t=+c.dataset.t;T.has(t)?T.delete(t):T.add(t);x.tun=tunTexte([...T].sort((a,b)=>a-b));drawRz()}});
 $("rz-pcs").addEventListener("change",e=>{const s=e.target.closest("[data-rzs]");if(s){rzSel[+s.dataset.rzs]={pa:s.value,tun:""};drawRz();return}
   const t=e.target.closest("[data-rzt]");if(t){const x=rzSel[+t.dataset.rzt];x.tun=tunTexte(tunListe(t.value,tunNb(x.pa)));drawRz()}});
 $("rz-pcs").addEventListener("input",e=>{const t=e.target.closest("[data-rzt]");if(!t)return;const i=+t.dataset.rzt,x=rzSel[i],T=tunListe(t.value,tunNb(x.pa));x.tun=t.value;
   $("rz-pcs").querySelectorAll(`[data-rzc="${i}"]`).forEach(b=>b.setAttribute("aria-pressed",String(T.includes(+b.dataset.t))));
   const h=$("rz-pcs").querySelector(`[data-rzh="${i}"]`);if(h)h.textContent=`${T.length} tunnel${T.length>1?"s":""} sur ${tunNb(x.pa)} · ${q3(tunSurfL(x.pa,T))} ha`;rzInfo()});
+/* glisser le doigt sur les tunnels : de l'appui au tunnel atteint, tous sont choisis (ou enlevés si on part d'un tunnel déjà choisi) */
+let rzDrag=null;
+const rzBtnAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("[data-rzc]"):null};
+function rzDragApply(t){const d=rzDrag;if(!d)return;const a=Math.min(d.t0,t),b=Math.max(d.t0,t),T=new Set(d.base);for(let k=a;k<=b;k++)d.add?T.add(k):T.delete(k);
+  const L=[...T].sort((x,y)=>x-y);d.cur=L;d.box.querySelectorAll("[data-rzc]").forEach(btn=>btn.setAttribute("aria-pressed",String(T.has(+btn.dataset.t))));
+  const x=rzSel[d.i];x.tun=tunTexte(L);const inp=$("rz-pcs").querySelector(`[data-rzt="${d.i}"]`);if(inp)inp.value=x.tun;
+  const h=$("rz-pcs").querySelector(`[data-rzh="${d.i}"]`);if(h)h.textContent=`${L.length} tunnel${L.length>1?"s":""} sur ${tunNb(x.pa)} · ${q3(tunSurfL(x.pa,L))} ha`;rzInfo()}
+$("rz-pcs").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-rzc]");if(!b)return;e.preventDefault();const i=+b.dataset.rzc,x=rzSel[i],base=tunListe(x.tun,tunNb(x.pa)),t=+b.dataset.t;
+  rzDrag={i,t0:t,base,add:!base.includes(t),box:b.closest(".tch"),moved:false};rzDragApply(t)});
+addEventListener("pointermove",e=>{if(!rzDrag)return;const b=rzBtnAt(e.clientX,e.clientY);if(b&&+b.dataset.rzc===rzDrag.i){rzDrag.moved=true;rzDragApply(+b.dataset.t)}});
+addEventListener("pointerup",()=>{if(rzDrag){rzDrag=null;rzClicSuivant=true;setTimeout(()=>{rzClicSuivant=false},0)}});
+addEventListener("pointercancel",()=>{rzDrag=null});
+let rzClicSuivant=false;
 $("rz-add").onclick=()=>{const v=rzParcs().find(x=>!rzSel.some(y=>y.pa===x));if(!v)return flash("Toutes les parcelles du parcours sont déjà ajoutées.","info");rzSel=[...rzSel,{pa:v,tun:""}];drawRz()};
 $("rz-prc").onchange=()=>{rzSel=[];$("rz-chef").value="";const r=allRz().find(x=>x.parcours===$("rz-prc").value);if(r)rzRemplir(r);else{rzAuto();drawRz()}};
 function rzRemplir(r){$("rz-prc").value=r.parcours;$("rz-chef").value=r.chef;rzSel=r.parcelles.map(x=>({...x}));rzAuto();drawRz()}
@@ -1149,25 +1161,35 @@ function renderRzForm(){const codes=monPrc?[monPrc]:cfg.parcours.map(p=>p.code),
   if(!rzSel.length){const r=allRz().find(x=>x.parcours===$("rz-prc").value);if(r){rzRemplir(r);$("rz-save").disabled=!canWrite;return}}
   rzAuto();drawRz();$("rz-save").disabled=!canWrite;$("rz-add").disabled=$("rz-add").disabled||!canWrite}
 let rzFormDay="";
+/* rapport de réalisation : tonnage (Saisie), effectif (Information), surface réalisée (tunnels de la page Réalisation) */
+function rapportReal(){const R=new Map(allRz().map(r=>[r.parcours,r]));
+  const codes=[...new Set([...prcsOfDay(jour),...R.keys()])].filter(c=>c&&(!monPrc||c===monPrc)).sort(ncmp);
+  return codes.map(code=>{const r=realDe(code),z=R.get(code),sf=z?z.parcelles.reduce((a,x)=>a+tunSurfL(x.pa,tunListe(x.tun,tunNb(x.pa))),0):0;
+    return {code,kg:r.kg,eff:r.eff,sf,kgC:r.kgC}})}
+const RPC=[["k20","+20"],["k1620","16-20"],["k1216","12-16"]];
 function renderReal(){
   if(!$("r-date"))return;$("r-date").value=jour;renderRzForm();drawRzTable();
-  const P=prevs.filter(p=>p.date===jour&&!p.supprime&&(!monPrc||p.parcours===monPrc)),pend=pendOf("previsions/").filter(p=>p.date===jour).map(cleanPrev);
-  const mp=new Map(P.map(p=>[prevId(p),p]));for(const p of pend)mp.set(prevId(p),p);const L=[...mp.values()].filter(p=>!p.supprime&&(!monPrc||p.parcours===monPrc));
-  const codes=[...new Set([...L.map(p=>p.parcours),...prcsOfDay(jour)])].filter(c=>c&&(!monPrc||c===monPrc)).sort(ncmp);
-  const pct=(a,b)=>b>0?q0(a/b*100)+" %":"—",ec=(a,b)=>{if(!b)return "—";const e=a-b;return `<span style="color:${e>=0?"var(--ok)":"var(--err)"};font-weight:800">${e>=0?"+":"−"}${q0(Math.abs(e))}</span>`};
-  const lignes=codes.map(code=>{const pv=L.filter(p=>p.parcours===code).map(calcPrev),r=realDe(code);
-    const pr={W:pv.reduce((a,c)=>a+c.W,0),cais:pv.reduce((a,c)=>a+c.cais,0),eff:pv.reduce((a,c)=>a+Math.round(c.eff),0),eq:pv.reduce((a,c)=>a+c.eq,0),kgC:{}};
-    for(const [k] of REALC)pr.kgC[k]=pv.reduce((a,c)=>a+(c.prev[k]||0),0);return {code,pr,r}});
-  const T={pW:0,rW:0,pC:0,rC:0,pE:0,rE:0,pK:{},rK:{}};for(const x of lignes){T.pW+=x.pr.W;T.rW+=x.r.kg;T.pC+=x.pr.cais;T.rC+=x.r.cais;T.pE+=x.pr.eff;T.rE+=x.r.eff;for(const [k] of REALC){T.pK[k]=(T.pK[k]||0)+x.pr.kgC[k];T.rK[k]=(T.rK[k]||0)+x.r.kgC[k]}}
-  const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`;
-  $("r-kpis").innerHTML=`<div class="kpis pv-ligne" style="grid-template-columns:repeat(3,minmax(0,1fr))">${kp("Prévu",q0(T.pW)+" kg")+kp("Réalisé",q0(T.rW)+" kg","a")+kp("Réalisation",pct(T.rW,T.pW))}</div>`;
-  if(!lignes.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune prévision ni saisie pour cette date.</td></tr></tbody>`;$("t-realc").innerHTML="";return}
-  $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Prévu (kg)</th><th>Réalisé (kg)</th><th>Écart (kg)</th><th>Réalisation</th><th>Caisses prévues</th><th>Caisses réalisées</th><th>Effectif prévu</th><th>Effectif présent</th><th>Écart effectif</th></tr></thead><tbody>`+
-    lignes.map(({code,pr,r})=>`<tr><td class="g"><b>${esc(code)}</b></td><td>${pr.W?q0(pr.W):"—"}</td><td><b>${q0(r.kg)}</b></td><td>${ec(r.kg,pr.W)}</td><td><b>${pct(r.kg,pr.W)}</b></td><td>${pr.cais?q0(pr.cais):"—"}</td><td>${q0(r.cais)}</td><td>${pr.eff||"—"}</td><td>${r.eff||"—"}</td><td>${r.eff&&pr.eff?ec(r.eff,pr.eff):"—"}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td class="g">Total</td><td>${q0(T.pW)}</td><td>${q0(T.rW)}</td><td>${ec(T.rW,T.pW)}</td><td>${pct(T.rW,T.pW)}</td><td>${q0(T.pC)}</td><td>${q0(T.rC)}</td><td>${T.pE||""}</td><td>${T.rE||""}</td><td>${T.rE&&T.pE?ec(T.rE,T.pE):""}</td></tr></tfoot>`;
-  $("t-realc").innerHTML=`<thead><tr><th class="g">Parcours</th>${REALC.map(([,l])=>`<th>Prévu ${l}</th><th>Réalisé ${l}</th><th>${l} %</th>`).join("")}</tr></thead><tbody>`+
-    lignes.map(({code,pr,r})=>`<tr><td class="g"><b>${esc(code)}</b></td>${REALC.map(([k])=>`<td>${pr.kgC[k]?q0(pr.kgC[k]):"—"}</td><td><b>${q0(r.kgC[k])}</b></td><td>${pct(r.kgC[k],pr.kgC[k])}</td>`).join("")}</tr>`).join("")+
-    `</tbody><tfoot><tr><td class="g">Total</td>${REALC.map(([k])=>`<td>${q0(T.pK[k]||0)}</td><td>${q0(T.rK[k]||0)}</td><td>${pct(T.rK[k]||0,T.pK[k]||0)}</td>`).join("")}</tr></tfoot>`}
+  const L=rapportReal(),pct=(a,b)=>b>0?q1(a/b*100)+" %":"—";
+  if(!L.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;$("r-img").disabled=true;return}
+  $("r-img").disabled=false;
+  const T={kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
+  const ligne=(x,tot)=>`<td>${tot?"<b>"+q0(x.kg)+"</b>":q0(x.kg)}</td><td>${x.eff||"—"}</td><td><b>${x.eff?q1(x.kg/x.eff):"—"}</b></td><td>${x.sf?q3(x.sf):"—"}</td><td><b>${x.sf?q0(x.kg/x.sf):"—"}</b></td>`+RPC.map(([k])=>`<td>${pct(x.kgC[k],x.kg)}</td>`).join("");
+  $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Tonnage réalisé (kg)</th><th>Effectif</th><th>Rendement (kg/pers.)</th><th>Surface réalisée (ha)</th><th>Rendement surface (kg/ha)</th>${RPC.map(([,l])=>`<th>% ${l}</th>`).join("")}</tr></thead><tbody>`+
+    L.map(x=>`<tr><td class="g"><b>${esc(x.code)}</b></td>${ligne(x)}</tr>`).join("")+`</tbody><tfoot><tr><td class="g">Total</td>${ligne(T,1)}</tr></tfoot>`}
+/* image du rapport : dessinée sur un canvas, puis copiée (ou partagée / téléchargée) */
+function imageRapport(){const L=rapportReal(),T={code:"Total",kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
+  const pct=(a,b)=>b>0?q1(a/b*100)+" %":"—",H=["Parcours","Tonnage (kg)","Effectif","Rdt (kg/pers.)","Surface (ha)","Rdt (kg/ha)",...RPC.map(([,l])=>"% "+l)];
+  const cel=x=>[x.code,q0(x.kg),x.eff?String(x.eff):"—",x.eff?q1(x.kg/x.eff):"—",x.sf?q3(x.sf):"—",x.sf?q0(x.kg/x.sf):"—",...RPC.map(([k])=>pct(x.kgC[k],x.kg))];
+  const rows=[...L.map(cel),cel(T)],sc=2,W=[110,130,95,130,115,115,95,95,95],rh=38,top=86,w=W.reduce((a,b)=>a+b,0)+40,h=top+rh*(rows.length+1)+40;
+  const c=document.createElement("canvas");c.width=w*sc;c.height=h*sc;const g=c.getContext("2d");g.scale(sc,sc);g.fillStyle="#fff";g.fillRect(0,0,w,h);
+  g.fillStyle="#0b4a86";g.font="800 22px system-ui,sans-serif";g.fillText("Rapport de réalisation — "+fd(jour),20,36);g.fillStyle="#475569";g.font="600 14px system-ui,sans-serif";g.fillText("Tonnage : page Saisie · Effectif : page Information · Surface : tunnels réalisés",20,60);
+  const draw=(cells,y,bold,bg)=>{if(bg){g.fillStyle=bg;g.fillRect(20,y,w-40,rh)}let x=20;cells.forEach((t,k)=>{g.fillStyle="#0f172a";g.font=(bold||k===0?"800 ":"500 ")+"14px system-ui,sans-serif";g.textAlign=k===0?"left":"right";g.fillText(t,k===0?x+8:x+W[k]-8,y+24);x+=W[k]});g.textAlign="left";g.strokeStyle="#d6dee8";g.beginPath();g.moveTo(20,y+rh);g.lineTo(w-20,y+rh);g.stroke()};
+  draw(H,top,true,"#e7eff8");rows.forEach((r,k)=>draw(r,top+rh*(k+1),k===rows.length-1,k===rows.length-1?"#fdeee3":""));return c}
+$("r-img").onclick=async()=>{const c=imageRapport(),nom=`realisation-${jour}.png`;
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);return flash("Image du rapport copiée : collez-la dans WhatsApp ou un e-mail.","ok")}}catch(e){}
+  try{const f=new File([blob],nom,{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Rapport de réalisation"});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);flash("Image du rapport téléchargée ("+nom+").","ok")};
 /* besoin de matériel (par parcours) : carafes = effectif × 3 ; tamis 12-16, tamis 16-20, seaux CAT 2, chariots = effectif ;
    étiquettes 16-20 = (prévu 16-20 kg ÷ 3) + 15 % */
 const PV_ETIQ_MARGE=0.15;
