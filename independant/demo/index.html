@@ -424,7 +424,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
   <div class="c">
     <div class="hd2"><svg class="ico"><use href="#i-check"/></svg><div><h2>Réalisation</h2><span class="ar">الإنجاز</span></div></div>
     <div class="g3">
-      <label>Date<input type="date" id="r-date"></label>
+      <label>Date<input type="date" id="r-date"><button type="button" class="btn ghost" id="r-auj" hidden style="min-height:36px;padding:4px 10px;margin-top:6px">↺ Revenir à aujourd'hui</button></label>
       <label>Parcours<select id="rz-prc"></select></label>
       <label>Passage (n° du passage de récolte)<input type="number" id="rz-pas" min="1" max="99" step="1" inputmode="numeric"></label>
       <label>Chef secteur<input type="text" id="rz-chef"></label>
@@ -1012,6 +1012,7 @@ const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();r
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
 $("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};
+$("r-auj").onclick=()=>{$("r-date").value=today();$("r-date").onchange()};
 $("r-date").onchange=()=>{if(!$("r-date").value)return;jour=$("r-date").value;subscribe(jour);pvDate=jour;subPrev();subRz();render()};$("k-prc").onchange=renderInd;
 
 /* ---------- suppression ---------- */
@@ -1239,14 +1240,17 @@ $("t-rz").addEventListener("click",async e=>{const m=e.target.closest("[data-rzm
   if(m){const r=allRz().find(x=>realId(x)===m.dataset.rzm);if(r){rzRemplir(r);$("r-date").scrollIntoView({behavior:"smooth",block:"center"})}}
   if(d&&canAdmin){const r=allRz().find(x=>realId(x)===d.dataset.rzd);if(!r||!await ask(`Supprimer la réalisation ${r.parcours} du ${fd(r.date)} ?`))return;
     queue("realisations/"+realId(r),{...cleanReal(r),supprime:true,par:meId,ts:Date.now()});renderReal();flash("Réalisation supprimée.","ok")}});
+/* jours vides d'une réalisation : parcelle la plus récoltée (surface) ; jour − dernière récolte − 1 */
+function jvDe(r){const pp=r.parcelles.map(x=>({pa:x.pa,s:tunSurfL(x.pa,tunListe(x.tun,tunNb(x.pa)))})).sort((a,b)=>b.s-a.s)[0];if(!pp)return "—";
+  const last=derniereRecolte(pp.pa,r.date);return last?`<b>${Math.max(0,joursEntre(last,r.date)-1)}</b><br><small>${esc(pp.pa)} · ${fd(last).slice(0,5)}</small>`:`— <small>${esc(pp.pa)}</small>`}
 function drawRzTable(){const L=allRz();
   if(!L.length){$("t-rz").innerHTML=`<tbody><tr><td class="empty">Aucune réalisation pour cette date.</td></tr></tbody>`;return}
   const act=r=>`<td><button type="button" class="btn ghost" data-rzm="${esc(realId(r))}" style="min-height:40px;padding:6px 10px">Modifier</button>${canAdmin?` <button type="button" class="btn ghost" data-rzd="${esc(realId(r))}" style="min-height:40px;padding:6px 10px">Supprimer</button>`:""}</td>`;
   const info=r=>{let nt=0,sf=0;const t=r.parcelles.map(x=>{const T=tunListe(x.tun,tunNb(x.pa)),s=tunSurfL(x.pa,T);nt+=T.length;sf+=s;return `<b>${esc(x.pa)}</b> : tunnels ${esc(x.tun)} (${T.length} · ${q3(s)} ha)`});return {t,nt,sf}};
   let TT={eff:0,kg:0,nt:0,sf:0};
-  $("t-rz").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Passage</th><th>Chef secteur</th><th>Effectif</th><th>Tonnage (kg)</th><th style="text-align:left">Parcelles réalisées</th><th>Tunnels</th><th>Surface réalisée (ha)</th><th>Kg/ha réalisé</th><th></th></tr></thead><tbody>`+
-    L.map(r=>{const x=info(r);TT.eff+=r.eff;TT.kg+=r.kg;TT.nt+=x.nt;TT.sf+=x.sf;return `<tr><td class="g"><b>${esc(r.parcours)}</b>${r.pend?" ⏳":""}</td><td><b>${r.passage||"—"}</b></td><td>${esc(r.chef)}</td><td><b>${r.eff||"—"}</b></td><td><b>${q0(r.kg)}</b></td><td style="text-align:left;white-space:normal;min-width:14em">${x.t.join("<br>")}</td><td>${x.nt}</td><td>${q3(x.sf)}</td><td>${x.sf?q0(r.kg/x.sf):"—"}</td>${act(r)}</tr>`}).join("")+
-    `</tbody><tfoot><tr><td class="g">Total</td><td></td><td></td><td>${TT.eff||""}</td><td>${q0(TT.kg)}</td><td></td><td>${TT.nt}</td><td>${q3(TT.sf)}</td><td>${TT.sf?q0(TT.kg/TT.sf):""}</td><td></td></tr></tfoot>`}
+  $("t-rz").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Passage</th><th>Chef secteur</th><th>Effectif</th><th>Tonnage (kg)</th><th style="text-align:left">Parcelles réalisées</th><th>Tunnels</th><th>Surface réalisée (ha)</th><th>Kg/ha réalisé</th><th>Jours vides</th><th></th></tr></thead><tbody>`+
+    L.map(r=>{const x=info(r);TT.eff+=r.eff;TT.kg+=r.kg;TT.nt+=x.nt;TT.sf+=x.sf;return `<tr><td class="g"><b>${esc(r.parcours)}</b>${r.pend?" ⏳":""}</td><td><b>${r.passage||"—"}</b></td><td>${esc(r.chef)}</td><td><b>${r.eff||"—"}</b></td><td><b>${q0(r.kg)}</b></td><td style="text-align:left;white-space:normal;min-width:14em">${x.t.join("<br>")}</td><td>${x.nt}</td><td>${q3(x.sf)}</td><td>${x.sf?q0(r.kg/x.sf):"—"}</td><td>${jvDe(r)}</td>${act(r)}</tr>`}).join("")+
+    `</tbody><tfoot><tr><td class="g">Total</td><td></td><td></td><td>${TT.eff||""}</td><td>${q0(TT.kg)}</td><td></td><td>${TT.nt}</td><td>${q3(TT.sf)}</td><td>${TT.sf?q0(TT.kg/TT.sf):""}</td><td></td><td></td></tr></tfoot>`}
 function renderRzForm(){const codes=monPrc?[monPrc]:cfg.parcours.map(p=>p.code),cur=$("rz-prc").value;
   $("rz-prc").innerHTML=codes.map(c=>`<option value="${esc(c)}"${c===cur?" selected":""}>${esc(c)}</option>`).join("");if(!$("rz-prc").value&&codes.length)$("rz-prc").value=codes[0];
   if(cur!==$("rz-prc").value||rzFormDay!==jour){rzFormDay=jour;rzSel=[];$("rz-chef").value="";$("rz-pas").value=""}
@@ -1258,7 +1262,7 @@ function rapportReal(){const R=new Map(allRz().map(r=>[r.parcours,r]));
   const codes=[...new Set([...prcsOfDay(jour),...R.keys()])].filter(c=>c&&(!monPrc||c===monPrc)).sort(ncmp);
   return codes.map(code=>{const r=realDe(code),z=R.get(code),sf=z?z.parcelles.reduce((a,x)=>a+tunSurfL(x.pa,tunListe(x.tun,tunNb(x.pa))),0):0;
     const pp=z?z.parcelles.map(x=>({pa:x.pa,s:tunSurfL(x.pa,tunListe(x.tun,tunNb(x.pa)))})).sort((a,b)=>b.s-a.s)[0]:null,last=pp?derniereRecolte(pp.pa,jour):"";
-    return {code,pas:z&&z.passage?z.passage:0,kg:r.kg,eff:r.eff,sf,kgC:r.kgC,pa:pp?pp.pa:"",last,jv:last?joursEntre(last,jour)+1:0}})}
+    return {code,pas:z&&z.passage?z.passage:0,kg:r.kg,eff:r.eff,sf,kgC:r.kgC,pa:pp?pp.pa:"",last,jv:last?Math.max(0,joursEntre(last,jour)-1):null}})}
 /* dernière récolte d'une parcelle : la date la plus récente, avant ce jour, où elle figure dans une réalisation (tunnels choisis) */
 function derniereRecolte(pa,avant){const m=new Map(rzHist.map(r=>[realId(r),r]));for(const r of pendOf("realisations/"))m.set(realId(r),cleanReal(r));
   let d="";for(const r of m.values())if(!r.supprime&&r.date<avant&&r.date>d&&r.parcelles.some(x=>x.pa===pa&&x.tun))d=r.date;return d}
@@ -1266,21 +1270,21 @@ const joursEntre=(a,b)=>Math.round((Date.UTC(...b.split("-").map((v,i)=>i===1?v-
 const q4=v=>(Math.round(v*10000)/10000).toLocaleString("fr-FR",{minimumFractionDigits:4,maximumFractionDigits:4});
 const RPC=[["k20","+20"],["k1620","16-20"],["k1216","12-16"]];
 function renderReal(){
-  if(!$("r-date"))return;$("r-date").value=jour;$("r-date").max=today();renderRzForm();drawRzTable();drawCarte();
+  if(!$("r-date"))return;$("r-date").value=jour;$("r-date").max=today();$("r-auj").hidden=jour===today();renderRzForm();drawRzTable();drawCarte();
   const L=rapportReal(),pct=(a,b)=>b>0?q1(a/b*100)+" %":"—";
   if(!L.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;$("r-img").disabled=true;return}
   $("r-img").disabled=false;
   const T={kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
-  const ligne=(x,tot)=>`<td>${tot?"":"<b>"+(x.pas||"—")+"</b>"}</td><td>${tot?"<b>"+q0(x.kg)+"</b>":q0(x.kg)}</td><td>${x.eff||"—"}</td><td><b>${x.eff?q1(x.kg/x.eff):"—"}</b></td><td>${x.sf?q3(x.sf):"—"}</td><td><b>${x.sf&&x.eff?q4(x.sf/x.eff):"—"}</b></td>`+(tot?`<td></td><td></td><td></td>`:`<td>${esc(x.pa||"—")}</td><td>${x.last?fd(x.last):"—"}</td><td><b>${x.jv||"—"}</b></td>`)+RPC.map(([k])=>`<td>${pct(x.kgC[k],x.kg)}</td>`).join("");
+  const ligne=(x,tot)=>`<td>${tot?"":"<b>"+(x.pas||"—")+"</b>"}</td><td>${tot?"<b>"+q0(x.kg)+"</b>":q0(x.kg)}</td><td>${x.eff||"—"}</td><td><b>${x.eff?q1(x.kg/x.eff):"—"}</b></td><td>${x.sf?q3(x.sf):"—"}</td><td><b>${x.sf&&x.eff?q4(x.sf/x.eff):"—"}</b></td>`+(tot?`<td></td><td></td><td></td>`:`<td>${esc(x.pa||"—")}</td><td>${x.last?fd(x.last):"—"}</td><td><b>${x.jv==null?"—":x.jv}</b></td>`)+RPC.map(([k])=>`<td>${pct(x.kgC[k],x.kg)}</td>`).join("");
   $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Passage</th><th>Tonnage réalisé (kg)</th><th>Effectif</th><th>Rendement (kg/pers.)</th><th>Surface réalisée (ha)</th><th>Rendement surface (ha/pers.)</th><th>Parcelle principale</th><th>Dernière récolte</th><th>Jours vides</th>${RPC.map(([,l])=>`<th>% ${l}</th>`).join("")}</tr></thead><tbody>`+
     L.map(x=>`<tr><td class="g"><b>${esc(x.code)}</b></td>${ligne(x)}</tr>`).join("")+`</tbody><tfoot><tr><td class="g">Total</td>${ligne(T,1)}</tr></tfoot>`}
 /* image du rapport : dessinée sur un canvas, puis copiée (ou partagée / téléchargée) */
 function imageRapport(){const L=rapportReal(),T={code:"Total",kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
   const pct=(a,b)=>b>0?q1(a/b*100)+" %":"—",H=["Parcours","Passage","Tonnage (kg)","Effectif","Rdt (kg/pers.)","Surface (ha)","Rdt (ha/pers.)","Parcelle","Dern. récolte","Jours vides",...RPC.map(([,l])=>"% "+l)];
-  const cel=x=>[x.code,x.code==="Total"?"":x.pas?String(x.pas):"—",q0(x.kg),x.eff?String(x.eff):"—",x.eff?q1(x.kg/x.eff):"—",x.sf?q3(x.sf):"—",x.sf&&x.eff?q4(x.sf/x.eff):"—",x.code==="Total"?"":x.pa||"—",x.code==="Total"?"":x.last?fd(x.last):"—",x.code==="Total"?"":x.jv?String(x.jv):"—",...RPC.map(([k])=>pct(x.kgC[k],x.kg))];
+  const cel=x=>[x.code,x.code==="Total"?"":x.pas?String(x.pas):"—",q0(x.kg),x.eff?String(x.eff):"—",x.eff?q1(x.kg/x.eff):"—",x.sf?q3(x.sf):"—",x.sf&&x.eff?q4(x.sf/x.eff):"—",x.code==="Total"?"":x.pa||"—",x.code==="Total"?"":x.last?fd(x.last):"—",x.code==="Total"?"":x.jv==null?"—":String(x.jv),...RPC.map(([k])=>pct(x.kgC[k],x.kg))];
   const rows=[...L.map(cel),cel(T)],sc=2,W=[100,85,130,90,130,115,115,90,125,105,90,90,90],rh=38,top=86,w=W.reduce((a,b)=>a+b,0)+40,h=top+rh*(rows.length+1)+40;
   const c=document.createElement("canvas");c.width=w*sc;c.height=h*sc;const g=c.getContext("2d");g.scale(sc,sc);g.fillStyle="#fff";g.fillRect(0,0,w,h);
-  g.fillStyle="#0b4a86";g.font="800 22px system-ui,sans-serif";g.fillText("Rapport de réalisation — "+fd(jour),20,36);g.fillStyle="#475569";g.font="600 14px system-ui,sans-serif";g.fillText("Tonnage : page Saisie · Effectif : page Information · Surface : tunnels réalisés · Jours vides = jour − dernière récolte + 1",20,60);
+  g.fillStyle="#0b4a86";g.font="800 22px system-ui,sans-serif";g.fillText("Rapport de réalisation — "+fd(jour),20,36);g.fillStyle="#475569";g.font="600 14px system-ui,sans-serif";g.fillText("Tonnage : page Saisie · Effectif : page Information · Surface : tunnels réalisés · Jours vides = jour − dernière récolte − 1",20,60);
   const draw=(cells,y,bold,bg)=>{if(bg){g.fillStyle=bg;g.fillRect(20,y,w-40,rh)}let x=20;cells.forEach((t,k)=>{g.fillStyle="#0f172a";g.font=(bold||k===0?"800 ":"500 ")+"14px system-ui,sans-serif";g.textAlign=k===0?"left":"right";g.fillText(t,k===0?x+8:x+W[k]-8,y+24);x+=W[k]});g.textAlign="left";g.strokeStyle="#d6dee8";g.beginPath();g.moveTo(20,y+rh);g.lineTo(w-20,y+rh);g.stroke()};
   draw(H,top,true,"#e7eff8");rows.forEach((r,k)=>draw(r,top+rh*(k+1),k===rows.length-1,k===rows.length-1?"#fdeee3":""));return c}
 $("r-img").onclick=()=>copierImage(imageRapport(),`realisation-${jour}.png`,"Rapport de réalisation","Image du rapport");
@@ -1433,7 +1437,7 @@ function route(){
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
   $("chargement").hidden=true;
-  if(ok==="parametres")drawParams();if(ok==="compte")drawCompte();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}
+  if(ok==="parametres")drawParams();if(ok==="compte")drawCompte();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){if(jour!==today()){jour=today();subscribe(jour)}pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}
   scrollTo({top:0,behavior:"instant"});
 }
 addEventListener("hashchange",route);
