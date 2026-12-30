@@ -376,7 +376,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="lg">Équipe <span class="ar">الفرقة</span> <small id="eq-info"></small></div>
     <div class="pills" id="eq"></div>
 
-    <div class="lg">Parcelle <span class="ar">القطعة</span></div>
+    <div class="lg">Parcelle <span class="ar">القطعة</span> <small id="pa-info"></small></div>
     <div class="pills" id="pa"></div>
 
     <div class="lg">Caisses par calibre <span class="ar">عدد الصناديق حسب الكاليبر</span></div>
@@ -447,7 +447,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <p class="note" id="r-carte-info" style="margin-top:0"></p>
     <div class="scroll" id="r-carte-box"><div id="r-carte"></div></div>
     <div class="row" style="margin-top:12px"><button class="btn" type="button" id="r-carte-img"><svg class="ico"><use href="#i-down"/></svg>Copier l'image de la carte</button></div>
-    <p class="note">En couleur : les tunnels récoltés ce jour, avec la date et JV (jours vides = jour − dernière récolte − 1) écrits dessus. Le tunnel n° 1 est à droite de chaque parcelle : la numérotation va de droite à gauche (même sens que A, B, C, D).</p>
+    <p class="note">La carte montre tout le passage en cours de chaque parcours : vert foncé = récolté ce jour, vert clair = récolté les jours d'avant dans le même passage. La date et JV (jours vides = jour − dernière récolte − 1) sont écrits dessus. Quand un nouveau passage commence, la carte du parcours repart de zéro. Le tunnel n° 1 est à droite de chaque parcelle : la numérotation va de droite à gauche (même sens que A, B, C, D).</p>
   </div>
 </section>
 
@@ -728,7 +728,7 @@ $("i-save").onclick=async()=>{
 
 /* ========== 2. LA BASE (date du jour automatique) ========== */
 let sDay=today();const baseDay=()=>sDay;
-$("f-date").onchange=()=>{const v=$("f-date").value;if(!v)return;sDay=v;subscribe(sDay);drawForm();renderCur()};$("f-auj").onclick=()=>{$("f-date").value=today();$("f-date").onchange()};
+$("f-date").onchange=()=>{const v=$("f-date").value;if(!v)return;sDay=v;subscribe(sDay);pvDate=sDay;subPrev();drawForm();renderCur()};$("f-auj").onclick=()=>{$("f-date").value=today();$("f-date").onchange()};
 function curRows(){return allRows().filter(r=>r.date===baseDay()&&r.parcours===prc&&r.voyage===voy)}
 function drawForm(){
   const d=baseDay(),ps=[...new Set([...allFiches().filter(f=>f.date===d).map(f=>f.parcours)])].sort(ncmp);
@@ -755,10 +755,13 @@ function drawForm(){
   const done=new Set(curRows().map(r=>r.equipe));
   $("eq").innerHTML=teams.map(e=>`<button type="button" class="pill${done.has(e)?" done":""}" data-eq="${esc(e)}" aria-pressed="${e===eq}">${esc(e)}</button>`).join("")||`<span class="empty">Aucune équipe : remplissez la page Information.</span>`;
   $("eq-info").textContent=done.size?`· ${done.size}/${teams.length} déjà saisies pour ce voyage (point orange)`:"";
-  const parc=[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
-  if(p&&p.parcelles.length&&!parc.includes(pa))pa="";
+  /* parcelles proposées : celles de la prévision du jour pour ce parcours ; sans prévision, celles du parcours */
+  const pv=parcPrevues(d,prc),fixe=pv.length>0||!!(p&&p.parcelles.length);
+  const parc=pv.length?pv:[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
+  $("pa-info").textContent=pv.length?`· parcelles prévues le ${fd(d)} (page Prévision)`:prc?"· pas de prévision ce jour : toutes les parcelles du parcours":"";
+  if(fixe&&!parc.includes(pa))pa="";
   if(!pa&&parc.length)pa=parc[0];
-  $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(p&&p.parcelles.length?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
+  $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(fixe?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
   $("go").disabled=!canWrite||!!(prc&&(closOf(d,prc,voy)||!vOuvert(d,prc,voy)));
 }
 function drawCrates(){
@@ -1007,6 +1010,9 @@ function cleanPrev(x){x=x||{};const o={date:String(x.date||""),parcours:String(x
   const pc=x.pcts&&typeof x.pcts==="object"?x.pcts:{};for(const k of o.parcelles){const v=Math.round(+pc[k]);if(v>0&&v<100)o.pcts[k]=v} /* % de la parcelle à récolter (absent = 100 %) */
   for(const [k] of PVK)o[k]=dec(x[k]);for(const [k] of PV50)o[k]=dec(x[k]);return o}
 const prevId=p=>`${p.date}_${seg(p.parcours)}_${seg(p.sp||"-")}`;
+/* parcelles prévues (toutes les prévisions du jour pour ce parcours) */
+function parcPrevues(d,code){const m=new Map(prevs.filter(p=>p.date===d).map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))if(p.date===d)m.set(prevId(p),cleanPrev(p));
+  return [...new Set([...m.values()].filter(p=>!p.supprime&&p.parcours===code).flatMap(p=>p.parcelles))].sort(ncmp)}
 function calcPrev(p){
   const P=PVK.reduce((a,[k])=>a+p[k],0),pc={},prev={};for(const [k] of PVK)pc[k]=P?p[k]/P:0;
   const V=p.stun?P/p.stun:0,W=V*p.ssp;for(const [k] of PVK)prev[k]=W*pc[k];
@@ -1019,7 +1025,7 @@ let pvDate=today(),prevs=[],prevUnsub=null,prevDay="";
 function allPrevs(){const m=new Map(prevs.map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))m.set(prevId(p),{...cleanPrev(p),pend:true});
   return [...m.values()].filter(p=>p.date===pvDate&&!p.supprime&&(!monPrc||p.parcours===monPrc)).sort((a,b)=>ncmp(a.parcours,b.parcours)||ncmp(a.sp,b.sp))}
 function subPrev(){if(!db||prevDay===pvDate)return;if(prevUnsub)prevUnsub();prevDay=pvDate;prevs=[];
-  prevUnsub=db.collection("previsions").where("date","==",pvDate).onSnapshot(s=>{prevs=s.docs.map(d=>cleanPrev(d.data()));renderPrev();if(location.hash==="#realisation")renderReal()},()=>{})}
+  prevUnsub=db.collection("previsions").where("date","==",pvDate).onSnapshot(s=>{prevs=s.docs.map(d=>cleanPrev(d.data()));renderPrev();if(location.hash==="#realisation")renderReal();if(location.hash==="#base"||location.hash===""){drawForm();renderCur()}},()=>{})}
 /* récolté dans le tunnel : comme la page Saisie, boutons − et + (1 kg) ; on peut aussi taper les décimales (ex. 12,832) */
 $("pv-kg").innerHTML=PVK.map(([k,l])=>`<div class="crate"><div class="lab"><b>${l}<small>kg récoltés</small></b></div><button type="button" data-pvk="${k}" data-d="-1" aria-label="${l} moins un kg">−</button><input type="text" inputmode="decimal" id="pv-${k}" aria-label="${l} kg récoltés" placeholder="0"><button type="button" class="plus" data-pvk="${k}" data-d="1" aria-label="${l} plus un kg">+</button></div>`).join("")+
   `<div class="tot" style="grid-column:1/-1;margin-top:4px"><small>Total</small><span id="pv-tot">0</span><small>kg récoltés</small></div>`;
@@ -1117,7 +1123,10 @@ function rzAuto(){const code=$("rz-prc").value,r=realDe(code),f=ficheOf(jour,cod
   if(!$("rz-pas").value)$("rz-pas").value=String(passageDefaut(code))}
 /* passage par défaut : celui de la dernière réalisation du parcours (avant ce jour), sinon 1 */
 function passageDefaut(code){let d="",v=1;for(const r of rzHist)if(r.parcours===code&&!r.supprime&&r.date<jour&&r.date>d&&r.passage){d=r.date;v=r.passage}return v}
-function drawRz(){const L=rzParcs();
+/* évite un redessin pendant un redessin (le champ tunnels perd le focus quand il est remplacé) */
+let rzDessin=false;
+function drawRz(){if(rzDessin)return;rzDessin=true;try{const a=document.activeElement;if(a&&$("rz-pcs").contains(a))a.blur();drawRz0()}finally{rzDessin=false}}
+function drawRz0(){const L=rzParcs();
   $("rz-pcs").innerHTML=rzSel.map((x,i)=>{const nb=tunNb(x.pa),T=tunListe(x.tun,nb),sf=tunSurfL(x.pa,T),set=new Set(T);
     return `<div class="crate rz-row"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select data-rzs="${i}" aria-label="Parcelle ${i+1}" style="height:48px;font-size:17px;font-weight:800;padding:0 8px;flex:1;min-width:150px">`+
       [...new Set([x.pa,...L])].filter(v=>v===x.pa||!rzSel.some(y=>y.pa===v)).map(v=>`<option value="${esc(v)}"${v===x.pa?" selected":""}>${esc(v)}${tunNb(v)?" — "+tunNb(v)+" tunnels":""}</option>`).join("")+
@@ -1237,22 +1246,38 @@ function bordsParcours(prcDe){const k=JSON.stringify(prcDe);if(cBordsCache.k===k
       for(let s=0;s<=n;s++){let bord=false;if(s<n){const t=(s+.5)/n,x=a[0]+t*(b[0]-a[0]),y=a[1]+t*(b[1]-a[1]);bord=!(dans(x+nx,y+ny)&&dans(x-nx,y-ny))}
         if(bord&&deb<0)deb=s;if(!bord&&deb>=0){const t0=deb/n,t1=s/n;if((t1-t0)*L>=5)d+=`M${(a[0]+t0*(b[0]-a[0])).toFixed(1)} ${(a[1]+t0*(b[1]-a[1])).toFixed(1)}L${(a[0]+t1*(b[0]-a[0])).toFixed(1)} ${(a[1]+t1*(b[1]-a[1])).toFixed(1)}`;deb=-1}}}}
   cBordsCache={k,d};return d}
-function carteSVG(){const rec=new Map();for(const r of allRz())for(const x of r.parcelles){const T=tunListe(x.tun,tunNb(x.pa));if(T.length)rec.set(x.pa,[...new Set([...(rec.get(x.pa)||[]),...T])].sort((a,b)=>a-b))}
+/* réalisations du passage en cours de chaque parcours, jusqu'au jour affiché.
+   Le passage en cours = celui de la dernière réalisation du parcours ; un nouveau passage remet la carte du parcours à zéro. */
+function passagesEnCours(){const m=new Map(rzHist.map(r=>[realId(r),r]));for(const r of rzList)m.set(realId(r),r);for(const r of pendOf("realisations/"))m.set(realId(r),cleanReal(r));
+  const par={};for(const r of m.values())if(!r.supprime&&r.date<=jour&&(!monPrc||r.parcours===monPrc))(par[r.parcours]=par[r.parcours]||[]).push(r);
+  const out=[];for(const [code,L] of Object.entries(par)){L.sort((a,b)=>a.date<b.date?-1:1);const pas=L[L.length-1].passage||1,R=L.filter(r=>(r.passage||1)===pas);
+    out.push({code,pas,debut:R[0].date,R})}return out.sort((a,b)=>ncmp(a.code,b.code))}
+function carteSVG(){
+  /* pour chaque tunnel : la date de sa dernière récolte dans le passage en cours */
+  const PE=passagesEnCours(),dt={};for(const p of PE)for(const r of p.R)for(const x of r.parcelles)for(const t of tunListe(x.tun,tunNb(x.pa))){(dt[x.pa]=dt[x.pa]||{})[t]=r.date}
+  const pieces=[];for(const [pa,D] of Object.entries(dt)){const g={};for(const [t,d] of Object.entries(D))(g[d]=g[d]||[]).push(+t);for(const [d,T] of Object.entries(g))pieces.push({pa,d,T:T.sort((a,b)=>a-b)})}
   const prcDe={};for(const [c,L] of Object.entries(RESEAU))L.split(" ").forEach(x=>{prcDe[x]={code:c}});
-  const lab=fd(jour).slice(0,5),grp={};let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 10 1270 690" font-family="Arial, Helvetica, sans-serif"><rect x="15" y="10" width="1270" height="690" fill="#fff"/>`;
+  const grp={};let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 10 1270 690" font-family="Arial, Helvetica, sans-serif"><rect x="15" y="10" width="1270" height="690" fill="#fff"/>`;
   const E=Object.entries(CARTE);
   for(const [pa,P] of E){const q=prcDe[pa];h+=`<polygon class="pa" points="${cPts(P)}" fill="#fff" stroke="#94a3b8" stroke-width=".8"><title>${pa}${q?" · "+q.code:""}</title></polygon>`;
     if(q)(grp[q.code]=grp[q.code]||[]).push(cCentre(P))}
   h+=`<path d="${bordsParcours(prcDe)}" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  let nb=0;for(const [pa,T] of rec){for(const Q of cMorceaux(pa,T)){nb++;h+=`<polygon class="rec" points="${cPts(Q)}" fill="#16a34a" stroke="#065f46" stroke-width=".8"/>`}}
-  for(const [pa,P] of Object.entries(CARTE)){const [x,y]=cCentre(P),r=rec.has(pa);h+=`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" font-size="10" font-weight="${r?800:500}" fill="${r?"#fff":"#334155"}" text-anchor="middle" transform="rotate(15.2 ${x.toFixed(1)} ${y.toFixed(1)})">${pa}</text>`}
-  for(const [pa,T] of rec){const last=derniereRecolte(pa,jour),jv=last?Math.max(0,joursEntre(last,jour)-1):null,t=lab+(jv==null?"":` · JV : ${jv}`);
-    for(const Q of cMorceaux(pa,T)){const [x,y]=cCentre(Q);h+=`<text x="${x.toFixed(1)}" y="${(y-12).toFixed(1)}" font-size="13" font-weight="900" fill="#b91c1c" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" transform="rotate(15.2 ${x.toFixed(1)} ${y.toFixed(1)})">${t}</text>`}}
-  for(const [c,L] of Object.entries(grp)){const x=L.reduce((a,p)=>a+p[0],0)/L.length,y=L.reduce((a,p)=>a+p[1],0)/L.length;h+=`<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="30" font-weight="900" fill="#dc2626" fill-opacity=".55" text-anchor="middle">${esc(c)}</text>`}
-  h+=`<text x="1270" y="690" font-size="14" font-weight="800" fill="#0b4a86" text-anchor="end">Parcelles récoltées le ${fd(jour)}</text></svg>`;
-  return {svg:h,nb:rec.size,tun:[...rec.values()].reduce((a,T)=>a+T.length,0)}}
+  const coul=d=>d===jour?["#16a34a","#065f46"]:["#86efac","#15803d"];
+  for(const x of pieces)for(const Q of cMorceaux(x.pa,x.T)){const [f,st]=coul(x.d);h+=`<polygon class="rec" points="${cPts(Q)}" fill="${f}" stroke="${st}" stroke-width=".8"/>`}
+  for(const [pa,P] of E){const [x,y]=cCentre(P),r=dt[pa]&&Object.values(dt[pa]).includes(jour);h+=`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" font-size="10" font-weight="${dt[pa]?800:500}" fill="${r?"#fff":"#334155"}" text-anchor="middle" transform="rotate(15.2 ${x.toFixed(1)} ${y.toFixed(1)})">${pa}</text>`}
+  for(const x of pieces){const last=derniereRecolte(x.pa,x.d),jv=last?Math.max(0,joursEntre(last,x.d)-1):null,t=fd(x.d).slice(0,5)+(jv==null?"":` · JV : ${jv}`);
+    for(const Q of cMorceaux(x.pa,x.T)){const [cx,cy]=cCentre(Q);h+=`<text x="${cx.toFixed(1)}" y="${(cy-12).toFixed(1)}" font-size="12" font-weight="900" fill="${x.d===jour?"#b91c1c":"#7c2d12"}" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" transform="rotate(15.2 ${cx.toFixed(1)} ${cy.toFixed(1)})">${t}</text>`}}
+  const pasDe=Object.fromEntries(PE.map(p=>[p.code,p]));
+  for(const [c,L] of Object.entries(grp)){const x=L.reduce((a,p)=>a+p[0],0)/L.length,y=L.reduce((a,p)=>a+p[1],0)/L.length,pp=pasDe[c];
+    h+=`<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="30" font-weight="900" fill="#dc2626" fill-opacity=".55" text-anchor="middle">${esc(c)}</text>`;
+    if(pp)h+=`<text x="${x.toFixed(0)}" y="${(y+22).toFixed(0)}" font-size="15" font-weight="900" fill="#dc2626" fill-opacity=".75" text-anchor="middle">Passage ${pp.pas}</text>`}
+  h+=`<rect x="20" y="652" width="16" height="12" fill="#16a34a"/><text x="42" y="662" font-size="13" fill="#0f172a">Récolté le ${fd(jour)}</text><rect x="200" y="652" width="16" height="12" fill="#86efac"/><text x="222" y="662" font-size="13" fill="#0f172a">Récolté avant, même passage</text>`;
+  h+=`<text x="1270" y="690" font-size="14" font-weight="800" fill="#0b4a86" text-anchor="end">Passage en cours au ${fd(jour)}</text></svg>`;
+  const auj=pieces.filter(x=>x.d===jour);
+  return {svg:h,PE,nb:new Set(auj.map(x=>x.pa)).size,tun:auj.reduce((a,x)=>a+x.T.length,0)}}
 function drawCarte(){if(!$("r-carte"))return;const c=carteSVG();$("r-carte").innerHTML=c.svg;
-  $("r-carte-info").textContent=c.nb?`${c.nb} parcelle${c.nb>1?"s":""} récoltée${c.nb>1?"s":""} le ${fd(jour)} · ${c.tun} tunnels.`:`Aucune réalisation enregistrée le ${fd(jour)} : enregistrez les parcelles et tunnels réalisés ci-dessus.`}
+  const pas=c.PE.map(p=>`${p.code} : passage ${p.pas} depuis le ${fd(p.debut)}`).join(" · ");
+  $("r-carte-info").textContent=(c.nb?`${c.nb} parcelle${c.nb>1?"s":""} récoltée${c.nb>1?"s":""} le ${fd(jour)} · ${c.tun} tunnels.`:`Aucune réalisation enregistrée le ${fd(jour)}.`)+(pas?" Passage en cours — "+pas+".":"")}
 $("r-carte-img").onclick=async()=>{const c=carteSVG(),img=new Image(),u=URL.createObjectURL(new Blob([c.svg],{type:"image/svg+xml"}));
   await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=u});const cv=document.createElement("canvas");cv.width=2540;cv.height=1380;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
   copierImage(cv,`carte-${jour}.png`,"Carte des parcelles récoltées","Image de la carte")};
@@ -1372,7 +1397,7 @@ function route(){
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
   $("chargement").hidden=true;
-  if(ok==="parametres")drawParams();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){if(jour!==today()){jour=today();subscribe(jour)}pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}if(ok==="base"&&sDay!==today()){sDay=today();subscribe(sDay);drawForm();renderCur()}
+  if(ok==="parametres")drawParams();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){if(jour!==today()){jour=today();subscribe(jour)}pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}if(ok==="base"){if(sDay!==today()){sDay=today();subscribe(sDay)}pvDate=sDay;subPrev();drawForm();renderCur()}
   scrollTo({top:0,behavior:"instant"});
 }
 addEventListener("hashchange",route);
