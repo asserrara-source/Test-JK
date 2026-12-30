@@ -58,6 +58,12 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    match /realisations/{doc} {
+      allow read: if actif();
+      allow create, update: if agent() && prcOk(request.resource.data);
+      allow delete: if admin();
+    }
+
     match /jours/{doc} {
       allow read: if actif();
       allow write: if agent();

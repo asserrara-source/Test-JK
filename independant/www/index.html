@@ -132,6 +132,10 @@ font-size:17px;font-weight:800;cursor:pointer}
 /* ---------- caisses par calibre ---------- */
 .crates{display:grid;gap:10px;margin-top:6px}
 @media(min-width:700px){.crates{grid-template-columns:1fr 1fr}}
+#rz-pcs.crates{grid-template-columns:1fr;max-width:640px}
+.rz-row{display:block!important}.rz-row .tch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rz-row .tch button,.rz-row .rzq{width:auto!important;height:auto!important;grid-area:auto!important;font-size:15px!important}.rz-row .tch button{min-width:44px;min-height:40px;padding:4px 8px;border-radius:10px;border:2px solid var(--line2);background:#fff;font-weight:800;font-size:15px}
+.rz-row .tch button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
 #pv-kg.crates,#pv-pct.crates,#pv-50.crates{grid-template-columns:1fr;max-width:560px} /* prévision : calibres l'un sous l'autre */
 .crate{display:grid;grid-template-columns:1fr 58px 84px 58px;grid-template-areas:"lab moin qty plus";gap:8px;align-items:center;
 padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line2)}
@@ -273,7 +277,7 @@ tr.pct td{color:var(--mute);font-size:13px;font-weight:700;border-top:0;padding-
 th.grp{text-align:center;color:var(--ink);border-bottom:2px solid var(--pri)}
 th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
 .calrow{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;align-items:end;padding-bottom:10px;border-bottom:1px solid var(--line2);margin-bottom:10px}
-@media(max-width:600px){#nav a{font-size:10.5px;letter-spacing:-.3px;padding-left:0;padding-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:600px){#nav a{font-size:9.5px;letter-spacing:-.4px;padding-left:0;padding-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media(max-width:560px){.calrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}.calrow>label:first-child{grid-column:1/-1}}
 </style>
 </head>
@@ -305,6 +309,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
   <a href="#base" data-v="base"><svg class="ico"><use href="#i-edit"/></svg>Saisie</a>
   <a href="#prevision" data-v="prevision"><svg class="ico"><use href="#i-target"/></svg>Prévision</a>
   <a href="#resultat" data-v="resultat"><svg class="ico"><use href="#i-chart"/></svg>Résultats</a>
+  <a href="#realisation" data-v="realisation"><svg class="ico"><use href="#i-check"/></svg>Réalisation</a>
   <a href="#indicateurs" data-v="indicateurs"><svg class="ico"><use href="#i-gauge"/></svg>Indicateurs</a>
   <a href="#parametres" data-v="parametres"><svg class="ico"><use href="#i-gear"/></svg>Réglages</a>
   <a href="#compte" data-v="compte"><svg class="ico"><use href="#i-user"/></svg>Compte</a>
@@ -413,6 +418,34 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 </section>
 
 <!-- ===================== 4. INDICATEURS ===================== -->
+<section id="v-realisation" data-view hidden>
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-check"/></svg><div><h2>Réalisation</h2><span class="ar">الإنجاز</span></div></div>
+    <div class="g3">
+      <label>Date<select id="r-date"></select></label>
+      <label>Parcours<select id="rz-prc"></select></label>
+      <label>Chef secteur<input type="text" id="rz-chef"></label>
+      <label>Effectif (page Information)<input type="text" id="rz-eff" readonly tabindex="-1" style="background:var(--bg);font-weight:800"></label>
+      <label>Tonnage réalisé (kg, page Saisie)<input type="text" id="rz-kg" readonly tabindex="-1" style="background:var(--bg);font-weight:800"></label>
+    </div>
+    <div class="lg">Parcelles réalisées <span class="ar">القطع المنجزة</span> <small id="rz-info"></small></div>
+    <div class="crates" id="rz-pcs"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="rz-add">＋ Ajouter une parcelle</button></div>
+    <button class="go" type="button" id="rz-save"><svg class="ico"><use href="#i-check"/></svg>Enregistrer la réalisation</button>
+  </div>
+  <div class="c">
+    <h3 style="margin-top:0">Réalisations du jour <span class="ar">إنجازات اليوم</span></h3>
+    <div class="scroll"><table id="t-rz"></table></div>
+  </div>
+  <div class="c">
+    <h3 style="margin-top:0">Prévu / réalisé <span class="ar">المتوقع / المنجز</span></h3>
+    <div id="r-kpis"></div>
+    <div class="scroll"><table id="t-real"></table></div>
+    <h4 style="margin-top:18px">Par calibre réel</h4>
+    <div class="scroll"><table id="t-realc"></table></div>
+  </div>
+</section>
+
 <section id="v-indicateurs" data-view hidden>
   <div class="c">
     <div class="hd2"><svg class="ico"><use href="#i-gauge"/></svg><div><h2>Indicateurs</h2><span class="ar">المؤشرات</span></div></div>
@@ -452,7 +485,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="g3" style="margin-top:14px">
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
       <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
-      <label>N° tunnel<input type="text" id="pv-tun" inputmode="numeric"></label>
+      <label>N° tunnel<input type="text" id="pv-tun" inputmode="numeric" placeholder="ex. 5"><small id="pv-tun-info" class="note" style="display:block;margin-top:4px;font-weight:700"></small></label>
       <label>Norme prévue (kg / personne) — calculée<input type="text" id="pv-norme" readonly tabindex="-1" placeholder="heures + kg du tunnel + nb récolteuses" style="background:var(--bg);font-weight:800"></label>
       <label>Norme réelle (kg / personne)<input type="text" id="pv-nreel" inputmode="decimal" placeholder="ex. 50" style="font-weight:800"></label>
     </div>
@@ -966,13 +999,14 @@ function renderSel(){
   const dp=$("d-prc").value;$("d-prc").innerHTML=monPrc?`<option value="${esc(monPrc)}" selected>${esc(monPrc)}</option>`:`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===dp?" selected":""}>${esc(p)}</option>`).join("");
   const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>r.voyage));
   $("d-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===dv?" selected":""}>Voyage ${v}</option>`).join("");
-  $("k-date").innerHTML=$("d-date").innerHTML;const kp=$("k-prc").value;
+  $("k-date").innerHTML=$("d-date").innerHTML;$("r-date").innerHTML=$("d-date").innerHTML;const kp=$("k-prc").value;
   $("k-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===kp?" selected":""}>${esc(p)}</option>`).join("");
 }
-const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderInd();if(location.hash==="#prevision")renderPrev()};
+const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderInd();if(location.hash==="#prevision")renderPrev();if(location.hash==="#realisation")renderReal()};
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
-$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};$("k-prc").onchange=renderInd;
+$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};
+$("r-date").onchange=()=>{jour=$("r-date").value;subscribe(jour);pvDate=jour;subPrev();subRz();render()};$("k-prc").onchange=renderInd;
 
 /* ---------- suppression ---------- */
 document.addEventListener("click",async e=>{
@@ -1054,7 +1088,7 @@ let pvDate=today(),prevs=[],prevUnsub=null,prevDay="";
 function allPrevs(){const m=new Map(prevs.map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))m.set(prevId(p),{...cleanPrev(p),pend:true});
   return [...m.values()].filter(p=>p.date===pvDate&&!p.supprime&&(!monPrc||p.parcours===monPrc)).sort((a,b)=>ncmp(a.parcours,b.parcours)||ncmp(a.sp,b.sp))}
 function subPrev(){if(!db||prevDay===pvDate)return;if(prevUnsub)prevUnsub();prevDay=pvDate;prevs=[];
-  prevUnsub=db.collection("previsions").where("date","==",pvDate).onSnapshot(s=>{prevs=s.docs.map(d=>cleanPrev(d.data()));renderPrev()},()=>{})}
+  prevUnsub=db.collection("previsions").where("date","==",pvDate).onSnapshot(s=>{prevs=s.docs.map(d=>cleanPrev(d.data()));renderPrev();if(location.hash==="#realisation")renderReal()},()=>{})}
 /* récolté dans le tunnel : comme la page Saisie, boutons − et + (1 kg) ; on peut aussi taper les décimales (ex. 12,832) */
 $("pv-kg").innerHTML=PVK.map(([k,l])=>`<div class="crate"><div class="lab"><b>${l}<small>kg récoltés</small></b></div><button type="button" data-pvk="${k}" data-d="-1" aria-label="${l} moins un kg">−</button><input type="text" inputmode="decimal" id="pv-${k}" aria-label="${l} kg récoltés" placeholder="0"><button type="button" class="plus" data-pvk="${k}" data-d="1" aria-label="${l} plus un kg">+</button></div>`).join("")+
   `<div class="tot" style="grid-column:1/-1;margin-top:4px"><small>Total</small><span id="pv-tot">0</span><small>kg récoltés</small></div>`;
@@ -1064,6 +1098,10 @@ $("pv-kg").addEventListener("click",e=>{const b=e.target.closest("[data-pvk]");i
 $("pv-50").innerHTML=PV50.map(([k,l])=>`<div class="crate"><div class="lab"><b>${l}<small>kg pour 50 fruits</small></b></div><button type="button" data-pv5="${k}" data-d="-0.1" aria-label="50 fruits ${l} moins 0,1 kg">−</button><input type="text" inputmode="decimal" id="pv-${k}" data-pv aria-label="Poids de 50 fruits ${l} (kg)" placeholder="0"><button type="button" class="plus" data-pv5="${k}" data-d="0.1" aria-label="50 fruits ${l} plus 0,1 kg">+</button></div>`).join("");
 $("pv-50").addEventListener("click",e=>{const b=e.target.closest("[data-pv5]");if(!b)return;const i=$("pv-"+b.dataset.pv5);
   const v=Math.max(0,Math.round((dec(i.value)+(+b.dataset.d))*1000)/1000);i.value=v?String(v).replace(".",","):"";calcAff()});
+/* surfaces des tunnels par parcelle (fichier « Surface des parcelles par tunnel » : 96 parcelles, 3 982 tunnels) : [surface ha, nombre de tunnels qui se suivent] */
+const TUNNELS={"A03":[[0.030875,1],[0.040625,27]],"A04":[[0.01625,1],[0.040625,26]],"A05":[[0.040625,24],[0.0455,1]],"A06":[[0.014625,1],[0.040625,23]],"A07":[[0.040625,22]],"A08":[[0.040625,21]],"A09":[[0.039,1],[0.040625,19]],"A10":[[0.008125,1],[0.011375,1],[0.01625,1],[0.0195,1],[0.024375,1],[0.027625,1],[0.0325,1],[0.03575,1],[0.040625,10]],"B01":[[0.040625,50]],"B02":[[0.040625,50]],"B03":[[0.040625,50]],"B04":[[0.040625,50]],"B05":[[0.040625,50]],"B06":[[0.040625,50]],"B07":[[0.040625,50]],"B08":[[0.040625,50]],"B09":[[0.040625,50]],"B10":[[0.040625,50]],"B11":[[0.040625,50]],"B12":[[0.008125,1],[0.011375,1],[0.01625,1],[0.021125,1],[0.024375,1],[0.02925,1],[0.0325,1],[0.037375,1],[0.040625,39]],"B13":[[0.0065,1],[0.011375,1],[0.014625,1],[0.0195,1],[0.02275,1],[0.027625,1],[0.030875,1],[0.03575,1],[0.039,1],[0.040625,28]],"B14":[[0.00975,1],[0.013,1],[0.017875,1],[0.021125,1],[0.026,1],[0.030875,1],[0.034125,1],[0.039,1],[0.040625,19]],"B15":[[0.0065,1],[0.00975,1],[0.014625,1],[0.021125,1],[0.02275,1],[0.027625,1],[0.030875,1],[0.03575,1],[0.040625,18]],"C01":[[0.040625,50]],"C02":[[0.040625,50]],"C03":[[0.040625,50]],"C04":[[0.040625,50]],"C05":[[0.040625,50]],"C06":[[0.040625,50]],"C07":[[0.040625,50]],"C08":[[0.040625,50]],"C09":[[0.040625,50]],"C10":[[0.040625,50]],"C11":[[0.040625,50]],"C12":[[0.040625,50]],"C13":[[0.040625,50]],"C14":[[0.040625,50]],"C15":[[0.040625,50]],"C16":[[0.03575,1],[0.040625,49]],"C17":[[0.0065,1],[0.00975,1],[0.014625,1],[0.0195,1],[0.02275,1],[0.027625,1],[0.0325,1],[0.037375,1],[0.040625,39]],"C18":[[0.008125,1],[0.013,1],[0.017875,1],[0.02275,1],[0.026,1],[0.02925,1],[0.03575,1],[0.039,1],[0.040625,29]],"C19":[[0.004875,1],[0.00975,1],[0.014625,1],[0.017875,1],[0.02275,1],[0.026,1],[0.030875,1],[0.03575,1],[0.040625,19]],"C20":[[0.00975,1],[0.014625,1],[0.017875,1],[0.02275,1],[0.027625,1],[0.0325,1],[0.03575,1],[0.040625,9]],"D04":[[0.0065,1],[0.011375,1],[0.01625,1],[0.021125,1],[0.026,1],[0.030875,1],[0.03575,1],[0.039,1],[0.040625,26]],"D05":[[0.037375,1],[0.040625,35]],"D06":[[0.02275,1],[0.026,1],[0.030875,1],[0.03575,1],[0.040625,45]],"D07":[[0.040625,50]],"D08":[[0.040625,50]],"D09":[[0.040625,50]],"D10":[[0.040625,50]],"D11":[[0.040625,50]],"D12":[[0.040625,50]],"D13":[[0.040625,50]],"D14":[[0.040625,50]],"D15":[[0.040625,50]],"D16":[[0.040625,50]],"D17":[[0.040625,50]],"D18":[[0.040625,50]],"D19":[[0.040625,50]],"D20":[[0.040625,50]],"D21":[[0.040625,50]],"D22":[[0.013,1],[0.01625,1],[0.021125,1],[0.026,1],[0.02925,1],[0.034125,1],[0.039,1],[0.040625,41]],"D23":[[0.00975,1],[0.014625,1],[0.0195,1],[0.024375,1],[0.027625,1],[0.03575,1],[0.040625,31]],"D24":[[0.008125,1],[0.013,1],[0.017875,1],[0.021125,4],[0.02275,6],[0.024375,9],[0.026,7]],"E07":[[0.0065,1],[0.011375,1],[0.01625,1],[0.02275,1],[0.027625,1],[0.0325,1],[0.03575,1],[0.040625,4]],"E08":[[0.00975,1],[0.013,1],[0.017875,1],[0.02275,1],[0.02925,1],[0.034125,1],[0.039,1],[0.040625,12]],"E09":[[0.0065,1],[0.011375,1],[0.01625,1],[0.02275,1],[0.027625,1],[0.0325,1],[0.037375,1],[0.040625,21]],"E10":[[0.014625,1],[0.021125,1],[0.027625,1],[0.034125,1],[0.039,1],[0.040625,29]],"E11":[[0.008125,1],[0.014625,1],[0.017875,1],[0.024375,1],[0.02925,1],[0.034125,1],[0.03575,1],[0.040625,36]],"E12":[[0.01625,1],[0.021125,1],[0.027625,1],[0.0325,1],[0.039,1],[0.040625,44]],"E13":[[0.040625,50]],"E14":[[0.040625,50]],"E15":[[0.040625,50]],"E16":[[0.040625,50]],"E17":[[0.040625,50]],"E18":[[0.040625,50]],"E19":[[0.040625,50]],"E20":[[0.040625,50]],"E21":[[0.040625,50]],"E22":[[0.040625,50]],"E23":[[0.040625,50]],"E24":[[0.017875,9],[0.0195,7],[0.021125,6]],"F13":[[0.040625,2],[0.037375,1],[0.030875,1],[0.024375,1],[0.0195,1],[0.013,1],[0.008125,1]],"F14":[[0.040625,9],[0.039,1],[0.034125,1],[0.027625,1],[0.02275,1],[0.017875,1],[0.011375,1],[0.0065,1]],"F15":[[0.040625,17],[0.037375,1],[0.0325,1],[0.026,1],[0.0195,1],[0.014625,1],[0.008125,1]],"F16":[[0.040625,24],[0.039,1],[0.0325,1],[0.026,1],[0.017875,1],[0.00975,1]],"F17":[[0.040625,30],[0.037375,1],[0.02925,1],[0.021125,1],[0.013,1]],"F18":[[0.040625,36],[0.0325,1],[0.026,1],[0.017875,1],[0.00975,1]],"F19":[[0.040625,41],[0.037375,1],[0.02925,1],[0.021125,1],[0.014625,1]],"F20":[[0.040625,47],[0.034125,1],[0.027625,1],[0.0195,1]],"F21":[[0.040625,50]],"F22":[[0.040625,50]],"F23":[[0.040625,50]],"G21":[[0.040625,2],[0.037375,1],[0.02925,1],[0.021125,1],[0.014625,1]],"G22":[[0.040625,8],[0.0325,1],[0.017875,1],[0.011375,1],[0.00975,1]],"G23":[[0.040625,14],[0.039,9],[0.037375,5],[0.02925,1],[0.021125,1],[0.014625,1]]};
+const tunNb=pa=>(TUNNELS[pa]||[]).reduce((a,[,k])=>a+k,0);
+const tunSurf=(pa,t)=>{t=parseInt(t,10);if(!(t>0))return 0;for(const [sf,k] of TUNNELS[String(pa).toUpperCase()]||[]){if(t<=k)return sf;t-=k}return 0};
 /* poids moyen d'un fruit (g) = poids de 50 fruits (kg) ÷ 50 */
 const pMoy=kg=>kg>0?kg/50*1000:0;
 const pvMin=p=>{if(!p.hdeb||!p.hfin)return 0;const [a,b]=p.hdeb.split(":").map(Number),[c,d]=p.hfin.split(":").map(Number),m=c*60+d-(a*60+b);return m>0?m:0};
@@ -1098,7 +1136,7 @@ $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:cfg.prev.heures,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
   ssp:$("pv-ssp").value,nreel:$("pv-nreel").value,stun:$("pv-stun").value||cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
-  $("pv-ssp").value=p.ssp||"";$("pv-stun").value=String(p.stun||cfg.prev.stun).replace(".",",");$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";calcAff()}
+  $("pv-ssp").value=p.ssp||"";$("pv-stun").value=String(p.stun||cfg.prev.stun).replace(".",",");$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";tunAuto();if(p.stun)$("pv-stun").value=String(p.stun).replace(".",",");calcAff()}
 function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q2(p.norme):"";$("pv-tot").textContent=q3(c.P);
   $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
   const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`,ligne=(n,h)=>`<div class="kpis pv-ligne" style="grid-template-columns:repeat(${n},minmax(0,1fr));margin:10px 0 0">${h}</div>`;
@@ -1111,11 +1149,105 @@ function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?
     `<p class="note" style="margin:12px 0 0"><b>Poids moyen d'un fruit</b> = poids de 50 fruits ÷ 50</p>`+
     ligne(4,PV50.map(([k,l])=>kp("Poids moyen "+l,pMoy(p[k])?q1(pMoy(p[k]))+" g":"—")).join("")).replace('class="kpis pv-ligne"','class="kpis pv-ligne pv-l4"');
 }
-$("v-prevision").addEventListener("input",e=>{if(e.target.id!=="pv-date")calcAff()});
+$("v-prevision").addEventListener("input",e=>{if(e.target.id==="pv-par"||e.target.id==="pv-tun")tunAuto();if(e.target.id!=="pv-date")calcAff()});
+/* surface du tunnel : remplie toute seule avec la parcelle de l'échantillon + le N° tunnel (fichier « Surface des parcelles par tunnel ») */
+function tunAuto(){const pa=$("pv-par").value.trim().toUpperCase(),t=$("pv-tun").value.trim(),nb=tunNb(pa),sf=tunSurf(pa,t),i=$("pv-tun-info");
+  if(sf){$("pv-stun").value=String(sf).replace(".",",");i.textContent=`Surface du tunnel : ${String(sf).replace(".",",")} ha`;i.style.color="var(--ok)"}
+  else if(nb&&t){i.textContent=`Tunnel inconnu : ${pa} a les tunnels 1 à ${nb}`;i.style.color="var(--err)"}
+  else i.textContent=nb?`${pa} : tunnels 1 à ${nb}`:"",i.style.color=""}
 function pvDefauts(){const code=$("pv-prc").value,p=prcOf(code),f=ficheOf(pvDate,code)||ficheOf(today(),code);
   $("dl-pvpar").innerHTML=(p?p.parcelles:[]).map(x=>`<option value="${esc(x)}">`).join("");
   if(!$("pv-stun").value)$("pv-stun").value=String(cfg.prev.stun).replace(".",",");
   if(!$("pv-chef").value)$("pv-chef").value=(f&&f.chef)||(p&&p.chef)||"";drawPcs()}
+/* ========== RÉALISATION : prévu (Prévision) / réalisé (Saisie) / effectif présent (Information) ========== */
+const REALC=[["k1620","16-20"],["k1216","12-16"],["k20","+20"]]; /* calibres de la prévision ↔ « calibre réel » des Réglages */
+function realDe(code){const d=jour,l=allRows().filter(r=>r.date===d&&r.parcours===code),f=ficheOf(d,code);
+  const kgC={};for(const [k,lab] of REALC)kgC[k]=cfg.calibres.filter(c=>c.reel===lab).reduce((a,c)=>a+l.reduce((b,r)=>b+n(r.q&&r.q[c.id])*c.kg,0),0);
+  return {kg:l.reduce((a,r)=>a+(+r.kg||0),0),cais:l.reduce((a,r)=>a+n(r.total),0),eff:f?f.equipes.reduce((a,e)=>a+n(e.effectif),0):0,eq:f?f.equipes.length:0,kgC}}
+/* ---------- formulaire de réalisation : parcelles réalisées + tunnels récoltés ---------- */
+/* tunnels : texte « 1-20, 25 » → liste triée, limitée aux tunnels de la parcelle */
+const tunListe=(txt,max)=>{const o=new Set();for(const part of String(txt||"").split(/[,;\s]+/)){const m=part.match(/^(\d+)(?:-(\d+))?$/);if(!m)continue;let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let t=a;t<=b&&t<=(max||999);t++)if(t>0)o.add(t)}return [...o].sort((x,y)=>x-y)};
+const tunTexte=L=>{const o=[];for(let i=0;i<L.length;i++){let j=i;while(j+1<L.length&&L[j+1]===L[j]+1)j++;o.push(i===j?String(L[i]):L[i]+"-"+L[j]);i=j}return o.join(", ")};
+const tunSurfL=(pa,L)=>L.reduce((a,t)=>a+tunSurf(pa,t),0);
+const cleanReal=x=>{x=x||{};return {date:String(x.date||""),parcours:String(x.parcours||"").trim().toUpperCase(),chef:String(x.chef||"").slice(0,60),eff:n(x.eff),kg:Math.round(dec(x.kg)*1000)/1000,
+  parcelles:(Array.isArray(x.parcelles)?x.parcelles:[]).slice(0,40).map(y=>({pa:String(y.pa||"").trim().toUpperCase().slice(0,12),tun:tunTexte(tunListe(y.tun,tunNb(String(y.pa||"").toUpperCase())||999))})).filter(y=>y.pa),
+  par:String(x.par||""),ts:+x.ts||0,supprime:!!x.supprime}};
+const realId=r=>`${r.date}_${seg(r.parcours)}`;
+let rzSel=[],rzDay="",rzList=[],rzUnsub=null;
+function subRz(){if(!db||rzDay===jour)return;if(rzUnsub)rzUnsub();rzDay=jour;rzList=[];
+  rzUnsub=db.collection("realisations").where("date","==",jour).onSnapshot(s=>{rzList=s.docs.map(d=>cleanReal(d.data()));if(location.hash==="#realisation")renderReal()},()=>{})}
+function allRz(){const m=new Map(rzList.map(r=>[realId(r),r]));for(const r of pendOf("realisations/"))if(r.date===jour)m.set(realId(r),{...cleanReal(r),pend:true});return [...m.values()].filter(r=>!r.supprime&&(!monPrc||r.parcours===monPrc)).sort((a,b)=>ncmp(a.parcours,b.parcours))}
+const rzParcs=()=>{const p=prcOf($("rz-prc").value);return p?p.parcelles.map(x=>String(x).toUpperCase()):[]};
+function rzAuto(){const code=$("rz-prc").value,r=realDe(code),f=ficheOf(jour,code),p=prcOf(code);
+  $("rz-eff").value=r.eff?String(r.eff):"—";$("rz-kg").value=r.kg?q0(r.kg):"0";
+  if(!$("rz-chef").value)$("rz-chef").value=(f&&f.chef)||(p&&p.chef)||""}
+function drawRz(){const L=rzParcs();
+  $("rz-pcs").innerHTML=rzSel.map((x,i)=>{const nb=tunNb(x.pa),T=tunListe(x.tun,nb),sf=tunSurfL(x.pa,T),set=new Set(T);
+    return `<div class="crate rz-row"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select data-rzs="${i}" aria-label="Parcelle ${i+1}" style="height:48px;font-size:17px;font-weight:800;padding:0 8px;flex:1;min-width:150px">`+
+      [...new Set([x.pa,...L])].filter(v=>v===x.pa||!rzSel.some(y=>y.pa===v)).map(v=>`<option value="${esc(v)}"${v===x.pa?" selected":""}>${esc(v)}${tunNb(v)?" — "+tunNb(v)+" tunnels":""}</option>`).join("")+
+      `</select><button type="button" data-rzr="${i}" style="all:unset;cursor:pointer;color:var(--err);font-size:14px;font-weight:800;text-decoration:underline">✕ Retirer</button></div>`+
+      `<label style="margin-top:10px">Tunnels récoltés (ex. 1-20, 25)<input type="text" data-rzt="${i}" value="${esc(tunTexte(T))}" inputmode="numeric" placeholder="ex. 1-20"></label>`+
+      `<div class="row" style="margin-top:8px;gap:6px"><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="tous" style="min-height:40px;padding:4px 10px">Tous (1-${nb})</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="m1" style="min-height:40px;padding:4px 10px">1re moitié</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="m2" style="min-height:40px;padding:4px 10px">2e moitié</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="aucun" style="min-height:40px;padding:4px 10px">Aucun</button></div>`+
+      `<div class="tch">${Array.from({length:nb},(_,k)=>`<button type="button" data-rzc="${i}" data-t="${k+1}" aria-pressed="${set.has(k+1)}">${k+1}</button>`).join("")}</div>`+
+      `<small data-rzh="${i}" style="display:block;margin-top:8px;font-size:14px;font-weight:800;color:var(--mute)">${T.length} tunnel${T.length>1?"s":""} sur ${nb} · ${q3(sf)} ha</small></div>`}).join("")+
+    (rzSel.length?"":`<p class="note" style="margin:0">Aucune parcelle. Appuyez sur « Ajouter une parcelle ».</p>`);
+  $("rz-add").disabled=!L.some(v=>!rzSel.some(y=>y.pa===v));rzInfo()}
+function rzInfo(){let nt=0,sf=0;for(const x of rzSel){const T=tunListe(x.tun,tunNb(x.pa));nt+=T.length;sf+=tunSurfL(x.pa,T)}$("rz-info").textContent=rzSel.length?`· ${rzSel.length} parcelle${rzSel.length>1?"s":""} · ${nt} tunnels · ${q3(sf)} ha`:""}
+$("rz-pcs").addEventListener("click",e=>{const r=e.target.closest("[data-rzr]");if(r){rzSel.splice(+r.dataset.rzr,1);drawRz();return}
+  const q=e.target.closest("[data-rzq]");if(q){const x=rzSel[+q.dataset.rzq],nb=tunNb(x.pa),h=Math.ceil(nb/2);x.tun=q.dataset.q==="tous"?`1-${nb}`:q.dataset.q==="m1"?`1-${h}`:q.dataset.q==="m2"?`${h+1}-${nb}`:"";drawRz();return}
+  const c=e.target.closest("[data-rzc]");if(c){const x=rzSel[+c.dataset.rzc],T=new Set(tunListe(x.tun,tunNb(x.pa))),t=+c.dataset.t;T.has(t)?T.delete(t):T.add(t);x.tun=tunTexte([...T].sort((a,b)=>a-b));drawRz()}});
+$("rz-pcs").addEventListener("change",e=>{const s=e.target.closest("[data-rzs]");if(s){rzSel[+s.dataset.rzs]={pa:s.value,tun:""};drawRz();return}
+  const t=e.target.closest("[data-rzt]");if(t){const x=rzSel[+t.dataset.rzt];x.tun=tunTexte(tunListe(t.value,tunNb(x.pa)));drawRz()}});
+$("rz-pcs").addEventListener("input",e=>{const t=e.target.closest("[data-rzt]");if(!t)return;const i=+t.dataset.rzt,x=rzSel[i],T=tunListe(t.value,tunNb(x.pa));x.tun=t.value;
+  $("rz-pcs").querySelectorAll(`[data-rzc="${i}"]`).forEach(b=>b.setAttribute("aria-pressed",String(T.includes(+b.dataset.t))));
+  const h=$("rz-pcs").querySelector(`[data-rzh="${i}"]`);if(h)h.textContent=`${T.length} tunnel${T.length>1?"s":""} sur ${tunNb(x.pa)} · ${q3(tunSurfL(x.pa,T))} ha`;rzInfo()});
+$("rz-add").onclick=()=>{const v=rzParcs().find(x=>!rzSel.some(y=>y.pa===x));if(!v)return flash("Toutes les parcelles du parcours sont déjà ajoutées.","info");rzSel=[...rzSel,{pa:v,tun:""}];drawRz()};
+$("rz-prc").onchange=()=>{rzSel=[];$("rz-chef").value="";const r=allRz().find(x=>x.parcours===$("rz-prc").value);if(r)rzRemplir(r);else{rzAuto();drawRz()}};
+function rzRemplir(r){$("rz-prc").value=r.parcours;$("rz-chef").value=r.chef;rzSel=r.parcelles.map(x=>({...x}));rzAuto();drawRz()}
+$("rz-save").onclick=()=>{if(!canWrite)return flash("Accès en lecture seule.","err");
+  const code=$("rz-prc").value;if(!code)return flash("Choisissez le parcours.","err");if(monPrc&&code!==monPrc)return flash("Vous ne pouvez saisir que le parcours "+monPrc+".","err");
+  const ps=rzSel.map(x=>({pa:x.pa,tun:tunTexte(tunListe(x.tun,tunNb(x.pa)))}));if(!ps.length)return flash("Ajoutez au moins une parcelle réalisée.","err");
+  const vide=ps.find(x=>!x.tun);if(vide)return flash(`Choisissez les tunnels récoltés de ${vide.pa}.`,"err");
+  const rr=realDe(code),o=cleanReal({date:jour,parcours:code,chef:$("rz-chef").value,eff:rr.eff,kg:rr.kg,parcelles:ps,par:meId,ts:Date.now()});
+  queue("realisations/"+realId(o),o);subRz();renderReal();
+  const nt=ps.reduce((a,x)=>a+tunListe(x.tun,tunNb(x.pa)).length,0);flash(`Réalisation ${code} du ${fd(jour)} : ${ps.length} parcelle${ps.length>1?"s":""}, ${nt} tunnels, ${q0(o.kg)} kg.`,"ok")};
+$("t-rz").addEventListener("click",async e=>{const m=e.target.closest("[data-rzm]"),d=e.target.closest("[data-rzd]");
+  if(m){const r=allRz().find(x=>realId(x)===m.dataset.rzm);if(r){rzRemplir(r);$("r-date").scrollIntoView({behavior:"smooth",block:"center"})}}
+  if(d&&canAdmin){const r=allRz().find(x=>realId(x)===d.dataset.rzd);if(!r||!await ask(`Supprimer la réalisation ${r.parcours} du ${fd(r.date)} ?`))return;
+    queue("realisations/"+realId(r),{...cleanReal(r),supprime:true,par:meId,ts:Date.now()});renderReal();flash("Réalisation supprimée.","ok")}});
+function drawRzTable(){const L=allRz();
+  if(!L.length){$("t-rz").innerHTML=`<tbody><tr><td class="empty">Aucune réalisation pour cette date.</td></tr></tbody>`;return}
+  const act=r=>`<td><button type="button" class="btn ghost" data-rzm="${esc(realId(r))}" style="min-height:40px;padding:6px 10px">Modifier</button>${canAdmin?` <button type="button" class="btn ghost" data-rzd="${esc(realId(r))}" style="min-height:40px;padding:6px 10px">Supprimer</button>`:""}</td>`;
+  const info=r=>{let nt=0,sf=0;const t=r.parcelles.map(x=>{const T=tunListe(x.tun,tunNb(x.pa)),s=tunSurfL(x.pa,T);nt+=T.length;sf+=s;return `<b>${esc(x.pa)}</b> : tunnels ${esc(x.tun)} (${T.length} · ${q3(s)} ha)`});return {t,nt,sf}};
+  let TT={eff:0,kg:0,nt:0,sf:0};
+  $("t-rz").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Chef secteur</th><th>Effectif</th><th>Tonnage (kg)</th><th style="text-align:left">Parcelles réalisées</th><th>Tunnels</th><th>Surface réalisée (ha)</th><th>Kg/ha réalisé</th><th></th></tr></thead><tbody>`+
+    L.map(r=>{const x=info(r);TT.eff+=r.eff;TT.kg+=r.kg;TT.nt+=x.nt;TT.sf+=x.sf;return `<tr><td class="g"><b>${esc(r.parcours)}</b>${r.pend?" ⏳":""}</td><td>${esc(r.chef)}</td><td><b>${r.eff||"—"}</b></td><td><b>${q0(r.kg)}</b></td><td style="text-align:left;white-space:normal;min-width:14em">${x.t.join("<br>")}</td><td>${x.nt}</td><td>${q3(x.sf)}</td><td>${x.sf?q0(r.kg/x.sf):"—"}</td>${act(r)}</tr>`}).join("")+
+    `</tbody><tfoot><tr><td class="g">Total</td><td></td><td>${TT.eff||""}</td><td>${q0(TT.kg)}</td><td></td><td>${TT.nt}</td><td>${q3(TT.sf)}</td><td>${TT.sf?q0(TT.kg/TT.sf):""}</td><td></td></tr></tfoot>`}
+function renderRzForm(){const codes=monPrc?[monPrc]:cfg.parcours.map(p=>p.code),cur=$("rz-prc").value;
+  $("rz-prc").innerHTML=codes.map(c=>`<option value="${esc(c)}"${c===cur?" selected":""}>${esc(c)}</option>`).join("");if(!$("rz-prc").value&&codes.length)$("rz-prc").value=codes[0];
+  if(cur!==$("rz-prc").value||rzFormDay!==jour){rzFormDay=jour;rzSel=[];$("rz-chef").value=""}
+  if(!rzSel.length){const r=allRz().find(x=>x.parcours===$("rz-prc").value);if(r){rzRemplir(r);$("rz-save").disabled=!canWrite;return}}
+  rzAuto();drawRz();$("rz-save").disabled=!canWrite;$("rz-add").disabled=$("rz-add").disabled||!canWrite}
+let rzFormDay="";
+function renderReal(){
+  if(!$("r-date"))return;$("r-date").value=jour;renderRzForm();drawRzTable();
+  const P=prevs.filter(p=>p.date===jour&&!p.supprime&&(!monPrc||p.parcours===monPrc)),pend=pendOf("previsions/").filter(p=>p.date===jour).map(cleanPrev);
+  const mp=new Map(P.map(p=>[prevId(p),p]));for(const p of pend)mp.set(prevId(p),p);const L=[...mp.values()].filter(p=>!p.supprime&&(!monPrc||p.parcours===monPrc));
+  const codes=[...new Set([...L.map(p=>p.parcours),...prcsOfDay(jour)])].filter(c=>c&&(!monPrc||c===monPrc)).sort(ncmp);
+  const pct=(a,b)=>b>0?q0(a/b*100)+" %":"—",ec=(a,b)=>{if(!b)return "—";const e=a-b;return `<span style="color:${e>=0?"var(--ok)":"var(--err)"};font-weight:800">${e>=0?"+":"−"}${q0(Math.abs(e))}</span>`};
+  const lignes=codes.map(code=>{const pv=L.filter(p=>p.parcours===code).map(calcPrev),r=realDe(code);
+    const pr={W:pv.reduce((a,c)=>a+c.W,0),cais:pv.reduce((a,c)=>a+c.cais,0),eff:pv.reduce((a,c)=>a+Math.round(c.eff),0),eq:pv.reduce((a,c)=>a+c.eq,0),kgC:{}};
+    for(const [k] of REALC)pr.kgC[k]=pv.reduce((a,c)=>a+(c.prev[k]||0),0);return {code,pr,r}});
+  const T={pW:0,rW:0,pC:0,rC:0,pE:0,rE:0,pK:{},rK:{}};for(const x of lignes){T.pW+=x.pr.W;T.rW+=x.r.kg;T.pC+=x.pr.cais;T.rC+=x.r.cais;T.pE+=x.pr.eff;T.rE+=x.r.eff;for(const [k] of REALC){T.pK[k]=(T.pK[k]||0)+x.pr.kgC[k];T.rK[k]=(T.rK[k]||0)+x.r.kgC[k]}}
+  const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`;
+  $("r-kpis").innerHTML=`<div class="kpis pv-ligne" style="grid-template-columns:repeat(3,minmax(0,1fr))">${kp("Prévu",q0(T.pW)+" kg")+kp("Réalisé",q0(T.rW)+" kg","a")+kp("Réalisation",pct(T.rW,T.pW))}</div>`;
+  if(!lignes.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune prévision ni saisie pour cette date.</td></tr></tbody>`;$("t-realc").innerHTML="";return}
+  $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Prévu (kg)</th><th>Réalisé (kg)</th><th>Écart (kg)</th><th>Réalisation</th><th>Caisses prévues</th><th>Caisses réalisées</th><th>Effectif prévu</th><th>Effectif présent</th><th>Écart effectif</th></tr></thead><tbody>`+
+    lignes.map(({code,pr,r})=>`<tr><td class="g"><b>${esc(code)}</b></td><td>${pr.W?q0(pr.W):"—"}</td><td><b>${q0(r.kg)}</b></td><td>${ec(r.kg,pr.W)}</td><td><b>${pct(r.kg,pr.W)}</b></td><td>${pr.cais?q0(pr.cais):"—"}</td><td>${q0(r.cais)}</td><td>${pr.eff||"—"}</td><td>${r.eff||"—"}</td><td>${r.eff&&pr.eff?ec(r.eff,pr.eff):"—"}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td class="g">Total</td><td>${q0(T.pW)}</td><td>${q0(T.rW)}</td><td>${ec(T.rW,T.pW)}</td><td>${pct(T.rW,T.pW)}</td><td>${q0(T.pC)}</td><td>${q0(T.rC)}</td><td>${T.pE||""}</td><td>${T.rE||""}</td><td>${T.rE&&T.pE?ec(T.rE,T.pE):""}</td></tr></tfoot>`;
+  $("t-realc").innerHTML=`<thead><tr><th class="g">Parcours</th>${REALC.map(([,l])=>`<th>Prévu ${l}</th><th>Réalisé ${l}</th><th>${l} %</th>`).join("")}</tr></thead><tbody>`+
+    lignes.map(({code,pr,r})=>`<tr><td class="g"><b>${esc(code)}</b></td>${REALC.map(([k])=>`<td>${pr.kgC[k]?q0(pr.kgC[k]):"—"}</td><td><b>${q0(r.kgC[k])}</b></td><td>${pct(r.kgC[k],pr.kgC[k])}</td>`).join("")}</tr>`).join("")+
+    `</tbody><tfoot><tr><td class="g">Total</td>${REALC.map(([k])=>`<td>${q0(T.pK[k]||0)}</td><td>${q0(T.rK[k]||0)}</td><td>${pct(T.rK[k]||0,T.pK[k]||0)}</td>`).join("")}</tr></tfoot>`}
 /* besoin de matériel (par parcours) : carafes = effectif × 3 ; tamis 12-16, tamis 16-20, seaux CAT 2, chariots = effectif ;
    étiquettes 16-20 = (prévu 16-20 kg ÷ 3) + 15 % */
 const PV_ETIQ_MARGE=0.15;
@@ -1164,7 +1296,7 @@ $("pv-save").onclick=()=>{
   if(monPrc&&p.parcours!==monPrc)return flash("Vous ne pouvez saisir que le parcours "+monPrc+".","err");
   if(!p.ssp)return flash("Choisissez les parcelles à récolter, ou indiquez la surface à récolter (ha).","err");
   if(p.hdeb&&p.hfin&&p.hfin<=p.hdeb)return flash("L'heure de fin doit être après l'heure de début.","err");
-  if(!p.stun)return flash("Surface du tunnel récolté manquante : à régler dans Réglages.","err");
+  if(!p.stun)return flash("Indiquez la surface du tunnel récolté (ou la parcelle de l'échantillon et le N° tunnel).","err");
   const c=calcPrev(p);if(!c.P)return flash("Entrez les kg récoltés dans le tunnel (au moins un calibre).","err");
   if(!p.nreel)return flash("Indiquez la norme réelle (kg par personne) : l'effectif est calculé avec elle.","err");
   const o={...p};delete o.pend;
@@ -1228,11 +1360,11 @@ $("x-tout").onclick=()=>exportXlsx(true);
 /* ---------- navigation ---------- */
 function route(){
   const v=(location.hash||"").slice(1);
-  const ok=["information","base","prevision","resultat","indicateurs","parametres","compte"].includes(v)?v:(allFiches().some(f=>f.date===today())?"base":"information");
+  const ok=["information","base","prevision","resultat","realisation","indicateurs","parametres","compte"].includes(v)?v:(allFiches().some(f=>f.date===today())?"base":"information");
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
   $("chargement").hidden=true;
-  if(ok==="parametres")drawParams();if(ok==="compte")drawCompte();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="information"){iDirty=false;renderInfo()}
+  if(ok==="parametres")drawParams();if(ok==="compte")drawCompte();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}
   scrollTo({top:0,behavior:"instant"});
 }
 addEventListener("hashchange",route);
