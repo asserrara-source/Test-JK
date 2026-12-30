@@ -421,7 +421,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
   <div class="c">
     <div class="hd2"><svg class="ico"><use href="#i-check"/></svg><div><h2>Réalisation</h2><span class="ar">الإنجاز</span></div></div>
     <div class="g3">
-      <label>Date<select id="r-date"></select></label>
+      <label>Date<input type="date" id="r-date"></label>
       <label>Parcours<select id="rz-prc"></select></label>
       <label>Chef secteur<input type="text" id="rz-chef"></label>
       <label>Effectif (page Information)<input type="text" id="rz-eff" readonly tabindex="-1" style="background:var(--bg);font-weight:800"></label>
@@ -918,14 +918,14 @@ function renderSel(){
   const dp=$("d-prc").value;$("d-prc").innerHTML=monPrc?`<option value="${esc(monPrc)}" selected>${esc(monPrc)}</option>`:`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===dp?" selected":""}>${esc(p)}</option>`).join("");
   const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>r.voyage));
   $("d-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===dv?" selected":""}>Voyage ${v}</option>`).join("");
-  $("k-date").innerHTML=$("d-date").innerHTML;$("r-date").innerHTML=$("d-date").innerHTML;const kp=$("k-prc").value;
+  $("k-date").innerHTML=$("d-date").innerHTML;const kp=$("k-prc").value;
   $("k-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===kp?" selected":""}>${esc(p)}</option>`).join("");
 }
 const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderInd();if(location.hash==="#prevision")renderPrev();if(location.hash==="#realisation")renderReal()};
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
 $("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};
-$("r-date").onchange=()=>{jour=$("r-date").value;subscribe(jour);pvDate=jour;subPrev();subRz();render()};$("k-prc").onchange=renderInd;
+$("r-date").onchange=()=>{if(!$("r-date").value)return;jour=$("r-date").value;subscribe(jour);pvDate=jour;subPrev();subRz();render()};$("k-prc").onchange=renderInd;
 
 /* ---------- suppression ---------- */
 document.addEventListener("click",async e=>{
@@ -1093,7 +1093,9 @@ const cleanReal=x=>{x=x||{};return {date:String(x.date||""),parcours:String(x.pa
   par:String(x.par||""),ts:+x.ts||0,supprime:!!x.supprime}};
 const realId=r=>`${r.date}_${seg(r.parcours)}`;
 let rzSel=[],rzDay="",rzList=[],rzUnsub=null;
-function subRz(){if(!db||rzDay===jour)return;if(rzUnsub)rzUnsub();rzDay=jour;rzList=[];
+let rzHist=[],rzHistOk=false;
+function chargeHist(){if(!db)return;db.collection("realisations").get().then(s=>{rzHist=s.docs.map(d=>cleanReal(d.data()));rzHistOk=true;if(location.hash==="#realisation")renderReal()}).catch(()=>{})}
+function subRz(){if(!rzHistOk)chargeHist();if(!db||rzDay===jour)return;if(rzUnsub)rzUnsub();rzDay=jour;rzList=[];
   rzUnsub=db.collection("realisations").where("date","==",jour).onSnapshot(s=>{rzList=s.docs.map(d=>cleanReal(d.data()));if(location.hash==="#realisation")renderReal()},()=>{})}
 function allRz(){const m=new Map(rzList.map(r=>[realId(r),r]));for(const r of pendOf("realisations/"))if(r.date===jour)m.set(realId(r),{...cleanReal(r),pend:true});return [...m.values()].filter(r=>!r.supprime&&(!monPrc||r.parcours===monPrc)).sort((a,b)=>ncmp(a.parcours,b.parcours))}
 const rzParcs=()=>{const p=prcOf($("rz-prc").value);return p?p.parcelles.map(x=>String(x).toUpperCase()):[]};
@@ -1141,7 +1143,7 @@ $("rz-save").onclick=()=>{if(!canWrite)return flash("Accès en lecture seule.","
   const ps=rzSel.map(x=>({pa:x.pa,tun:tunTexte(tunListe(x.tun,tunNb(x.pa)))}));if(!ps.length)return flash("Ajoutez au moins une parcelle réalisée.","err");
   const vide=ps.find(x=>!x.tun);if(vide)return flash(`Choisissez les tunnels récoltés de ${vide.pa}.`,"err");
   const rr=realDe(code),o=cleanReal({date:jour,parcours:code,chef:$("rz-chef").value,eff:rr.eff,kg:rr.kg,parcelles:ps,par:meId,ts:Date.now()});
-  queue("realisations/"+realId(o),o);subRz();renderReal();
+  queue("realisations/"+realId(o),o);rzHist=[...rzHist.filter(r=>realId(r)!==realId(o)),o];subRz();renderReal();
   const nt=ps.reduce((a,x)=>a+tunListe(x.tun,tunNb(x.pa)).length,0);flash(`Réalisation ${code} du ${fd(jour)} : ${ps.length} parcelle${ps.length>1?"s":""}, ${nt} tunnels, ${q0(o.kg)} kg.`,"ok")};
 $("t-rz").addEventListener("click",async e=>{const m=e.target.closest("[data-rzm]"),d=e.target.closest("[data-rzd]");
   if(m){const r=allRz().find(x=>realId(x)===m.dataset.rzm);if(r){rzRemplir(r);$("r-date").scrollIntoView({behavior:"smooth",block:"center"})}}
@@ -1165,24 +1167,29 @@ let rzFormDay="";
 function rapportReal(){const R=new Map(allRz().map(r=>[r.parcours,r]));
   const codes=[...new Set([...prcsOfDay(jour),...R.keys()])].filter(c=>c&&(!monPrc||c===monPrc)).sort(ncmp);
   return codes.map(code=>{const r=realDe(code),z=R.get(code),sf=z?z.parcelles.reduce((a,x)=>a+tunSurfL(x.pa,tunListe(x.tun,tunNb(x.pa))),0):0;
-    return {code,kg:r.kg,eff:r.eff,sf,kgC:r.kgC}})}
+    const pp=z?z.parcelles.map(x=>({pa:x.pa,s:tunSurfL(x.pa,tunListe(x.tun,tunNb(x.pa)))})).sort((a,b)=>b.s-a.s)[0]:null,last=pp?derniereRecolte(pp.pa,jour):"";
+    return {code,kg:r.kg,eff:r.eff,sf,kgC:r.kgC,pa:pp?pp.pa:"",last,jv:last?joursEntre(last,jour)+1:0}})}
+/* dernière récolte d'une parcelle : la date la plus récente, avant ce jour, où elle figure dans une réalisation (tunnels choisis) */
+function derniereRecolte(pa,avant){const m=new Map(rzHist.map(r=>[realId(r),r]));for(const r of pendOf("realisations/"))m.set(realId(r),cleanReal(r));
+  let d="";for(const r of m.values())if(!r.supprime&&r.date<avant&&r.date>d&&r.parcelles.some(x=>x.pa===pa&&x.tun))d=r.date;return d}
+const joursEntre=(a,b)=>Math.round((Date.UTC(...b.split("-").map((v,i)=>i===1?v-1:+v))-Date.UTC(...a.split("-").map((v,i)=>i===1?v-1:+v)))/864e5);
 const RPC=[["k20","+20"],["k1620","16-20"],["k1216","12-16"]];
 function renderReal(){
-  if(!$("r-date"))return;$("r-date").value=jour;renderRzForm();drawRzTable();
+  if(!$("r-date"))return;$("r-date").value=jour;$("r-date").max=today();renderRzForm();drawRzTable();
   const L=rapportReal(),pct=(a,b)=>b>0?q1(a/b*100)+" %":"—";
   if(!L.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;$("r-img").disabled=true;return}
   $("r-img").disabled=false;
   const T={kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
-  const ligne=(x,tot)=>`<td>${tot?"<b>"+q0(x.kg)+"</b>":q0(x.kg)}</td><td>${x.eff||"—"}</td><td><b>${x.eff?q1(x.kg/x.eff):"—"}</b></td><td>${x.sf?q3(x.sf):"—"}</td><td><b>${x.sf?q0(x.kg/x.sf):"—"}</b></td>`+RPC.map(([k])=>`<td>${pct(x.kgC[k],x.kg)}</td>`).join("");
-  $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Tonnage réalisé (kg)</th><th>Effectif</th><th>Rendement (kg/pers.)</th><th>Surface réalisée (ha)</th><th>Rendement surface (kg/ha)</th>${RPC.map(([,l])=>`<th>% ${l}</th>`).join("")}</tr></thead><tbody>`+
+  const ligne=(x,tot)=>`<td>${tot?"<b>"+q0(x.kg)+"</b>":q0(x.kg)}</td><td>${x.eff||"—"}</td><td><b>${x.eff?q1(x.kg/x.eff):"—"}</b></td><td>${x.sf?q3(x.sf):"—"}</td><td><b>${x.sf?q0(x.kg/x.sf):"—"}</b></td>`+(tot?`<td></td><td></td><td></td>`:`<td>${esc(x.pa||"—")}</td><td>${x.last?fd(x.last):"—"}</td><td><b>${x.jv||"—"}</b></td>`)+RPC.map(([k])=>`<td>${pct(x.kgC[k],x.kg)}</td>`).join("");
+  $("t-real").innerHTML=`<thead><tr><th class="g">Parcours</th><th>Tonnage réalisé (kg)</th><th>Effectif</th><th>Rendement (kg/pers.)</th><th>Surface réalisée (ha)</th><th>Rendement surface (kg/ha)</th><th>Parcelle principale</th><th>Dernière récolte</th><th>Jours vides</th>${RPC.map(([,l])=>`<th>% ${l}</th>`).join("")}</tr></thead><tbody>`+
     L.map(x=>`<tr><td class="g"><b>${esc(x.code)}</b></td>${ligne(x)}</tr>`).join("")+`</tbody><tfoot><tr><td class="g">Total</td>${ligne(T,1)}</tr></tfoot>`}
 /* image du rapport : dessinée sur un canvas, puis copiée (ou partagée / téléchargée) */
 function imageRapport(){const L=rapportReal(),T={code:"Total",kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T.eff+=x.eff;T.sf+=x.sf;for(const [k] of RPC)T.kgC[k]=(T.kgC[k]||0)+x.kgC[k]}
-  const pct=(a,b)=>b>0?q1(a/b*100)+" %":"—",H=["Parcours","Tonnage (kg)","Effectif","Rdt (kg/pers.)","Surface (ha)","Rdt (kg/ha)",...RPC.map(([,l])=>"% "+l)];
-  const cel=x=>[x.code,q0(x.kg),x.eff?String(x.eff):"—",x.eff?q1(x.kg/x.eff):"—",x.sf?q3(x.sf):"—",x.sf?q0(x.kg/x.sf):"—",...RPC.map(([k])=>pct(x.kgC[k],x.kg))];
-  const rows=[...L.map(cel),cel(T)],sc=2,W=[110,130,95,130,115,115,95,95,95],rh=38,top=86,w=W.reduce((a,b)=>a+b,0)+40,h=top+rh*(rows.length+1)+40;
+  const pct=(a,b)=>b>0?q1(a/b*100)+" %":"—",H=["Parcours","Tonnage (kg)","Effectif","Rdt (kg/pers.)","Surface (ha)","Rdt (kg/ha)","Parcelle","Dern. récolte","Jours vides",...RPC.map(([,l])=>"% "+l)];
+  const cel=x=>[x.code,q0(x.kg),x.eff?String(x.eff):"—",x.eff?q1(x.kg/x.eff):"—",x.sf?q3(x.sf):"—",x.sf?q0(x.kg/x.sf):"—",x.code==="Total"?"":x.pa||"—",x.code==="Total"?"":x.last?fd(x.last):"—",x.code==="Total"?"":x.jv?String(x.jv):"—",...RPC.map(([k])=>pct(x.kgC[k],x.kg))];
+  const rows=[...L.map(cel),cel(T)],sc=2,W=[110,130,95,130,115,115,95,125,105,95,95,95],rh=38,top=86,w=W.reduce((a,b)=>a+b,0)+40,h=top+rh*(rows.length+1)+40;
   const c=document.createElement("canvas");c.width=w*sc;c.height=h*sc;const g=c.getContext("2d");g.scale(sc,sc);g.fillStyle="#fff";g.fillRect(0,0,w,h);
-  g.fillStyle="#0b4a86";g.font="800 22px system-ui,sans-serif";g.fillText("Rapport de réalisation — "+fd(jour),20,36);g.fillStyle="#475569";g.font="600 14px system-ui,sans-serif";g.fillText("Tonnage : page Saisie · Effectif : page Information · Surface : tunnels réalisés",20,60);
+  g.fillStyle="#0b4a86";g.font="800 22px system-ui,sans-serif";g.fillText("Rapport de réalisation — "+fd(jour),20,36);g.fillStyle="#475569";g.font="600 14px system-ui,sans-serif";g.fillText("Tonnage : page Saisie · Effectif : page Information · Surface : tunnels réalisés · Jours vides = jour − dernière récolte + 1",20,60);
   const draw=(cells,y,bold,bg)=>{if(bg){g.fillStyle=bg;g.fillRect(20,y,w-40,rh)}let x=20;cells.forEach((t,k)=>{g.fillStyle="#0f172a";g.font=(bold||k===0?"800 ":"500 ")+"14px system-ui,sans-serif";g.textAlign=k===0?"left":"right";g.fillText(t,k===0?x+8:x+W[k]-8,y+24);x+=W[k]});g.textAlign="left";g.strokeStyle="#d6dee8";g.beginPath();g.moveTo(20,y+rh);g.lineTo(w-20,y+rh);g.stroke()};
   draw(H,top,true,"#e7eff8");rows.forEach((r,k)=>draw(r,top+rh*(k+1),k===rows.length-1,k===rows.length-1?"#fdeee3":""));return c}
 $("r-img").onclick=async()=>{const c=imageRapport(),nom=`realisation-${jour}.png`;
