@@ -758,7 +758,7 @@ function drawForm(){
   /* parcelles proposées : celles de la prévision du jour pour ce parcours ; sans prévision, celles du parcours */
   const pv=parcPrevues(d,prc),fixe=pv.length>0||!!(p&&p.parcelles.length);
   const parc=pv.length?pv:[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
-  $("pa-info").textContent=pv.length?`· parcelles prévues le ${fd(d)} (page Prévision)`:prc?"· pas de prévision ce jour : toutes les parcelles du parcours":"";
+  $("pa-info").textContent=pv.length?`· parcelles à récolter de la prévision du ${fd(d)}`:prc?"· pas de prévision ce jour : toutes les parcelles du parcours":"";
   if(fixe&&!parc.includes(pa))pa="";
   if(!pa&&parc.length)pa=parc[0];
   $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(fixe?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
