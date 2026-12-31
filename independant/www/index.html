@@ -165,7 +165,7 @@ td.best{color:var(--ok);font-weight:800}
 tr.pend td{background:var(--warn2)}
 tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 .empty{color:var(--mute);font-size:15px;text-align:center;padding:22px 12px;font-weight:600}
-.efft td:first-child{width:40%}
+.efft td:first-child{width:40%}.efr td:first-child{width:auto}.efr{table-layout:fixed;width:100%}.efr td,.efr th{padding:5px 2px!important}.efr td input{min-width:0;width:100%;padding:6px 0!important;text-align:center;font-size:17px;-moz-appearance:textfield}.efr td input::-webkit-inner-spin-button,.efr td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.efr th{font-size:11px;white-space:normal;line-height:1.15;text-align:center}.efr td:last-child,.efr th:last-child{width:34px}.efr .x{padding:6px 4px;min-width:30px}.efr tfoot small{font-size:10px;line-height:1.1;display:block}
 .efft td input{margin:0;min-height:46px;padding:7px 10px}
 .efft th,.efft td{padding:7px 6px}
 .efft td:last-child{width:1%;white-space:nowrap}
@@ -342,11 +342,12 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <datalist id="dl-prc"></datalist>
 
     <h3>Effectif par équipe <span class="ar">عدد العاملات</span></h3>
-    <div class="scroll"><table class="efft">
-      <thead><tr><th>Équipe</th><th style="text-align:left">Effectif</th><th></th></tr></thead>
+    <div class="scroll"><table class="efft efr">
+      <thead><tr><th>Équipe</th><th>Récol&shy;teuses</th><th>Chef d'éq.</th><th>Ramas&shy;seuses</th><th>Pe&shy;seuses</th><th>Total</th><th></th></tr></thead>
       <tbody id="i-eff"></tbody>
-      <tfoot><tr><td>Total</td><td id="i-efft" style="text-align:left"></td><td></td></tr></tfoot>
+      <tfoot id="i-efft"></tfoot>
     </table></div>
+    <p class="note">Les calculs (effectif, rendements, kg/personne, besoin de matériel…) utilisent seulement le total des <b>récolteuses</b>.</p>
 
     <div class="row">
       <button class="btn" type="button" id="i-add"><svg class="ico"><use href="#i-check"/></svg>Ajouter une équipe</button>
@@ -680,7 +681,7 @@ const kgOf=q=>cfg.calibres.reduce((a,c)=>a+n(q&&q[c.id])*c.kg,0);
 const totOf=q=>Object.values(q||{}).reduce((a,v)=>a+n(v),0);
 const norm=r=>{r.q=r.q||{};r.total=n(r.total)||totOf(r.q);r.kg=r.kg!=null?+r.kg||0:kgOf(r.q);r.equipe=String(r.equipe??"");r.parcelle=r.parcelle||"—";r.parcours=String(r.parcours||"—");r.voyage=n(r.voyage)||1;return r};
 const cleanFiche=f=>({date:String(f.date||""),parcours:String(f.parcours||"").trim().slice(0,20),agent:String(f.agent||"").slice(0,40),chef:String(f.chef||"").slice(0,40),tracteur:String(f.tracteur||"").slice(0,20),nbEquipes:n(f.nbEquipes),
-  equipes:(Array.isArray(f.equipes)?f.equipes:[]).map(e=>({equipe:String(e.equipe||"").trim().slice(0,10),effectif:n(e.effectif)})).filter(e=>e.equipe).slice(0,60),ts:n(f.ts)});
+  equipes:(Array.isArray(f.equipes)?f.equipes:[]).map(e=>({equipe:String(e.equipe||"").trim().slice(0,10),effectif:n(e.effectif),chefs:n(e.chefs),ram:n(e.ram),pes:n(e.pes)})).filter(e=>e.equipe).slice(0,60),ts:n(f.ts)});
 
 /* ---------- état ---------- */
 let db=null,dl=null,canWrite=false,canAdmin=false,usr=null,meId="",monPrc="",moi=null,annuaire=[]; /* monPrc : parcours de l'agent connecté ("" = tous) */
@@ -771,10 +772,18 @@ function fillInfo(f){
   $("i-prc").value=f.parcours||"";$("i-agent").value=f.agent||"";$("i-chef").value=f.chef||"";$("i-trac").value=f.tracteur||"";$("i-nbeq").value=f.nbEquipes||"";
   iEq=(f.equipes||[]).map(e=>({...e}));drawEff()}
 function drawEff(){
-  $("i-eff").innerHTML=iEq.map((e,i)=>`<tr><td><input data-ie="${i}" data-f="equipe" value="${esc(e.equipe)}" inputmode="numeric" placeholder="N°"></td><td><input type="number" min="0" data-ie="${i}" data-f="effectif" value="${e.effectif||""}" inputmode="numeric" placeholder="0"></td><td><button type="button" class="x" data-rmi="${i}" aria-label="Retirer l'équipe">Retirer</button></td></tr>`).join("")||`<tr><td colspan="3" class="empty">Aucune équipe pour l'instant.<br>Appuyez sur « Ajouter une équipe ».</td></tr>`;
-  $("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes";
+  $("i-eff").innerHTML=iEq.map((e,i)=>`<tr><td><input data-ie="${i}" data-f="equipe" value="${esc(e.equipe)}" inputmode="numeric" placeholder="N°"></td>`+
+    IROLES.map(([k,l])=>`<td><input type="number" min="0" data-ie="${i}" data-f="${k}" value="${e[k]||""}" inputmode="numeric" placeholder="0" aria-label="${l} équipe ${esc(e.equipe)}"></td>`).join("")+
+    `<td data-it="${i}" style="font-weight:800;text-align:center">${totEq(e)}</td><td><button type="button" class="x" data-rmi="${i}" aria-label="Retirer l'équipe ${esc(e.equipe)}" title="Retirer">✕</button></td></tr>`).join("")||`<tr><td colspan="7" class="empty">Aucune équipe pour l'instant.<br>Appuyez sur « Ajouter une équipe ».</td></tr>`;
+  majTotEff();
 }
-function fromCfg(code){const p=prcOf(code)||{code,chef:"",agent:"",tracteur:"",equipes:[]};return {parcours:p.code,agent:p.agent,chef:p.chef,tracteur:p.tracteur,nbEquipes:p.equipes.length||"",equipes:p.equipes.map(e=>({equipe:e,effectif:0}))}}
+/* rôles par équipe : « effectif » = récolteuses (sert à tous les calculs) */
+const IROLES=[["effectif","Récolteuses"],["chefs","Chef d'équipe"],["ram","Ramasseuses"],["pes","Peseuses"]];
+const totEq=e=>IROLES.reduce((a,[k])=>a+n(e[k]),0);
+function majTotEff(){const S=IROLES.map(([k])=>iEq.reduce((a,e)=>a+n(e[k]),0));
+  $("i-efft").innerHTML=`<tr><td>Total</td>${S.map((v,i)=>`<td style="text-align:center" aria-label="${IROLES[i][1]}"><b>${v}</b></td>`).join("")}<td style="text-align:center"><b>${S.reduce((a,b)=>a+b,0)}</b></td><td></td></tr><tr><td colspan="7" style="font-size:14px;color:var(--mute);text-align:left;white-space:normal">${S[0]} récolteuses · ${S[1]} chefs d'équipe · ${S[2]} ramasseuses · ${S[3]} peseuses · ${S.reduce((a,b)=>a+b,0)} personnes</td></tr>`;
+  iEq.forEach((e,i)=>{const c=$("i-eff").querySelector(`[data-it="${i}"]`);if(c)c.textContent=totEq(e)})}
+function fromCfg(code){const p=prcOf(code)||{code,chef:"",agent:"",tracteur:"",equipes:[]};return {parcours:p.code,agent:p.agent,chef:p.chef,tracteur:p.tracteur,nbEquipes:p.equipes.length||"",equipes:p.equipes.map(e=>({equipe:e,effectif:0,chefs:0,ram:0,pes:0}))}}
 function renderInfo(){
   if(iDirty)return;
   $("i-date").value=iDate;
@@ -786,7 +795,7 @@ function renderInfo(){
   $("i-save").textContent=f?"Mettre à jour l'information du jour":"Enregistrer l'information du jour";
 }
 $("v-information").addEventListener("input",e=>{const t=e.target;
-  if(t.dataset.ie!=null){iDirty=true;const x=iEq[+t.dataset.ie];if(t.dataset.f==="effectif")x.effectif=n(t.value);else x.equipe=t.value.trim();$("i-efft").textContent=iEq.reduce((a,e)=>a+n(e.effectif),0)+" personnes";return}
+  if(t.dataset.ie!=null){iDirty=true;const x=iEq[+t.dataset.ie];if(t.dataset.f==="equipe")x.equipe=t.value.trim();else x[t.dataset.f]=n(t.value);majTotEff();return}
   if(t.id==="i-prc"){const code=t.value.trim(),f=ficheOf(iDate,code);if(f){iDirty=false;fillInfo(f);$("i-save").textContent="Mettre à jour l'information du jour"}else if(prcOf(code)){const keep=iEq.some(e=>e.effectif);const c=fromCfg(code);$("i-agent").value=c.agent;$("i-chef").value=c.chef;$("i-trac").value=c.tracteur;if(!keep&&c.equipes.length){iEq=c.equipes;$("i-nbeq").value=c.nbEquipes;drawEff()}}return}
   iDirty=true});
 $("v-information").addEventListener("click",e=>{const t=e.target;if(t.dataset.rmi!=null){iEq.splice(+t.dataset.rmi,1);iDirty=true;drawEff()}});
@@ -802,7 +811,7 @@ $("i-save").onclick=async()=>{
   if(!f.equipes.length)return flash("Ajoutez au moins une équipe avec son effectif.","err");
   queue("fiches/"+ficheId(f.date,f.parcours),f);store.set("recolte-last-"+seg(f.parcours),f);
   iDirty=false;prc=f.parcours;savePref();
-  flash(`Information du ${fd(f.date)} enregistrée pour ${f.parcours} : ${f.equipes.length} équipes, ${f.equipes.reduce((a,e)=>a+e.effectif,0)} personnes. Passez à « Saisie ».`,"ok");
+  flash(`Information du ${fd(f.date)} enregistrée pour ${f.parcours} : ${f.equipes.length} équipes, ${f.equipes.reduce((a,e)=>a+e.effectif,0)} récolteuses (${f.equipes.reduce((a,e)=>a+totEq(e),0)} personnes en tout). Passez à « Saisie ».`,"ok");
   render();
 };
 
@@ -818,7 +827,7 @@ function drawForm(){
   $("pr").innerHTML=choix.map(p=>`<button type="button" class="pill" data-pr="${esc(p)}" aria-pressed="${p===prc}">${esc(p)}</button>`).join("");
   const f=ficheOf(d,prc),p=prcOf(prc);
   $("f-fiche").className="fiche"+(f?"":" no");
-  $("f-fiche").innerHTML=f?`<span>Agent <b>${esc(f.agent)||"—"}</b></span><span>Chef secteur <b>${esc(f.chef)||"—"}</b></span><span>Tracteur <b>${esc(f.tracteur)||"—"}</b></span><span>Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span><span>Effectif <b>${f.equipes.reduce((a,e)=>a+e.effectif,0)}</b></span>`
+  $("f-fiche").innerHTML=f?`<span>Agent <b>${esc(f.agent)||"—"}</b></span><span>Chef secteur <b>${esc(f.chef)||"—"}</b></span><span>Tracteur <b>${esc(f.tracteur)||"—"}</b></span><span>Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span><span>Récolteuses <b>${f.equipes.reduce((a,e)=>a+e.effectif,0)}</b></span>`
     :`<span>Pas encore d'information du jour pour ${esc(prc)}. <a href="#information">Remplir la page Information</a> d'abord (équipes et effectifs).</span>`;
   /* voyages */
   const dayP=allRows().filter(r=>r.date===d&&r.parcours===prc),vs=new Set(dayP.map(r=>r.voyage)),mx=Math.max(0,...vs,voy);
@@ -1431,8 +1440,8 @@ async function exportXlsx(all){
   l=sortR(l);F.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:ncmp(a.parcours,b.parcours));
   const C=cfg.calibres,fOf=(d,p)=>F.find(f=>f.date===d&&f.parcours===p),eff=(d,p,e)=>{const f=fOf(d,p),x=f&&f.equipes.find(z=>z.equipe===String(e));return x?x.effectif:0};
   const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Agent de transfer","Chef sectéur","Tracteur","Nbre d'equipe Charge","Equipe","Effectif"],
-    ...F.flatMap(f=>f.equipes.map((e,i)=>[fd(f.date),i?"":f.parcours,i?"":f.agent,i?"":f.chef,i?"":f.tracteur,i?null:(f.nbEquipes||f.equipes.length),e.equipe,e.effectif]))]),"INFO");
+  XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Agent de transfer","Chef sectéur","Tracteur","Nbre d'equipe Charge","Equipe","Effectif (récolteuses)","Chef d'équipe","Ramasseuses","Peseuses","Total équipe"],
+    ...F.flatMap(f=>f.equipes.map((e,i)=>[fd(f.date),i?"":f.parcours,i?"":f.agent,i?"":f.chef,i?"":f.tracteur,i?null:(f.nbEquipes||f.equipes.length),e.equipe,e.effectif,e.chefs||null,e.ram||null,e.pes||null,totEq(e)]))]),"INFO");
   XLSX.utils.book_append_sheet(wb,sheet([["Date","Parcours","Voyage","Equipe","Parcelle",...C.map(c=>c.label),"Total","Kg","Heur","Observation"],
     ...l.map(r=>[fd(r.date),r.parcours,r.voyage,r.equipe,r.parcelle,...C.map(c=>n(r.q[c.id])||null),n(r.total),+r.kg||0,r.heure||"",r.obs||""])]),"la base");
   const tp=[...group(l,r=>fd(r.date)+"|"+r.parcours+"|"+r.parcelle).entries()].map(([k,v])=>{const a=agg(v);return [...k.split("|"),...C.map(c=>a.q[c.id]||null),a.total,a.kg]});
