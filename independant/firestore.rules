@@ -45,10 +45,13 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Saisies : après « Voyage terminé », seul l'administrateur peut encore modifier ou supprimer.
+    function clos(d) { return exists(/databases/$(base)/documents/clotures/$(d.date + '_' + d.parcours + '_V' + string(d.voyage))); }
     match /saisies/{doc} {
       allow read: if actif();
-      allow create, update: if agent() && prcOk(request.resource.data);
-      allow delete: if agent() && prcOk(resource.data);
+      allow create: if agent() && prcOk(request.resource.data) && (admin() || !clos(request.resource.data));
+      allow update: if agent() && prcOk(request.resource.data) && (admin() || (!clos(resource.data) && !clos(request.resource.data)));
+      allow delete: if agent() && prcOk(resource.data) && (admin() || !clos(resource.data));
     }
 
     // Prévision journalière : l'agent saisit celle de son parcours ; « supprimer » = marquer supprime:true

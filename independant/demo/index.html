@@ -165,7 +165,7 @@ td.best{color:var(--ok);font-weight:800}
 tr.pend td{background:var(--warn2)}
 tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 .empty{color:var(--mute);font-size:15px;text-align:center;padding:22px 12px;font-weight:600}
-.efft td:first-child{width:40%}.efr td:first-child{width:auto}.efr{table-layout:fixed;width:100%}.efr input.rec-orange{background:#fef08a!important;border-color:#ca8a04!important;color:#713f12;font-weight:800}.efr input.rec-vert{background:#bbf7d0!important;border-color:#16a34a!important;color:#14532d;font-weight:800}.efr input.rec-rouge{background:#b91c1c!important;border-color:#7f1d1d!important;color:#fff;font-weight:800}.efr td,.efr th{padding:5px 2px!important}.efr td input{min-width:0;width:100%;padding:6px 0!important;text-align:center;font-size:17px;-moz-appearance:textfield}.efr td input::-webkit-inner-spin-button,.efr td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.efr th{font-size:11px;white-space:normal;line-height:1.15;text-align:center}.efr td:last-child,.efr th:last-child{width:34px}.efr .x{padding:6px 4px;min-width:30px}.efr tfoot small{font-size:10px;line-height:1.1;display:block}
+.efft td:first-child{width:40%}.efr td:first-child{width:auto}.edbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;padding:10px 12px;border:2px solid #ca8a04;background:#fef9c3;border-radius:12px;font-weight:700;color:#713f12}.edbar .btn{margin:0}#cur-det .act{white-space:nowrap}#cur-det{font-size:15px}#cur-det th,#cur-det td{padding:6px 4px}#cur-det .act button{margin:0 2px;padding:4px 0;min-height:38px;min-width:38px;font-size:18px;line-height:1}#cur-det tr.edit td{background:#fef9c3}.efr{table-layout:fixed;width:100%}.efr input.rec-orange{background:#fef08a!important;border-color:#ca8a04!important;color:#713f12;font-weight:800}.efr input.rec-vert{background:#bbf7d0!important;border-color:#16a34a!important;color:#14532d;font-weight:800}.efr input.rec-rouge{background:#b91c1c!important;border-color:#7f1d1d!important;color:#fff;font-weight:800}.efr td,.efr th{padding:5px 2px!important}.efr td input{min-width:0;width:100%;padding:6px 0!important;text-align:center;font-size:17px;-moz-appearance:textfield}.efr td input::-webkit-inner-spin-button,.efr td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.efr th{font-size:11px;white-space:normal;line-height:1.15;text-align:center}.efr td:last-child,.efr th:last-child{width:34px}.efr .x{padding:6px 4px;min-width:30px}.efr tfoot small{font-size:10px;line-height:1.1;display:block}
 .efft td input{margin:0;min-height:46px;padding:7px 10px}
 .efft th,.efft td{padding:7px 6px}
 .efft td:last-child{width:1%;white-space:nowrap}
@@ -387,8 +387,15 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="tot"><small>Total</small><span id="f-tot">0</span><small>caisses</small><span class="kg" id="f-kg">0</span><small class="kg">kg</small></div>
 
     <label style="margin-top:16px">Observation<small> (facultatif)</small><input type="text" id="f-obs" placeholder="ex. pluie, panne, parcelle humide"></label>
+    <div id="ed-bar" class="edbar" hidden><span id="ed-txt"></span><button type="button" class="btn" id="ed-annul">Annuler la modification</button></div>
     <button class="go" id="go" type="submit"><svg class="ico"><use href="#i-check"/></svg>Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
   </form>
+
+  <div class="c" id="det-c">
+    <div class="hd2"><svg class="ico"><use href="#i-chart"/></svg><div><h2 id="det-title">Saisies du voyage en cours</h2><span class="ar">تفاصيل التسجيلات</span></div></div>
+    <p class="note" style="margin:0 0 10px">Une ligne par enregistrement. <b>✎</b> Modifier : remet la ligne dans le formulaire · <b style="color:#b91c1c">✕</b> Supprimer : efface la ligne.</p>
+    <div class="scroll"><table id="cur-det"></table></div>
+  </div>
 
   <div class="c">
     <div class="hd2"><svg class="ico"><use href="#i-chart"/></svg><div><h2 id="cur-title">Voyage en cours</h2><span class="ar">الرحلة الحالية</span></div></div>
@@ -689,7 +696,7 @@ const nomDe=id=>id?(noms.get(id)||"…"):"—";
 let rows=[],fiches=[],clos=[],days=[],jour=today(),subs=[];
 let outbox=store.get("recolte-outbox3",[]);           /* [{path, data}] */
 let pref=store.get("recolte-pref3",{});
-let prc=pref.prc||"",voy=n(pref.voy)||1,eq="",pa="";
+let prc=pref.prc||"",voy=n(pref.voy)||1,eq="",pa="",editR=null; /* editR = saisie en cours de modification */
 if(pref.jour!==today()){voy=1}
 
 /* ---------- messages & confirmation ---------- */
@@ -838,19 +845,20 @@ function drawForm(){
   const h=hrsOf(curRows());
   $("f-hrs").innerHTML=`<div><small>Entrée</small><b>${h.deb==null?"—":fromMin(h.deb)}</b></div><div><small>Sortie</small><b>${h.fin==null?"—":fromMin(h.fin)}</b></div><div><small>Durée</small><b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></div>`;
   /* équipes */
-  const teams=f?f.equipes.map(e=>e.equipe):(p?p.equipes:[]);
+  const teams=f?f.equipes.map(e=>e.equipe):(p?[...p.equipes]:[]);if(editR&&!teams.includes(editR.equipe))teams.push(editR.equipe);
   if(!teams.includes(eq))eq=teams[0]||"";
   const done=new Set(curRows().map(r=>r.equipe));
   $("eq").innerHTML=teams.map(e=>`<button type="button" class="pill${done.has(e)?" done":""}" data-eq="${esc(e)}" aria-pressed="${e===eq}">${esc(e)}</button>`).join("")||`<span class="empty">Aucune équipe : remplissez la page Information.</span>`;
   $("eq-info").textContent=done.size?`· ${done.size}/${teams.length} déjà saisies pour ce voyage (point orange)`:"";
   /* parcelles proposées : celles de la prévision du jour pour ce parcours ; sans prévision, celles du parcours */
   const pv=parcPrevues(d,prc),fixe=pv.length>0||!!(p&&p.parcelles.length);
-  const parc=pv.length?pv:[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);
+  const parc=pv.length?[...pv]:[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);if(editR&&editR.parcelle!=="—"&&!parc.includes(editR.parcelle))parc.push(editR.parcelle);
   $("pa-info").textContent=pv.length?`· parcelles à récolter de la prévision du ${fd(d)}`:prc?"· pas de prévision ce jour : toutes les parcelles du parcours":"";
   if(fixe&&!parc.includes(pa))pa="";
   if(!pa&&parc.length)pa=parc[0];
   $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(fixe?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
-  $("go").disabled=!canWrite||!!(prc&&(closOf(d,prc,voy)||!vOuvert(d,prc,voy)));
+  const edA=editR&&canAdmin&&editR.date===d&&editR.parcours===prc&&editR.voyage===voy;
+  $("go").disabled=!canWrite||(!edA&&!!(prc&&(closOf(d,prc,voy)||!vOuvert(d,prc,voy))));
 }
 function drawCrates(){
   const keep=qty();
@@ -868,14 +876,14 @@ async function garde(){
   const t=totOf(qty());
   const v=await ask(`Saisie non enregistrée : équipe ${eq||"—"}, parcelle ${pa||"—"}, ${t} caisses. Vous devez l'enregistrer ou annuler la saisie de cette parcelle avant de continuer.`,{yes:"Enregistrer",no:"Annuler la saisie",warn:true});
   if(v===true)return await enregistrer(true);
-  if(v===false){viderSaisie();flash("Saisie annulée.","ok");return true}
+  if(v===false){viderSaisie();if(editR)finEdit();flash("Saisie annulée.","ok");return true}
   return false}
-const gardeClic=fn=>async e=>{const b=e.target.closest("[data-pr],[data-vy],[data-eq],[data-pa]");if(!b||b.getAttribute("aria-pressed")==="true")return;if(await garde())fn(e)};
+const gardeClic=fn=>async e=>{const b=e.target.closest("[data-pr],[data-vy],[data-eq],[data-pa]");if(!b||b.getAttribute("aria-pressed")==="true")return;if(editR&&(b.dataset.eq!=null||b.dataset.pa!=null))return fn(e); /* en modification : on peut changer équipe et parcelle */if(await garde())fn(e)};
 $("pr").onclick=gardeClic(e=>{const b=e.target.closest("[data-pr]");if(!b)return;prc=b.dataset.pr;eq="";pa="";const vs=allRows().filter(r=>r.date===baseDay()&&r.parcours===prc).map(r=>r.voyage);voy=vs.length?Math.max(...vs):1;savePref();drawForm();renderCur()});
 $("vy").onclick=gardeClic(e=>{const b=e.target.closest("[data-vy]");if(!b)return;const v=+b.dataset.vy;
   if(!vOuvert(baseDay(),prc,v)){const k=[...Array(v-1)].map((_,i)=>i+1).find(i=>!closOf(baseDay(),prc,i));return flash(`Voyage ${v} bloqué : appuyez d'abord sur « Voyage ${k} terminé ».`,"err")}
   voy=v;savePref();drawForm();renderCur()});
-$("eq").onclick=gardeClic(e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;lastParcelle();drawForm()});
+$("eq").onclick=gardeClic(e=>{const b=e.target.closest("[data-eq]");if(!b)return;eq=b.dataset.eq;if(!editR)lastParcelle();drawForm()});
 $("pa").onclick=gardeClic(e=>{const b=e.target.closest("[data-pa]");if(b){pa=b.dataset.pa;drawForm()}});
 $("nav").addEventListener("click",async e=>{const a=e.target.closest("a[href^='#']");if(!a||$("v-base").hidden||a.dataset.v==="base"||!enCours())return;e.preventDefault();if(await garde())location.hash=a.getAttribute("href")});
 $("pa").oninput=e=>{if(e.target.id==="pa-new"){pa=e.target.value.trim().slice(0,12);$("pa").querySelectorAll("[data-pa]").forEach(b=>b.setAttribute("aria-pressed","false"))}};
@@ -896,29 +904,49 @@ $("vy-fin").onclick=async e=>{
     if(!await ask(`Rouvrir le voyage ${voy} (${prc}) pour corriger une saisie ?`,{yes:"Rouvrir"}))return;
     try{await timeout(db.doc(c.path).delete(),15000);flash(`Voyage ${voy} rouvert.`,"ok")}catch(_){flash("Réouverture impossible pour le moment.","err")}}};
 $("f").onsubmit=e=>{e.preventDefault();enregistrer(false)};
+$("cur-det").addEventListener("click",async e=>{const b=e.target.closest("[data-edit]");if(!b)return;if(closOf(baseDay(),prc,voy)&&!canAdmin)return flash(`Le voyage ${voy} est terminé : seul l'administrateur peut modifier ses saisies.`,"err");if(!editR&&!await garde())return;const r=curRows().find(x=>x.id===b.dataset.edit);if(r){commencerEdit(r);renderCur()}});
+$("ed-annul").onclick=()=>{finEdit();viderSaisie();drawForm();renderCur();flash("Modification annulée.","ok")};
 async function enregistrer(direct){
   const fail=(t,k)=>{flash(t,k);return false};
   if(!canWrite)return fail("Accès en lecture seule : demandez à l'administrateur le rôle « agent de saisie ».","err");
   const d=baseDay(),f=ficheOf(d,prc);
   if(!prc)return fail("Choisissez le parcours.","err");
-  if(closOf(d,prc,voy))return fail(`Le voyage ${voy} est terminé : choisissez le voyage ${voy+1}.`,"err");
-  if(!vOuvert(d,prc,voy))return fail(`Le voyage ${voy-1} n'est pas terminé : appuyez sur « Voyage ${voy-1} terminé » avant de saisir le voyage ${voy}.`,"err");
+  const edA=editR&&canAdmin&&editR.date===d&&editR.parcours===prc&&editR.voyage===voy; /* l'administrateur peut corriger un voyage terminé */
+  if(closOf(d,prc,voy)&&!edA)return fail(`Le voyage ${voy} est terminé : choisissez le voyage ${voy+1}.`,"err");
+  if(!edA&&!vOuvert(d,prc,voy))return fail(`Le voyage ${voy-1} n'est pas terminé : appuyez sur « Voyage ${voy-1} terminé » avant de saisir le voyage ${voy}.`,"err");
   if(!f&&!await ask(`Aucune information du jour pour ${prc} (équipes, effectifs). Enregistrer quand même ?`))return false;
   const q=qty(),total=totOf(q);
   if(!eq||!pa)return fail("Choisissez l'équipe et la parcelle.","err");
   if(!total)return fail("Aucune caisse saisie : entrez au moins une quantité.","err");
-  const r={id:uid(),date:d,parcours:prc,voyage:voy,equipe:eq,parcelle:pa,q,total,kg:kgOf(q),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:nowHM(),par:meId,ts:Date.now()};
+  const ed=editR&&editR.date===d&&editR.parcours===prc&&editR.voyage===voy?editR:null;
+  const r={id:ed?ed.id:uid(),date:d,parcours:prc,voyage:voy,equipe:eq,parcelle:pa,q,total,kg:kgOf(q),agent:f?f.agent:"",obs:$("f-obs").value.trim().slice(0,200),heure:ed&&ed.heure?ed.heure:nowHM(),par:meId,ts:ed&&ed.ts?ed.ts:Date.now(),...(ed?{modifie:Date.now()}:{})}; /* une modification garde sa place (heure et ordre d'origine) */
   const det=cfg.calibres.filter(c=>q[c.id]).map(c=>`${c.label} ${q[c.id]}`).join(" · ");
-  if(!direct&&!await ask(`${prc} — voyage ${voy} — équipe ${eq}, parcelle ${pa} : ${total} caisses (${det}). Confirmer ?`))return false;
+  if(!direct&&!await ask(`${ed?"Modifier la saisie : ":""}${prc} — voyage ${voy} — équipe ${eq}, parcelle ${pa} : ${total} caisses (${det}). Confirmer ?`,ed?{yes:"Modifier"}:undefined))return false;
   queue("saisies/"+r.id,r);
-  flash(`Enregistré à ${r.heure} : équipe ${eq} – ${total} caisses${db&&navigator.onLine?"":" (envoi dès que le réseau revient)"}.`,"ok");
+  flash(ed?`Saisie modifiée : équipe ${eq}, parcelle ${pa} – ${total} caisses.`:`Enregistré à ${r.heure} : équipe ${eq} – ${total} caisses${db&&navigator.onLine?"":" (envoi dès que le réseau revient)"}.`,"ok");
+  if(ed)finEdit();
   for(const c of cfg.calibres)$("q-"+c.id).value=0;$("f-obs").value="";updTot();
   /* équipe et voyage restent ceux choisis : c'est l'agent qui sélectionne les suivants */
   lastParcelle();savePref();render();return true;
 }
 
+function finEdit(){editR=null;$("ed-bar").hidden=true;goLabel(false)}
+function goLabel(m){$("go").childNodes.forEach(x=>{if(x.nodeType===3&&x.textContent.includes("Enregistrer"))x.textContent=m?"Enregistrer la modification ":"Enregistrer "})}
+function commencerEdit(r){editR=r;eq=r.equipe;pa=r.parcelle;drawForm();
+  for(const c of cfg.calibres){const i=$("q-"+c.id);if(i)i.value=n(r.q[c.id])}$("f-obs").value=r.obs||"";updTot();
+  $("ed-txt").textContent=`Modification de la saisie de ${r.heure||"—"} : équipe ${r.equipe}, parcelle ${r.parcelle}.`;$("ed-bar").hidden=false;goLabel(true);
+  $("eq").scrollIntoView({behavior:"smooth",block:"center"});flash("Modifiez l'équipe, la parcelle ou les caisses, puis appuyez sur « Enregistrer la modification ».","ok")}
 function renderCur(){
   const l=sortR(curRows()).reverse(),t=agg(l);
+  if(editR&&!l.some(r=>r.id===editR.id)){editR=null;$("ed-bar").hidden=true;goLabel(false)}
+  { /* détail : une ligne par enregistrement, dans l'ordre de saisie */
+    const L=[...l].reverse(),cl=closOf(baseDay(),prc,voy),C=cfg.calibres.filter(c=>t.q[c.id]),ok=canWrite&&(!cl||canAdmin); /* voyage terminé : seul l'administrateur garde Modifier / Supprimer */
+    $("det-title").textContent=`Saisies du voyage en cours — ${prc} · voyage ${voy}`;
+    $("cur-det").innerHTML=L.length?`<thead><tr><th>N°</th>${ok?"<th></th>":""}<th>Équipe</th><th>Parcelle</th>${C.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th>Kg</th><th>Heure</th></tr></thead><tbody>`+
+      L.map((r,i)=>`<tr${editR&&editR.id===r.id?' class="edit"':""}><td>${i+1}</td>${ok?`<td class="act"><button type="button" class="btn" data-edit="${esc(r.id)}" title="Modifier" aria-label="Modifier la ligne ${i+1}">✎</button><button type="button" class="x" data-del="${esc(r.id)}" title="Supprimer" aria-label="Supprimer la ligne ${i+1}">✕</button></td>`:""}<td><b>${esc(r.equipe)}</b></td><td>${esc(r.parcelle)}</td>${C.map(c=>`<td>${r.q[c.id]||""}</td>`).join("")}<td class="t">${r.total}</td><td>${Math.round(r.kg)}</td><td>${esc(r.heure||"")}${r.pend?" ⏳":""}</td></tr>`).join("")+
+      `</tbody><tfoot><tr><td colspan="${ok?4:3}">Total (${L.length} ligne${L.length>1?"s":""})</td>${C.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td>${Math.round(t.kg)}</td><td></td></tr></tfoot>`
+      :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
+  }
   const cals=cfg.calibres.filter(c=>t.q[c.id]); /* seulement les calibres saisis dans ce voyage */
   $("cur-title").textContent=`Voyage en cours — ${prc} · voyage ${voy}`;
   $("cur-sum").textContent=`${t.total} caisses · ${Math.round(t.kg)} kg · ${new Set(l.map(r=>r.equipe)).size} équipe${new Set(l.map(r=>r.equipe)).size>1?"s":""}`;
@@ -1032,6 +1060,7 @@ $("r-date").onchange=()=>{if(!$("r-date").value)return;jour=$("r-date").value;su
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-del]");if(!b)return;
   const r=allRows().find(x=>x.id===b.dataset.del);if(!r)return;
+  if(closOf(r.date,r.parcours,r.voyage)&&!canAdmin)return flash(`Le voyage ${r.voyage} est terminé : seul l'administrateur peut supprimer ou modifier ses saisies.`,"err");
   if(!await ask(`Supprimer la saisie équipe ${r.equipe}, ${r.parcours} voyage ${r.voyage} (${r.total} caisses) ?`))return;
   const path="saisies/"+r.id;
   if(r.pend){outbox=outbox.filter(x=>x.path!==path);store.set("recolte-outbox3",outbox);etat();render();return}
