@@ -165,7 +165,7 @@ td.best{color:var(--ok);font-weight:800}
 tr.pend td{background:var(--warn2)}
 tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 .empty{color:var(--mute);font-size:15px;text-align:center;padding:22px 12px;font-weight:600}
-.efft td:first-child{width:40%}.efr td:first-child{width:auto}.efr{table-layout:fixed;width:100%}.efr input.rec-orange{background:#fed7aa!important;border-color:#ea580c!important;color:#9a3412;font-weight:800}.efr input.rec-vert{background:#bbf7d0!important;border-color:#16a34a!important;color:#14532d;font-weight:800}.efr input.rec-rouge{background:#fecaca!important;border-color:#dc2626!important;color:#991b1b;font-weight:800}.efr td,.efr th{padding:5px 2px!important}.efr td input{min-width:0;width:100%;padding:6px 0!important;text-align:center;font-size:17px;-moz-appearance:textfield}.efr td input::-webkit-inner-spin-button,.efr td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.efr th{font-size:11px;white-space:normal;line-height:1.15;text-align:center}.efr td:last-child,.efr th:last-child{width:34px}.efr .x{padding:6px 4px;min-width:30px}.efr tfoot small{font-size:10px;line-height:1.1;display:block}
+.efft td:first-child{width:40%}.efr td:first-child{width:auto}.efr{table-layout:fixed;width:100%}.efr input.rec-orange{background:#fef08a!important;border-color:#ca8a04!important;color:#713f12;font-weight:800}.efr input.rec-vert{background:#bbf7d0!important;border-color:#16a34a!important;color:#14532d;font-weight:800}.efr input.rec-rouge{background:#b91c1c!important;border-color:#7f1d1d!important;color:#fff;font-weight:800}.efr td,.efr th{padding:5px 2px!important}.efr td input{min-width:0;width:100%;padding:6px 0!important;text-align:center;font-size:17px;-moz-appearance:textfield}.efr td input::-webkit-inner-spin-button,.efr td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.efr th{font-size:11px;white-space:normal;line-height:1.15;text-align:center}.efr td:last-child,.efr th:last-child{width:34px}.efr .x{padding:6px 4px;min-width:30px}.efr tfoot small{font-size:10px;line-height:1.1;display:block}
 .efft td input{margin:0;min-height:46px;padding:7px 10px}
 .efft th,.efft td{padding:7px 6px}
 .efft td:last-child{width:1%;white-space:nowrap}
@@ -347,7 +347,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <tbody id="i-eff"></tbody>
       <tfoot id="i-efft"></tfoot>
     </table></div>
-    <p class="note">Récolteuses par équipe : <b style="background:#fed7aa;color:#9a3412;padding:0 5px;border-radius:5px">16 et 17 = orange</b> · <b style="background:#fecaca;color:#991b1b;padding:0 5px;border-radius:5px">moins de 16 = rouge</b> · <b style="background:#bbf7d0;color:#14532d;padding:0 5px;border-radius:5px">18 et plus = vert</b>.<br>Les calculs (effectif, rendements, kg/personne, besoin de matériel…) utilisent seulement le total des <b>récolteuses</b>.</p>
+    <p class="note">Récolteuses par équipe : <b style="background:#b91c1c;color:#fff;padding:0 5px;border-radius:5px">moins de 16 = rouge foncé</b> · <b style="background:#fef08a;color:#713f12;padding:0 5px;border-radius:5px">16 et 17 = jaune</b> · <b style="background:#bbf7d0;color:#14532d;padding:0 5px;border-radius:5px">18 et plus = vert</b>.<br>Les calculs (effectif, rendements, kg/personne, besoin de matériel…) utilisent seulement le total des <b>récolteuses</b>.</p>
 
     <div class="row">
       <button class="btn" type="button" id="i-add"><svg class="ico"><use href="#i-check"/></svg>Ajouter une équipe</button>
@@ -777,7 +777,7 @@ function drawEff(){
 /* rôles par équipe : « effectif » = récolteuses (sert à tous les calculs) */
 const IROLES=[["effectif","Récolteuses"],["chefs","Chef d'équipe"],["ram","Ramasseuses"],["pes","Peseuses"]];
 const totEq=e=>IROLES.reduce((a,[k])=>a+n(e[k]),0);
-/* couleur du nombre de récolteuses d'une équipe : moins de 16 = rouge, 16 et 17 = orange, 18 et plus = vert */
+/* couleur du nombre de récolteuses d'une équipe : moins de 16 = rouge, 16 et 17 = jaune, 18 et plus = vert */
 const recCls=v=>{v=n(v);return !v?"":v<16?"rec-rouge":v<18?"rec-orange":"rec-vert"};
 function majTotEff(){const S=IROLES.map(([k])=>iEq.reduce((a,e)=>a+n(e[k]),0));
   $("i-efft").innerHTML=`<tr><td>Total</td>${S.map((v,i)=>`<td style="text-align:center" aria-label="${IROLES[i][1]}"><b>${v}</b></td>`).join("")}<td style="text-align:center"><b>${S.reduce((a,b)=>a+b,0)}</b></td><td></td></tr><tr><td colspan="7" style="font-size:14px;color:var(--mute);text-align:left;white-space:normal">${S[0]} récolteuses · ${S[1]} chefs d'équipe · ${S[2]} ramasseuses · ${S[3]} peseuses · ${S.reduce((a,b)=>a+b,0)} personnes</td></tr>`;
