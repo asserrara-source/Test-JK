@@ -43,13 +43,13 @@ grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-he
 
 /* ---------- navigation ---------- */
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--card);border-top:1px solid var(--line);
-display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(11,19,32,.08)}
+display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(11,19,32,.08)}
 #nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;
 color:var(--mute);text-decoration:none;font-size:11px;font-weight:700;padding:6px 1px;position:relative;
 white-space:nowrap;letter-spacing:-.1px}
 #nav a[aria-current]{color:var(--pri)}
 #nav a[aria-current]::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:36px;height:3px;border-radius:0 0 4px 4px;background:var(--pri)}
-#nav a[aria-current] .ico{stroke-width:2.6}
+#nav a[aria-current] .ico{stroke-width:2.6}#nav::-webkit-scrollbar{display:none}
 #nav a .bdg{position:absolute;top:5px;right:calc(50% - 22px);background:var(--acc);color:#fff;border-radius:999px;
 font-size:10px;font-weight:800;line-height:1.4;padding:0 5px;min-width:16px;text-align:center;box-shadow:0 0 0 2px var(--card)}
 
@@ -138,7 +138,7 @@ font-size:17px;font-weight:800;cursor:pointer}
 .rz-row .tch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none}
 .rz-row .tch button,.rz-row .rzq{width:auto!important;height:auto!important;grid-area:auto!important;font-size:15px!important}.rz-row .tch button{min-width:44px;min-height:40px;padding:4px 8px;border-radius:10px;border:2px solid var(--line2);background:#fff;font-weight:800;font-size:15px}
 .rz-row .tch button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
-#pv-kg.crates,#pv-pct.crates,#pv-50.crates{grid-template-columns:1fr;max-width:560px} /* prévision : calibres l'un sous l'autre */
+#crates.crates,#pv-kg.crates,#pv-pct.crates,#pv-50.crates{grid-template-columns:1fr;max-width:560px} /* saisie et prévision : calibres l'un sous l'autre */
 .crate{display:grid;grid-template-columns:1fr 58px 84px 58px;grid-template-areas:"lab moin qty plus";gap:8px;align-items:center;
 padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line2)}
 .crate .lab{grid-area:lab}
@@ -294,6 +294,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 3.5-2.3M2 8.8A15 15 0 0 1 8 5.6M16 5.6a15 15 0 0 1 6 3.2"/><path d="M12 19h.01"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
 <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20c0-8 5-14 16-15 1 11-5 16-13 16"/><path d="M4 20c3-4 7-7 12-9"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
@@ -309,6 +310,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 <nav id="nav">
   <a href="#information" data-v="information"><svg class="ico"><use href="#i-info"/></svg>Information</a>
   <a href="#base" data-v="base"><svg class="ico"><use href="#i-edit"/></svg>Saisie</a>
+  <a href="#transfert" data-v="transfert"><svg class="ico"><use href="#i-truck"/></svg>Transfert</a>
   <a href="#prevision" data-v="prevision"><svg class="ico"><use href="#i-target"/></svg>Prévision</a>
   <a href="#resultat" data-v="resultat"><svg class="ico"><use href="#i-chart"/></svg>Résultats</a>
   <a href="#realisation" data-v="realisation"><svg class="ico"><use href="#i-check"/></svg>Réalisation</a>
@@ -402,6 +404,20 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <h4>Total par équipe</h4>
     <div class="scroll"><table id="cur-eq"></table></div>
   </div>
+</section>
+
+<!-- ===================== BON DE TRANSFERT ===================== -->
+<section id="v-transfert" data-view hidden>
+  <div class="c">
+    <div class="hd2"><svg class="ico"><use href="#i-truck"/></svg><div><h2>Bon de transfert</h2><span class="ar">وصل التحويل</span></div></div>
+    <div class="g3">
+      <label>Date<select id="bt-date"></select></label>
+      <label>Parcours<select id="bt-prc"></select></label>
+      <label>Voyage<select id="bt-voy"></select></label>
+    </div>
+    <h3 id="bt-title" style="margin-top:20px">Bon de transfert</h3>
+  </div>
+  <div class="c"><h3 style="margin-top:0">Tonnage / parcelle <span class="ar">الوزن حسب القطعة</span></h3><div class="scroll"><table id="bt-par"></table></div></div>
 </section>
 
 <!-- ===================== 3. RÉSULTATS ===================== -->
@@ -885,6 +901,18 @@ function renderCur(){
 
 /* ========== 3. RÉSULTAT ========== */
 const none=()=>`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
+/* tableau « Tonnage / parcelle » (Résultats et Bon de transfert) */
+function tablePar(l){const t=agg(l),byP=[...group(l,r=>r.parcelle).entries()].sort((a,b)=>ncmp(a[0],b[0]));
+  const pc2=cfg.calibres.filter(c=>t.q[c.id]); /* calibres saisis dans la sélection */
+  return l.length?`<thead><tr><th rowspan="2" class="g">Nom de la parcelle</th><th colspan="${pc2.length}" class="grp">Nom du calibre</th><th rowspan="2">Caisses</th><th rowspan="2">Kg</th></tr><tr>${pc2.map(c=>`<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`+
+    byP.map(([k,v])=>{const a=agg(v);return `<tr><td class="g"><b>${esc(k)}</b></td>${pc2.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
+    `</tbody><tfoot><tr><td class="g">Total général</td>${pc2.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none()}
+/* bon de transfert : date, parcours, voyage → tonnage / parcelle seulement */
+function renderBon(){
+  const bp=$("bt-prc").value,bv=$("bt-voy").value;
+  const l=allRows().filter(r=>r.date===jour&&(!bp||r.parcours===bp)&&(!bv||r.voyage===n(bv)));
+  $("bt-title").textContent=`Bon de transfert — ${fd(jour)} · ${bp||"tous les parcours"} · ${bv?"voyage "+bv:"tous les voyages"}`;
+  $("bt-par").innerHTML=tablePar(l)}
 function renderDash(){
   const dp=$("d-prc").value,dv=$("d-voy").value;
   const day=allRows().filter(r=>r.date===jour&&(!dp||r.parcours===dp));
@@ -898,11 +926,7 @@ function renderDash(){
     .sort((x,y)=>y.rf-x.rf||y.a.total-x.a.total);
   const cpf=effTot?r1(cE/effTot):null,kpf=effTot?r1(kE/effTot):null;
   /* tonnage / parcelle */
-  const byP=[...group(l,r=>r.parcelle).entries()].sort((a,b)=>ncmp(a[0],b[0]));
-  const pc2=cfg.calibres.filter(c=>t.q[c.id]); /* calibres saisis dans la sélection */
-  $("t-par").innerHTML=l.length?`<thead><tr><th rowspan="2" class="g">Nom de la parcelle</th><th colspan="${pc2.length}" class="grp">Nom du calibre</th><th rowspan="2">Caisses</th><th rowspan="2">Kg</th></tr><tr>${pc2.map(c=>`<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`+
-    byP.map(([k,v])=>{const a=agg(v);return `<tr><td class="g"><b>${esc(k)}</b></td>${pc2.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${a.kg}</td></tr>`}).join("")+
-    `</tbody><tfoot><tr><td class="g">Total général</td>${pc2.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td>${t.total}</td><td>${t.kg}</td></tr></tfoot>`:none();
+  $("t-par").innerHTML=tablePar(l);
   $("t-rdt").innerHTML=rdt.length?`<thead><tr><th>Équipe</th><th>Effectif</th><th>Caisses</th><th>Kg</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
     rdt.map(({e,a,ef},i)=>`<tr><td${i===0&&ef?' class="best"':""}>${esc(e)}${i===0&&ef?" ★":""}</td><td>${ef||"—"}</td><td class="t">${a.total}</td><td>${a.kg}</td><td${i===0&&ef?' class="best"':""}>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+"</tbody>":none();
   /* graphe du rendement : une barre par équipe (meilleure en haut) ; ligne pointillée = moyenne de la sélection */
@@ -969,11 +993,16 @@ function renderSel(){
   const dp=$("d-prc").value;$("d-prc").innerHTML=monPrc?`<option value="${esc(monPrc)}" selected>${esc(monPrc)}</option>`:`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===dp?" selected":""}>${esc(p)}</option>`).join("");
   const dv=$("d-voy").value,mV=Math.max(0,...allRows().filter(r=>r.date===jour).map(r=>r.voyage));
   $("d-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mV},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===dv?" selected":""}>Voyage ${v}</option>`).join("");
+  $("bt-date").innerHTML=$("d-date").innerHTML;{const bp=$("bt-prc").value,bv=$("bt-voy").value;
+    $("bt-prc").innerHTML=monPrc?`<option value="${esc(monPrc)}" selected>${esc(monPrc)}</option>`:`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===bp?" selected":""}>${esc(p)}</option>`).join("");
+    const P=$("bt-prc").value,mB=Math.max(0,...allRows().filter(r=>r.date===jour&&(!P||r.parcours===P)).map(r=>r.voyage));
+    $("bt-voy").innerHTML=`<option value="">Tous</option>`+Array.from({length:mB},(_,i)=>i+1).map(v=>`<option value="${v}"${String(v)===bv?" selected":""}>Voyage ${v}</option>`).join("")}
   $("k-date").innerHTML=$("d-date").innerHTML;const kp=$("k-prc").value;
   $("k-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===kp?" selected":""}>${esc(p)}</option>`).join("");
 }
-const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderInd();if(location.hash==="#prevision")renderPrev();if(location.hash==="#realisation")renderReal()};
+const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderBon();renderInd();if(location.hash==="#prevision")renderPrev();if(location.hash==="#realisation")renderReal()};
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
+$("bt-date").onchange=()=>{jour=$("bt-date").value;subscribe(jour);render()};$("bt-prc").onchange=()=>{renderSel();renderBon()};$("bt-voy").onchange=renderBon;
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
 $("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};
 $("r-auj").onclick=()=>{$("r-date").value=today();$("r-date").onchange()};
@@ -1433,11 +1462,12 @@ $("x-tout").onclick=()=>exportXlsx(true);
 /* ---------- navigation ---------- */
 function route(){
   const v=(location.hash||"").slice(1);
-  const ok=["information","base","prevision","resultat","realisation","indicateurs","parametres"].includes(v)?v:(allFiches().some(f=>f.date===today())?"base":"information");
+  const ok=["information","base","transfert","prevision","resultat","realisation","indicateurs","parametres"].includes(v)?v:(allFiches().some(f=>f.date===today())?"base":"information");
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
+  {const a=document.querySelector("#nav a[aria-current]"),N=$("nav");if(a&&N.scrollWidth>N.clientWidth){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<N.scrollLeft||r>N.scrollLeft+N.clientWidth)N.scrollLeft=l-(N.clientWidth-a.offsetWidth)/2}} /* menu défilable : garder la page ouverte visible */
   $("chargement").hidden=true;
-  if(ok==="parametres")drawParams();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){if(jour!==today()){jour=today();subscribe(jour)}pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}if(ok==="base"){if(sDay!==today()){sDay=today();subscribe(sDay)}pvDate=sDay;subPrev();drawForm();renderCur()}
+  if(ok==="parametres")drawParams();if(ok==="transfert")renderBon();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){if(jour!==today()){jour=today();subscribe(jour)}pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}if(ok==="base"){if(sDay!==today()){sDay=today();subscribe(sDay)}pvDate=sDay;subPrev();drawForm();renderCur()}
   scrollTo({top:0,behavior:"instant"});
 }
 addEventListener("hashchange",route);
