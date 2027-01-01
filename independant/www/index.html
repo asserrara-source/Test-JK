@@ -387,7 +387,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <tbody id="i-eff"></tbody>
       <tfoot id="i-efft"></tfoot>
     </table></div>
-    <p class="note">Récolteuses par équipe : <b style="background:#b91c1c;color:#fff;padding:0 5px;border-radius:5px">moins de 16 = rouge foncé</b> · <b style="background:#fef08a;color:#713f12;padding:0 5px;border-radius:5px">16 et 17 = jaune</b> · <b style="background:#bbf7d0;color:#14532d;padding:0 5px;border-radius:5px">18 et plus = vert</b></p>
+    
 
     <div class="row">
       <button class="btn" type="button" id="i-add"><svg class="ico"><use href="#i-check"/></svg>Ajouter une équipe</button>
@@ -426,7 +426,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 
     <div class="tot"><small>Total</small><span id="f-tot">0</span><small>caisses</small><span class="kg" id="f-kg">0</span><small class="kg">kg</small></div>
 
-    <label style="margin-top:16px">Observation<small> (facultatif)</small><input type="text" id="f-obs" placeholder="ex. pluie, panne, parcelle humide"></label>
+    <label style="margin-top:16px">Observation<input type="text" id="f-obs" placeholder="ex. pluie, panne, parcelle humide"></label>
     <div id="ed-bar" class="edbar" hidden><span id="ed-txt"></span><button type="button" class="btn" id="ed-annul">Annuler la modification</button></div>
     <button class="go" id="go" type="submit"><svg class="ico"><use href="#i-check"/></svg>Enregistrer <span class="ar" style="color:#fff">تسجيل</span></button>
   </form>
@@ -523,7 +523,6 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <p class="note" id="h-info" style="margin:10px 0 0"></p>
   </div>
   <div class="c"><h3 style="margin-top:0">Carte de la ferme <span class="ar">خريطة الضيعة</span></h3>
-    <p class="note" style="margin-top:0">Appuyez sur une parcelle.</p>
     <div class="scroll" id="h-carte-box"><div id="h-carte"></div></div></div>
   <div class="c" id="h-det-c"><h3 style="margin-top:0" id="h-titre">Détail de la parcelle</h3><div class="scroll"><table id="h-det"></table></div></div>
 </section>
@@ -579,7 +578,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 
     <h3>Récolté dans le tunnel (kg) <span class="ar">المحصول في البيت</span></h3>
     <div class="crates" id="pv-kg"></div>
-    <h3>Poids de 50 fruits (kg) <small class="note">— facultatif</small></h3>
+    <h3>Poids de 50 fruits (kg)</h3>
     <div class="crates" id="pv-50"></div>
     <h3>Calcul <span class="ar">الحساب</span></h3>
     <p class="note" id="pv-regl" style="margin:12px 0 0"></p>
@@ -608,11 +607,11 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <button class="btn" type="button" id="p-addcal">Ajouter un calibre</button>
 
     <h3>Chefs secteur <span class="ar">رؤساء القطاع</span></h3>
-    <p class="note" style="margin-top:0">Liste utilisée partout (Information, Prévision, Réalisation, Parcours) : le chef secteur se choisit dans la liste, il ne s'écrit plus.</p>
+    
     <div id="p-chefs"></div>
     <button class="btn" type="button" id="p-addchef">Ajouter un chef secteur</button>
     <h3>Parcours <span class="ar">المسارات</span></h3>
-    <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61). Dans la page Saisie, seules les parcelles du parcours choisi sont proposées.</p>
+    
     <label class="imp" for="p-imp"><svg class="ico"><use href="#i-down"/></svg>Importer la fiche parcelle (Excel : colonnes Parcour, Parcelle, Variété, Surface)</label>
     <input type="file" id="p-imp" accept=".xlsx,.xls,.csv" hidden>
     <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="p-reseau">Appliquer les parcelles du plan (R01 = P01 … R05 = P05)</button></div>
@@ -623,12 +622,11 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Nombre d'heures de travail<input type="text" id="p-pvh" inputmode="decimal" placeholder="8"></label>
       <label>Coefficient de la norme<input type="text" id="p-pvc" inputmode="decimal" placeholder="1"></label>
     </div>
-    <p class="note">Utilisés pour toutes les prévisions : norme prévue = ((heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient) ÷ nombre de récolteuses · effectif = total prévu ÷ norme réelle · kg/ha = récolté dans le tunnel ÷ surface du tunnel (saisie dans la page Prévision).</p>
+    
     <button class="go" type="button" id="p-save">Enregistrer les réglages</button>
   </div>
   <div class="c" id="p-aide">
     <div class="hd2"><svg class="ico"><use href="#i-info"/></svg><div><h2>Explications</h2><span class="ar">شروحات</span></div></div>
-    <p class="note" style="margin-top:0">Toutes les explications des pages, réunies ici. Appuyez sur une page pour l'ouvrir.</p>
     <details><summary>Information</summary><ul>
       <li>À remplir une fois en début de journée, pour chaque parcours.</li>
       <li>Chaque équipe : récolteuses, chef d'équipe, ramasseuses, peseuses. En bas : le total de chaque rôle.</li>
@@ -636,6 +634,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <li>Les calculs (effectif, rendements, kg/personne, besoin de matériel…) utilisent seulement le total des <b>récolteuses</b>.</li></ul></details>
     <details><summary>Saisie</summary><ul>
       <li>Les parcelles proposées sont les parcelles à récolter de la prévision du jour ; sans prévision, toutes les parcelles du parcours.</li>
+      <li>Point orange sur une équipe = équipe déjà saisie dans ce voyage. L'observation est facultative.</li>
       <li>Saisies du voyage en cours : une ligne par enregistrement. ✎ Modifier remet la ligne dans le formulaire ; ✕ Supprimer efface la ligne.</li>
       <li>Après « Voyage terminé », on ne revient plus en arrière : seul l'administrateur peut encore modifier ou supprimer.</li></ul></details>
     <details><summary>Bon de transfert</summary><ul>
@@ -658,6 +657,12 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <li>Copier l'image : l'image est copiée, collez-la dans WhatsApp ou un e-mail. Si la copie n'est pas possible sur cet appareil, l'image est partagée ou téléchargée.</li>
       <li>Carte : tout le passage en cours de chaque parcours. Vert foncé = récolté ce jour, vert clair = récolté les jours d'avant dans le même passage. La date et JV (jours vides) sont écrits dessus. Quand un nouveau passage commence, la carte du parcours repart de zéro.</li>
       <li>Le tunnel n° 1 est à droite de chaque parcelle : la numérotation va de droite à gauche (même sens que A, B, C, D).</li></ul></details>
+    <details><summary>Réglages</summary><ul>
+      <li>Les réglages s'appliquent à tous les utilisateurs ; seul l'administrateur peut les modifier.</li>
+      <li>Liste utilisée partout (Information, Prévision, Réalisation, Parcours) : le chef secteur se choisit dans la liste, il ne s'écrit plus.</li>
+      <li>Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61). Dans la page Saisie, seules les parcelles du parcours choisi sont proposées.</li>
+      <li>Utilisés pour toutes les prévisions : norme prévue = ((heures de travail × kg récolté dans le tunnel ÷ durée de récolte) × coefficient) ÷ nombre de récolteuses · effectif = total prévu ÷ norme réelle · kg/ha = récolté dans le tunnel ÷ surface du tunnel (saisie dans la page Prévision).</li>
+      </ul></details>
     <details><summary>Comptes</summary><ul>
       <li>Administrateur : toutes les pages.</li>
       <li>Agent de transfert : Information, Saisie et Transfert, seulement pour son parcours (un parcours par agent).</li>
@@ -668,6 +673,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <li>Le tableau donne, pour chaque date : le passage, les tunnels récoltés, le % de la parcelle, le tonnage (kg de la page Saisie pour cette parcelle), les caisses, le % de chaque calibre (+20, 16-20, 12-16 = kg du calibre ÷ tonnage) et les jours vides (date − récolte d'avant − 1).</li>
       <li>Jours sans récolte = date d'aujourd'hui − date de la dernière récolte − 1. Il est écrit seulement sur la ligne de la dernière récolte (et dans le titre).</li></ul></details>
     <details><summary>Indicateurs</summary><ul>
+      <li>Calibres par variété : chaque « calibre réel » regroupe les calibres qui lui sont liés dans Réglages (colonne Calibre réel).</li>
       <li>Effectif = total des récolteuses saisi dans la page Information. Rendement = caisses (ou kg) ÷ effectif.</li>
       <li>Calibres par variété : ligne % = caisses du calibre réel ÷ total des caisses de la variété. Le calibre réel et la variété se règlent ici, dans Réglages.</li>
       <li>Rendement et norme : rendement = caisses (ou kg) ÷ récolteuses. Norme = norme réelle de la prévision du jour (« — » si elle n'est pas saisie) ; en caisses, elle est divisée par le poids moyen d'une caisse du jour. Rendement en vert s'il atteint ou dépasse la norme, en rouge s'il est en dessous.</li>
@@ -979,7 +985,7 @@ function drawForm(){
   $("vy").innerHTML=Array.from({length:Math.max(9,mx+1)},(_,i)=>i+1).map(v=>`<button type="button" class="pill${vs.has(v)?" done":""}${closOf(d,prc,v)?" fini":""}${vOuvert(d,prc,v)?"":" lock"}" data-vy="${v}" aria-pressed="${v===voy}" title="${closOf(d,prc,v)?"Voyage terminé":vOuvert(d,prc,v)?"":"Terminez d'abord le voyage "+(v-1)}">${v}</button>`).join("");
   const cl=closOf(d,prc,voy),nb=new Set(curRows().map(r=>r.equipe)).size,nt=(ficheOf(d,prc)||{equipes:[]}).equipes.length;
   if(cl&&cl.par)chargerNoms([cl.par]);
-  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok"><svg class="ico"><use href="#i-check"/></svg>Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.par?" par "+esc(nomDe(cl.par)):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
+  $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok"><svg class="ico"><use href="#i-check"/></svg>Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.par?" par "+esc(nomDe(cl.par)):""}${cl.pend?" ⏳":""}</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
     :`<button type="button" class="go2" id="vy-term" ${saisieOk()?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note" style="margin:0">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
   const h=hrsOf(curRows());
   $("f-hrs").innerHTML=`<div><small>Entrée</small><b>${h.deb==null?"—":fromMin(h.deb)}</b></div><div><small>Sortie</small><b>${h.fin==null?"—":fromMin(h.fin)}</b></div><div><small>Durée</small><b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></div>`;
@@ -988,11 +994,11 @@ function drawForm(){
   if(!teams.includes(eq))eq=teams[0]||"";
   const done=new Set(curRows().map(r=>r.equipe));
   $("eq").innerHTML=teams.map(e=>`<button type="button" class="pill${done.has(e)?" done":""}" data-eq="${esc(e)}" aria-pressed="${e===eq}">${esc(e)}</button>`).join("")||`<span class="empty">Aucune équipe : remplissez la page Information.</span>`;
-  $("eq-info").textContent=done.size?`· ${done.size}/${teams.length} déjà saisies pour ce voyage (point orange)`:"";
+  $("eq-info").textContent=done.size?`· ${done.size}/${teams.length} saisies`:"";
   /* parcelles proposées : celles de la prévision du jour pour ce parcours ; sans prévision, celles du parcours */
   const pv=parcPrevues(d,prc),fixe=pv.length>0||!!(p&&p.parcelles.length);
   const parc=pv.length?[...pv]:[...new Set([...(p?p.parcelles:[]),...dayP.map(r=>r.parcelle).filter(x=>x!=="—")])].sort(ncmp);if(editR&&editR.parcelle!=="—"&&!parc.includes(editR.parcelle))parc.push(editR.parcelle);
-  $("pa-info").textContent=pv.length?`· parcelles à récolter de la prévision du ${fd(d)}`:prc?"· pas de prévision ce jour : toutes les parcelles du parcours":"";
+  $("pa-info").textContent="";
   if(fixe&&!parc.includes(pa))pa="";
   if(!pa&&parc.length)pa=parc[0];
   $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(fixe?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
@@ -1096,7 +1102,7 @@ function renderCur(){
     eqs.map(e=>{const x=l.filter(r=>r.equipe===e),a=agg(x),h=hrsOf(x),hs=h.deb==null?"—":h.deb===h.fin?fromMin(h.deb):`${fromMin(h.deb)}–${fromMin(h.fin)}`;
       return `<tr><td><b>${esc(e)}</b></td>${cals.map(c=>`<td>${a.q[c.id]||""}</td>`).join("")}<td class="t">${a.total}</td><td>${Math.round(a.kg)}</td><td>${hs}</td></tr>`}).join("")+"</tbody>"
     +`<tfoot><tr><td>Total</td>${cals.map(c=>`<td>${t.q[c.id]||""}</td>`).join("")}<td class="t">${t.total}</td><td>${Math.round(t.kg)}</td><td></td></tr></tfoot>`
-    :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.<br>Choisissez l'équipe, la parcelle, puis les caisses.</td></tr></tbody>`;
+    :`<tbody><tr><td class="empty">Aucune saisie pour ce voyage.</td></tr></tbody>`;
 }
 
 /* ========== 3. RÉSULTAT ========== */
@@ -1135,7 +1141,7 @@ function renderDash(){
   $("rdt-g").setAttribute("aria-label",`Rendement en ${rgK?"kg":"caisses"} par personne, par équipe`);
   $("rdt-g").innerHTML=gv.length?gv.map(x=>`<div title="Équipe ${esc(x.e)} : ${x.v} ${rgK?"kg":"caisses"} / personne (${x.a.total} caisses, ${Math.round(x.a.kg)} kg, ${x.ef} personnes)"><b>${esc(x.e)}</b><span class="lig"><i style="width:${pc(x.v).toFixed(1)}%"></i>${gMoy!=null?`<s style="left:${pc(gMoy).toFixed(1)}%"></s>`:""}</span><em>${x.v}</em></div>`).join(""):"";
   const sansEff=rdt.filter(x=>!x.ef).map(x=>x.e);
-  $("rdt-gn").textContent=gv.length?`Pointillé = moyenne ${gMoy??""} ${rgK?"kg":"caisses"} / personne.${sansEff.length?` Sans effectif (page Information) : équipe ${sansEff.join(", ")}.`:""}`:(rdt.length?"Graphe : saisissez l'effectif des équipes dans la page Information.":"");
+  $("rdt-gn").textContent=sansEff.length?`Sans effectif : équipe ${sansEff.join(", ")}.`:"";
   /* quantité et heures des voyages */
   const vrows=voyTable(day);
   const sel=dv?vrows.filter(o=>o.v===n(dv)):vrows;
@@ -1159,7 +1165,7 @@ function renderCV(day){
     L.map(x=>`<tr><td>${esc(x.p)}</td><td><b>${esc(x.e)}</b></td>${Array.from({length:mV},(_,i)=>i<x.V.length?`<td${x.xs[i]===0?' class="cv-r"':""}>${x.xs[i]}</td>`:"<td></td>").join("")}<td>${x.c?r1c(x.c.m):"—"}</td><td class="${cvCls(x.c&&x.c.cv)}" style="font-weight:800">${x.c?Math.round(x.c.cv)+" %":"—"}</td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
   const nR=L.filter(x=>x.c&&x.c.cv>40).length;
-  $("cv-note").textContent=!L.length?"":mV<2?"Le CV se calcule à partir de 2 voyages dans la journée.":`${nR} équipe${nR>1?"s":""} en rouge.`}
+  $("cv-note").textContent=!L.length?"":mV<2?"":`${nR} équipe${nR>1?"s":""} en rouge.`}
 /* norme du jour d'un parcours : norme réelle de la prévision seulement, moyenne pondérée par le total prévu */
 function normeJour(d,code){const m=new Map(prevs.filter(p=>p.date===d).map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))if(p.date===d)m.set(prevId(p),cleanPrev(p));
   const L=[...m.values()].filter(p=>!p.supprime&&p.parcours===code).map(p=>({v:p.nreel||0,w:calcPrev(p).W})).filter(x=>x.v);if(!L.length)return 0;
@@ -1202,7 +1208,7 @@ function renderInd(){
     `</tbody><tfoot><tr><td>Total</td>${vc.map(c=>`<td>${qBase(t,c)}</td>`).join("")}<td>${t.total}</td></tr><tr class="pct"><td>%</td>${vc.map(c=>`<td>${pct(qBase(t,c),t.total)}</td>`).join("")}<td>100 %</td></tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
   const compo=vc.filter(g=>g.dont.length).map(g=>`${g.label} = ${g.ids.map(c=>c.label).join(" + ")}`);
-  $("var-note").textContent=compo.length?"Calibre réel : "+compo.join(" ; ")+".":"";
+  $("var-note").textContent="";
   $("t-prc").innerHTML=lg.length?`<thead><tr><th>Parcours</th><th>Effectif</th><th>Tonnage</th><th>Caisses</th><th>Rdmt caisses</th><th>Rdmt kg</th></tr></thead><tbody>`+
     lg.map(({p,a,ef})=>`<tr><td><b>${esc(p)}</b></td><td>${ef||"—"}</td><td>${tn(a.kg)}</td><td class="t">${a.total}</td><td>${ef?r1(a.total/ef):"—"}</td><td>${ef?r1(a.kg/ef):"—"}</td></tr>`).join("")+
     `</tbody><tfoot><tr><td>Total</td><td>${efT||""}</td><td>${tn(t.kg)}</td><td>${t.total}</td><td>${cpf??""}</td><td>${kpf??""}</td></tr></tfoot>`:`<tbody><tr><td class="empty">Aucune donnée pour ce jour.</td></tr></tbody>`;
@@ -1246,7 +1252,7 @@ document.addEventListener("click",async e=>{
 let draft=null;
 function drawParams(){
   draft=JSON.parse(JSON.stringify(cfg));
-  $("p-droits").textContent=canAdmin?"Ces réglages s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seul l'administrateur peut modifier les réglages.";
+  $("p-droits").textContent=canAdmin?"":"Lecture seule : seul l'administrateur peut modifier les réglages.";
   drawCal();drawChefs();drawPrc();
   $("p-pvh").value=String(draft.prev.heures).replace(".",",");$("p-pvc").value=String(draft.prev.coef).replace(".",",");
   document.querySelectorAll("#v-parametres input, #v-parametres button, #v-parametres select").forEach(x=>{x.disabled=!canAdmin});
@@ -1352,7 +1358,7 @@ function drawPcs(){const L=pvParcs();
     [...new Set([x,...L])].filter(v=>v===x||!pvSel.includes(v)).map(v=>`<option value="${esc(v)}"${v===x?" selected":""}>${esc(v)}${surfDe(v)?" — "+q2(surfDe(v))+" ha":""}</option>`).join("")+
     `</select><small data-pvh="${esc(x)}" style="display:block;font-size:12px;font-weight:700;color:var(--mute);margin-top:4px">${pvTxt(x)}</small><button type="button" data-pvr="${i}" style="all:unset;cursor:pointer;margin-top:6px;display:inline-block;color:var(--err);font-size:14px;font-weight:800;text-decoration:underline;grid-area:auto;height:auto;width:auto">✕ Retirer</button></div>`+
     `<button type="button" data-pvq="${esc(x)}" data-d="-10" aria-label="${esc(x)} moins 10 %">−</button><input type="number" min="1" max="100" inputmode="numeric" data-pvi="${esc(x)}" value="${pctDe(x)}" aria-label="% de ${esc(x)} à récolter"><button type="button" class="plus" data-pvq="${esc(x)}" data-d="10" aria-label="${esc(x)} plus 10 %">+</button></div>`).join("")+
-    (pvSel.length?``:`<p class="note" style="margin:0">Aucune parcelle. Appuyez sur « Ajouter une parcelle ».</p>`);
+    (pvSel.length?``:`<p class="note" style="margin:0">Aucune parcelle.</p>`);
   $("pv-pcs-add").disabled=!L.some(v=>!pvSel.includes(v));
   infoPcs()}
 function infoPcs(){$("pv-pcs-info").textContent=pvSel.length?`· ${pvSel.length} parcelle${pvSel.length>1?"s":""} · ${q2(surfSel())} ha à récolter`:""}
@@ -1372,7 +1378,7 @@ function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc"
 function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();setChef("pv-chef",p.chef);$("pv-sp").value=p.sp;syncChoix();setPvPar(p.parcelle);$("pv-tun").value=p.tunnel;
   $("pv-ssp").value=p.ssp||"";$("pv-stun").value=String(p.stun||cfg.prev.stun).replace(".",",");$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";tunAuto();if(p.stun)$("pv-stun").value=String(p.stun).replace(".",",");calcAff()}
 function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q2(p.norme):"";$("pv-tot").textContent=q3(c.P);
-  $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
+  $("pv-regl").innerHTML="";
   const kp=(l,v,a)=>`<div class="kpi${a?" a":""}"><small>${l}</small><b>${v}</b></div>`,ligne=(n,h)=>`<div class="kpis pv-ligne" style="grid-template-columns:repeat(${n},minmax(0,1fr));margin:10px 0 0">${h}</div>`;
   $("pv-kpis").innerHTML=
     ligne(3,kp("Total prévu",q0(c.W)+" kg","a")+kp("Kg/ha prévu",q0(c.V))+kp("Norme prévue",p.norme?q2(p.norme)+" kg/pers.":"—"))+
@@ -1435,7 +1441,7 @@ function drawRz0(){const L=rzParcs();
       `<div class="row" style="margin-top:8px;gap:6px"><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="tous" style="min-height:40px;padding:4px 10px">Tous (1-${nb})</button><button type="button" class="btn ghost rzq" data-rzq="${i}" data-q="aucun" style="min-height:40px;padding:4px 10px">Aucun</button></div>`+
       `<div class="tch" data-tch="${i}">${Array.from({length:nb},(_,k)=>`<button type="button" data-rzc="${i}" data-t="${k+1}" aria-pressed="${set.has(k+1)}">${k+1}</button>`).join("")}</div>`+
       `<small data-rzh="${i}" style="display:block;margin-top:8px;font-size:14px;font-weight:800;color:var(--mute)">${T.length} tunnel${T.length>1?"s":""} sur ${nb} · ${q3(sf)} ha</small></div>`}).join("")+
-    (rzSel.length?"":`<p class="note" style="margin:0">Aucune parcelle. Appuyez sur « Ajouter une parcelle ».</p>`);
+    (rzSel.length?"":`<p class="note" style="margin:0">Aucune parcelle.</p>`);
   $("rz-add").disabled=!L.some(v=>!rzSel.some(y=>y.pa===v));rzInfo()}
 function rzInfo(){let nt=0,sf=0;for(const x of rzSel){const T=tunListe(x.tun,tunNb(x.pa));nt+=T.length;sf+=tunSurfL(x.pa,T)}$("rz-info").textContent=rzSel.length?`· ${rzSel.length} parcelle${rzSel.length>1?"s":""} · ${nt} tunnels · ${q3(sf)} ha`:""}
 $("rz-pcs").addEventListener("click",e=>{const r=e.target.closest("[data-rzr]");if(r){rzSel.splice(+r.dataset.rzr,1);drawRz();return}
@@ -1604,7 +1610,8 @@ function histSVG(){const R=hReal(),S=hRows(),fait=new Set([...R.flatMap(r=>r.par
   return {svg:h,nb:fait.size}}
 function renderHist(){if($("v-historique").hidden)return;const [a,b]=hPer(),c=histSVG();$("h-carte").innerHTML=c.svg;
   $("h-info").textContent=`Du ${fd(a)} au ${fd(b)} : ${c.nb} parcelle${c.nb>1?"s":""} récoltée${c.nb>1?"s":""}.`;
-  if(!hSel){$("h-titre").textContent="Détail de la parcelle";$("h-det").innerHTML=`<tbody><tr><td class="empty">Appuyez sur une parcelle de la carte.</td></tr></tbody>`;return}
+  if(!hSel){$("h-titre").textContent="Détail de la parcelle";$("h-det").innerHTML="";$("h-det-c").hidden=true;return}
+  $("h-det-c").hidden=false;
   /* une ligne par date : réalisation (passage, tunnels, surface) + saisies (tonnage) + jours vides */
   const R=hReal(),S=hRows().filter(r=>String(r.parcelle).toUpperCase()===hSel),N=tunNb(hSel),tot=tunSurfL(hSel,Array.from({length:N},(_,i)=>i+1));
   const D=[...new Set([...R.filter(r=>r.parcelles.some(x=>x.pa===hSel&&x.tun)).map(r=>r.date),...S.map(r=>r.date)])].sort();
