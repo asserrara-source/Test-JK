@@ -282,6 +282,21 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 @media(max-width:600px){#nav a{font-size:9.5px;letter-spacing:-.4px;padding-left:0;padding-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media(max-width:560px){.calrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}.calrow>label:first-child{grid-column:1/-1}}
 
+/* ---------- thème commun des autres pages : bandeau de titre en dégradé, parties numérotées et colorées ---------- */
+[data-view]:not(#v-resultat){counter-reset:rs}
+[data-view]:not(#v-resultat)>.c>.hd2:first-child{margin:-16px -16px 14px;padding:16px;border-radius:17px 17px 0 0;background:linear-gradient(135deg,#7f1d1d 0%,#be123c 55%,#fb7185 100%);color:#fff}
+[data-view]:not(#v-resultat)>.c>.hd2:first-child h2{color:#fff}[data-view]:not(#v-resultat)>.c>.hd2:first-child .ar{color:#ffe4e6}
+[data-view]:not(#v-resultat)>.c>.hd2:first-child .ico{color:#fff;background:rgba(255,255,255,.18);border-radius:12px;padding:6px;width:40px;height:40px}
+[data-view]:not(#v-resultat)>.c:has(>.hd2:first-child){box-shadow:0 10px 24px rgba(190,18,60,.14)}
+[data-view]:not(#v-resultat)>.c:has(>h3:first-child){border-top:6px solid var(--ac);padding-top:0;overflow:hidden}
+[data-view]:not(#v-resultat)>.c>h3:first-child{margin:0 -16px 14px!important;padding:13px 16px;background:var(--acl);color:var(--acd);font-size:18px;font-weight:900;align-items:center}
+[data-view]:not(#v-resultat)>.c>h3:first-child::before{counter-increment:rs;content:counter(rs);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;font-size:15px;flex:none}
+[data-view]:not(#v-resultat)>.c>h3:first-child .ar{color:var(--acd);opacity:.75}
+[data-view]:not(#v-resultat)>.c:has(>h3:first-child) th{background:var(--acl);color:var(--acd);border-bottom-color:var(--ac)}
+[data-view]>.c{--ac:#16a34a;--acl:#dcfce7;--acd:#14532d}
+[data-view]>.c:nth-of-type(4n+3){--ac:#2563eb;--acl:#dbeafe;--acd:#1e3a8a}
+[data-view]>.c:nth-of-type(4n){--ac:#9333ea;--acl:#f3e8ff;--acd:#581c87}
+[data-view]>.c:nth-of-type(4n+1){--ac:#ea580c;--acl:#ffedd5;--acd:#7c2d12}
 /* ---------- thème de la page Résultats ---------- */
 #v-resultat{counter-reset:rs}
 #v-resultat .rs-top{background:linear-gradient(135deg,#7f1d1d 0%,#be123c 55%,#fb7185 100%);color:#fff;border:0;box-shadow:0 10px 24px rgba(190,18,60,.25)}
