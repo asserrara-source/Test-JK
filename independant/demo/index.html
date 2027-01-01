@@ -625,7 +625,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <details><summary>Historique</summary><ul>
       <li>Choisissez la période (du / au), puis appuyez sur une parcelle de la carte.</li>
       <li>Vert clair = parcelle récoltée dans la période ; orange = parcelle choisie.</li>
-      <li>Le tableau donne, pour chaque date : le parcours, le passage, les tunnels récoltés, le % de la parcelle, le tonnage (kg de la page Saisie pour cette parcelle), les caisses et les jours vides (date − récolte d'avant − 1).</li></ul></details>
+      <li>Le tableau donne, pour chaque date : le parcours, le passage, les tunnels récoltés, le % de la parcelle, le tonnage (kg de la page Saisie pour cette parcelle), les caisses, le % de chaque calibre (+20, 16-20, 12-16 = kg du calibre ÷ tonnage) et les jours vides (date − récolte d'avant − 1).</li></ul></details>
     <details><summary>Indicateurs</summary><ul>
       <li>Effectif = total des récolteuses saisi dans la page Information. Rendement = caisses (ou kg) ÷ effectif.</li>
       <li>Calibres par variété : ligne % = caisses du calibre réel ÷ total des caisses de la variété. Le calibre réel et la variété se règlent ici, dans Réglages.</li>
@@ -1549,6 +1549,8 @@ function hReal(){const [a,b]=hPer(),m=new Map(rzHist.map(r=>[realId(r),r]));for(
   return [...m.values()].filter(r=>!r.supprime&&r.date>=a&&r.date<=b&&(!monPrc||r.parcours===monPrc))}
 function hRows(){const [a,b]=hPer(),m=new Map(hSais.map(r=>[r.id,r]));for(const r of allRows())m.set(r.id,r);
   return [...m.values()].filter(r=>r.date>=a&&r.date<=b&&(!monPrc||r.parcours===monPrc))}
+/* kg par calibre réel (+20, 16-20, 12-16) des saisies, comme le rapport de réalisation */
+const hKgC=l=>{const o={};for(const [k,lab] of REALC)o[k]=cfg.calibres.filter(c=>c.reel===lab).reduce((a,c)=>a+l.reduce((b,r)=>b+n(r.q&&r.q[c.id])*c.kg,0),0);return o};
 function histSVG(){const R=hReal(),S=hRows(),fait=new Set([...R.flatMap(r=>r.parcelles.filter(x=>x.tun).map(x=>x.pa)),...S.map(r=>String(r.parcelle).toUpperCase())]);
   const prcDe={};for(const [c,L] of Object.entries(RESEAU))L.split(" ").forEach(x=>{prcDe[x]={code:c}});const grp={};
   let h=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 10 1270 690" font-family="Arial, Helvetica, sans-serif"><rect x="15" y="10" width="1270" height="690" fill="#fff"/>`;
@@ -1566,13 +1568,13 @@ function renderHist(){if($("v-historique").hidden)return;const [a,b]=hPer(),c=hi
   const R=hReal(),S=hRows().filter(r=>String(r.parcelle).toUpperCase()===hSel),N=tunNb(hSel),tot=tunSurfL(hSel,Array.from({length:N},(_,i)=>i+1));
   const D=[...new Set([...R.filter(r=>r.parcelles.some(x=>x.pa===hSel&&x.tun)).map(r=>r.date),...S.map(r=>r.date)])].sort();
   const L=D.map(d=>{const z=R.filter(r=>r.date===d).map(r=>({r,x:r.parcelles.find(x=>x.pa===hSel&&x.tun)})).filter(o=>o.x),T=[...new Set(z.flatMap(o=>tunListe(o.x.tun,N)))].sort((p,q)=>p-q),sf=tunSurfL(hSel,T);
-    const s=S.filter(r=>r.date===d),g=agg(s),last=derniereRecolte(hSel,d);
-    return {d,prc:[...new Set([...z.map(o=>o.r.parcours),...s.map(r=>r.parcours)])].join(", "),pas:[...new Set(z.map(o=>o.r.passage).filter(Boolean))].join(", "),T,sf,pc:tot>0&&T.length?sf/tot*100:null,kg:g.kg,cais:g.total,jv:T.length&&last?Math.max(0,joursEntre(last,d)-1):null}});
+    const s=S.filter(r=>r.date===d),g=agg(s),last=derniereRecolte(hSel,d),kgC=hKgC(s);
+    return {d,prc:[...new Set([...z.map(o=>o.r.parcours),...s.map(r=>r.parcours)])].join(", "),pas:[...new Set(z.map(o=>o.r.passage).filter(Boolean))].join(", "),T,sf,pc:tot>0&&T.length?sf/tot*100:null,kg:g.kg,cais:g.total,kgC,jv:T.length&&last?Math.max(0,joursEntre(last,d)-1):null}});
   $("h-titre").textContent=`Détail de la parcelle ${hSel} — du ${fd(a)} au ${fd(b)}`;
   const K=L.reduce((x,y)=>x+y.kg,0),C=L.reduce((x,y)=>x+y.cais,0);
-  $("h-det").innerHTML=L.length?`<thead><tr><th>Date</th><th>Tonnage (kg)</th><th>Jours vides</th><th>Tunnels récoltés</th><th>% de la parcelle</th><th>Caisses</th><th>Passage</th><th>Parcours</th></tr></thead><tbody>`+
-    L.map(x=>`<tr><td><b>${fd(x.d)}</b></td><td><b>${x.kg?q0(x.kg):"—"}</b></td><td>${x.jv!=null?x.jv:"—"}</td><td style="text-align:left">${x.T.length?esc(tunTexte(x.T)):"—"}</td><td>${x.pc!=null?q0(x.pc)+" %":"—"}</td><td>${x.cais||"—"}</td><td>${x.pas||"—"}</td><td>${esc(x.prc)||"—"}</td></tr>`).join("")+
-    `</tbody><tfoot><tr><td>Total (${L.length} j.)</td><td>${q0(K)}</td><td></td><td></td><td></td><td>${C}</td><td></td><td></td></tr></tfoot>`
+  $("h-det").innerHTML=L.length?`<thead><tr><th>Date</th><th>Tonnage (kg)</th><th>Jours vides</th><th>Tunnels récoltés</th><th>% de la parcelle</th><th>Caisses</th>${RPC.map(([,l])=>`<th>% ${l}</th>`).join("")}<th>Passage</th><th>Parcours</th></tr></thead><tbody>`+
+    L.map(x=>`<tr><td><b>${fd(x.d)}</b></td><td><b>${x.kg?q0(x.kg):"—"}</b></td><td>${x.jv!=null?x.jv:"—"}</td><td style="text-align:left">${x.T.length?esc(tunTexte(x.T)):"—"}</td><td>${x.pc!=null?q0(x.pc)+" %":"—"}</td><td>${x.cais||"—"}</td>${RPC.map(([k])=>`<td>${x.kg?pctR(x.kgC[k],x.kg):"—"}</td>`).join("")}<td>${x.pas||"—"}</td><td>${esc(x.prc)||"—"}</td></tr>`).join("")+
+    `</tbody><tfoot><tr><td>Total (${L.length} j.)</td><td>${q0(K)}</td><td></td><td></td><td></td><td>${C}</td>${RPC.map(([k])=>`<td>${pctR(L.reduce((a,y)=>a+y.kgC[k],0),K)}</td>`).join("")}<td></td><td></td></tr></tfoot>`
     :`<tbody><tr><td class="empty">Aucun travail sur ${esc(hSel)} du ${fd(a)} au ${fd(b)}.</td></tr></tbody>`}
 $("h-carte").addEventListener("click",e=>{const t=e.target.closest("[data-pa]");if(!t)return;hSel=t.dataset.pa;renderHist();$("h-det-c").scrollIntoView({behavior:"smooth",block:"start"})});
 $("h-du").onchange=renderHist;$("h-au").onchange=renderHist;
