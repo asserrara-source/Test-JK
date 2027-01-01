@@ -1816,7 +1816,9 @@ function lireConfig(){const m=store.get("recolte-firebase",null);if(m&&m.apiKey&
   const c=window.RECOLTE_FIREBASE;if(c&&c.apiKey&&c.projectId&&!/VOTRE|A_REMPLIR/.test(c.apiKey))return c;return null}
 /* clé Firebase refusée : on propose de coller la bonne configuration */
 const cleRefusee=e=>{const c=String((e&&e.code)||"")+" "+String((e&&e.message)||"");if(!/api-key|API key|API_KEY/i.test(c))return false;
-  montrer("l-cfg");lerr("La configuration Firebase de cette application n'est pas acceptée (clé apiKey). Collez le bloc « const firebaseConfig = {…} » copié depuis la console Firebase.");return true};
+  /* une configuration collée avant est refusée alors que l'application a la sienne : on l'oublie et on reprend celle de l'application (une seule fois) */
+  {const m=store.get("recolte-firebase",null),c0=window.RECOLTE_FIREBASE;if(m&&c0&&c0.apiKey&&!/VOTRE|A_REMPLIR/.test(c0.apiKey)&&m.apiKey!==c0.apiKey&&!sessionStorage.getItem("recolte-cfg-reprise")){sessionStorage.setItem("recolte-cfg-reprise","1");localStorage.removeItem("recolte-firebase");location.reload();return true}}
+  montrer("l-cfg");lerr("La configuration Firebase de cette application n'est pas acceptée (clé apiKey). Collez le bloc « const firebaseConfig = {…} » copié depuis la console Firebase. Détail : "+c.trim().slice(0,220));return true};
 function parseConfig(t){const o={};
   t=String(t||"").replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019]/g,"'"); /* guillemets « typographiques » (WhatsApp, Word…) */
   for(const k of ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"]){const m=String(t).match(new RegExp(k+"[\"']?\\s*:\\s*[\"']([^\"']+)[\"']"));if(m)o[k]=m[1]}
