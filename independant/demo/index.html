@@ -497,8 +497,10 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="scroll"><table id="t-cv"></table></div><p class="note" id="cv-note"></p></div>
   <div class="c"><h3 style="margin-top:0">Rendement et norme par parcours <span class="ar">المردودية و النورم</span></h3>
     <div class="rg-sw" role="group" aria-label="Unité du graphique"><button type="button" data-rn="c" aria-pressed="true">Caisses / personne</button><button type="button" data-rn="k" aria-pressed="false">Kg / personne</button></div>
-    <div class="rnl"><span><i style="background:var(--pri)"></i>Rendement</span><span><i style="background:#b91c1c"></i>Rendement sous la norme</span><span><i style="background:#f59e0b"></i>Norme</span></div>
+    <div class="rnl"><span><i style="background:#16a34a"></i>Rendement ≥ norme</span><span><i style="background:#b91c1c"></i>Rendement &lt; norme</span><span><i style="background:#f59e0b"></i>Norme</span><span><i style="background:var(--pri)"></i>Rendement sans norme</span></div>
     <div class="rn" id="rn-g" role="img"></div><p class="note" id="rn-note"></p></div>
+  <div class="c"><h3 style="margin-top:0">Nombre de voyages par parcours <span class="ar">عدد الرحلات حسب المسار</span></h3>
+    <div class="rn" id="nv-g" role="img" aria-label="Nombre de voyages par parcours"></div><p class="note" id="nv-note"></p></div>
 </section>
 
 <!-- ===================== PRÉVISION JOURNALIÈRE ===================== -->
@@ -1063,12 +1065,17 @@ function renderRN(lg){const K=rnMode==="k",u=K?"kg":"caisses",f1=v=>(Math.round(
   const D=lg.map(x=>{const nk=normeJour(jour,x.p),kc=x.a.total?x.a.kg/x.a.total:0;const r=x.ef?(K?x.a.kg:x.a.total)/x.ef:null,nm=nk?(K?nk:(kc?nk/kc:null)):null;return {p:x.p,r,nm}});
   const M=Math.max(0,...D.map(x=>Math.max(x.r||0,x.nm||0))),h=v=>M&&v?(v/M*100).toFixed(1)+"%":"0";
   $("rn-g").setAttribute("aria-label",`Rendement et norme en ${u} par personne, par parcours`);
-  $("rn-g").innerHTML=D.length?D.map(x=>`<div title="${esc(x.p)} : rendement ${x.r!=null?f1(x.r):"—"} · norme ${x.nm!=null?f1(x.nm):"—"} ${u}/pers."><div class="bb"><div><em>${x.r!=null?f1(x.r):"—"}</em><i style="height:${h(x.r)};background:${x.r!=null&&x.nm!=null&&x.r<x.nm?"#b91c1c":"var(--pri)"}"></i></div><div><em>${x.nm!=null?f1(x.nm):"—"}</em><i style="height:${h(x.nm)};background:#f59e0b"></i></div></div><b>${esc(x.p)}</b></div>`).join(""):`<p class="empty" style="width:100%">Aucune donnée pour cette sélection.</p>`;
-  $("rn-note").textContent=D.length?`Rendement = ${u} ÷ récolteuses (page Information). Norme = norme réelle de la prévision du ${fd(jour)} (« — » si elle n'est pas saisie)${K?"":", convertie en caisses avec le poids moyen d'une caisse du jour"}. Barre rouge : rendement sous la norme.`:""}
+  $("rn-g").innerHTML=D.length?D.map(x=>`<div title="${esc(x.p)} : rendement ${x.r!=null?f1(x.r):"—"} · norme ${x.nm!=null?f1(x.nm):"—"} ${u}/pers."><div class="bb"><div><em>${x.r!=null?f1(x.r):"—"}</em><i style="height:${h(x.r)};background:${x.r!=null&&x.nm!=null?(x.r>=x.nm?"#16a34a":"#b91c1c"):"var(--pri)"}"></i></div><div><em>${x.nm!=null?f1(x.nm):"—"}</em><i style="height:${h(x.nm)};background:#f59e0b"></i></div></div><b>${esc(x.p)}</b></div>`).join(""):`<p class="empty" style="width:100%">Aucune donnée pour cette sélection.</p>`;
+  $("rn-note").textContent=D.length?`Rendement = ${u} ÷ récolteuses (page Information). Norme = norme réelle de la prévision du ${fd(jour)} (« — » si elle n'est pas saisie)${K?"":", convertie en caisses avec le poids moyen d'une caisse du jour"}. Rendement en vert s'il atteint ou dépasse la norme, en rouge s'il est en dessous.`:""}
 document.querySelectorAll("[data-rn]").forEach(b=>b.onclick=()=>{rnMode=b.dataset.rn;document.querySelectorAll("[data-rn]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderInd()});
+/* nombre de voyages par parcours : voyages qui ont au moins une saisie ce jour-là */
+function renderNV(day){const P=[...group(day,r=>r.parcours).entries()].sort((a,b)=>ncmp(a[0],b[0])).map(([p,l])=>{const V=new Set(l.map(r=>r.voyage));return {p,n:V.size,t:[...V].filter(v=>closOf(jour,p,v)).length}});
+  const M=Math.max(0,...P.map(x=>x.n));
+  $("nv-g").innerHTML=P.length?P.map(x=>`<div title="${esc(x.p)} : ${x.n} voyage${x.n>1?"s":""} dont ${x.t} terminé${x.t>1?"s":""}"><div class="bb"><div style="width:44px"><em>${x.n}</em><i style="height:${M?(x.n/M*100).toFixed(1):0}%;background:var(--pri)"></i></div></div><b>${esc(x.p)}</b><small style="color:var(--mute);font-weight:700">${x.t} terminé${x.t>1?"s":""}</small></div>`).join(""):`<p class="empty" style="width:100%">Aucune saisie pour cette sélection.</p>`;
+  $("nv-note").textContent=P.length?`Voyages avec au moins une saisie le ${fd(jour)}. Total : ${P.reduce((a,x)=>a+x.n,0)} voyages.`:""}
 function renderInd(){
   const kp=$("k-prc").value,day=allRows().filter(r=>r.date===jour&&(!kp||r.parcours===kp)),l=day,t=agg(l);
-  renderCV(day);
+  renderCV(day);renderNV(day);
   $("k-title").textContent=`Indicateurs du ${fd(jour)} — ${kp||"tous les parcours"}`;
   const fs=allFiches().filter(f=>f.date===jour&&(!kp||f.parcours===kp)).sort((a,b)=>ncmp(a.parcours,b.parcours));
   $("d-fiche").hidden=!fs.length;
