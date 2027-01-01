@@ -467,6 +467,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <p class="note" id="r-carte-info" style="margin-top:0"></p>
     <div class="scroll" id="r-carte-box"><div id="r-carte"></div></div>
     <div class="row" style="margin-top:12px"><button class="btn" type="button" id="r-carte-img"><svg class="ico"><use href="#i-down"/></svg>Copier l'image de la carte</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" type="button" id="r-tout-img"><svg class="ico"><use href="#i-down"/></svg>Copier le rapport et la carte (une seule image)</button></div>
   </div>
 </section>
 
@@ -598,6 +599,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <details><summary>Réalisation</summary><ul>
       <li>Tunnels : appuyez sur un tunnel et glissez le doigt jusqu'au dernier (ex. de 1 à 10) : tous ceux du passage sont choisis. Recommencez pour en ajouter d'autres ; partez d'un tunnel déjà choisi pour en enlever.</li>
       <li>Rapport de réalisation : rendement = tonnage ÷ effectif ; rendement surface = surface ÷ effectif ; jours vides = date du jour − dernière récolte − 1 (parcelle la plus récoltée).</li>
+      <li>« Copier le rapport et la carte » : une seule image avec le rapport en haut et la carte en dessous.</li>
       <li>Copier l'image : l'image est copiée, collez-la dans WhatsApp ou un e-mail. Si la copie n'est pas possible sur cet appareil, l'image est partagée ou téléchargée.</li>
       <li>Carte : tout le passage en cours de chaque parcours. Vert foncé = récolté ce jour, vert clair = récolté les jours d'avant dans le même passage. La date et JV (jours vides) sont écrits dessus. Quand un nouveau passage commence, la carte du parcours repart de zéro.</li>
       <li>Le tunnel n° 1 est à droite de chaque parcelle : la numérotation va de droite à gauche (même sens que A, B, C, D).</li></ul></details>
@@ -1364,8 +1366,8 @@ const totalR=L=>{const T={kg:0,eff:0,sf:0,kgC:{}};for(const x of L){T.kg+=x.kg;T
 function renderReal(){
   if(!$("r-date"))return;$("r-date").value=jour;$("r-date").max=today();$("r-auj").hidden=jour===today();renderRzForm();drawCarte();
   const L=rapportReal();
-  if(!L.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;$("r-img").disabled=true;return}
-  $("r-img").disabled=false;const T=totalR(L);
+  if(!L.length){$("t-real").innerHTML=`<tbody><tr><td class="empty">Aucune saisie pour cette date.</td></tr></tbody>`;$("r-img").disabled=true;$("r-tout-img").disabled=true;return}
+  $("r-img").disabled=false;$("r-tout-img").disabled=false;const T=totalR(L);
   const ligne=(x,t)=>RCOL.map(([,, ,f,g],k)=>{const v=f(x,t).map(esc).join("<br>");return k===0?`<td class="g"><b>${v}</b></td>`:`<td${g?' style="text-align:left;white-space:nowrap"':""}>${t||k===1||k===3||k===6||k===9?"<b>"+v+"</b>":v}</td>`}).join("");
   $("t-real").innerHTML=`<thead><tr>${RCOL.map(([h],k)=>`<th${k===0?' class="g"':""}>${h}</th>`).join("")}</tr></thead><tbody>`+L.map(x=>`<tr>${ligne(x)}</tr>`).join("")+`</tbody><tfoot><tr>${ligne(T,1)}</tr></tfoot>`}
 /* image du rapport : dessinée sur un canvas, puis copiée (ou partagée / téléchargée) */
@@ -1437,9 +1439,14 @@ function carteSVG(){
 function drawCarte(){if(!$("r-carte"))return;const c=carteSVG();$("r-carte").innerHTML=c.svg;
   const pas=c.PE.map(p=>`${p.code} : passage ${p.pas} depuis le ${fd(p.debut)}`).join(" · ");
   $("r-carte-info").textContent=(c.nb?`${c.nb} parcelle${c.nb>1?"s":""} récoltée${c.nb>1?"s":""} le ${fd(jour)} · ${c.tun} tunnels.`:`Aucune réalisation enregistrée le ${fd(jour)}.`)+(pas?" Passage en cours — "+pas+".":"")}
-$("r-carte-img").onclick=async()=>{const c=carteSVG(),img=new Image(),u=URL.createObjectURL(new Blob([c.svg],{type:"image/svg+xml"}));
-  await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=u});const cv=document.createElement("canvas");cv.width=2540;cv.height=1380;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
-  copierImage(cv,`carte-${jour}.png`,"Carte des parcelles récoltées","Image de la carte")};
+async function imageCarte(){const c=carteSVG(),img=new Image(),u=URL.createObjectURL(new Blob([c.svg],{type:"image/svg+xml"}));
+  await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=u});const cv=document.createElement("canvas");cv.width=2540;cv.height=1380;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);return cv}
+$("r-carte-img").onclick=async()=>copierImage(await imageCarte(),`carte-${jour}.png`,"Carte des parcelles récoltées","Image de la carte");
+/* rapport + carte dans une seule image : le rapport en haut, la carte en dessous */
+$("r-tout-img").onclick=async()=>{const a=imageRapport(),b=await imageCarte(),G=40,W=Math.max(a.width,b.width),cv=document.createElement("canvas");
+  cv.width=W+2*G;cv.height=a.height+b.height+3*G;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);
+  x.drawImage(a,G+(W-a.width)/2,G);x.drawImage(b,G+(W-b.width)/2,2*G+a.height);
+  copierImage(cv,`realisation-carte-${jour}.png`,"Rapport de réalisation et carte","Image du rapport et de la carte")};
 /* besoin de matériel (par parcours) : carafes = effectif × 3 ; tamis 12-16, tamis 16-20, seaux CAT 2, chariots = effectif ;
    étiquettes 16-20 = (prévu 16-20 kg ÷ 3) + 15 % */
 const PV_ETIQ_MARGE=0.15;
