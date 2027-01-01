@@ -337,7 +337,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Parcours<input type="text" id="i-prc" list="dl-prc" placeholder="ex. P01" autocapitalize="characters"></label>
       <label>Nbre d'équipes chargées<input type="number" id="i-nbeq" min="0" inputmode="numeric"></label>
       <label>Agent de transfert<input type="text" id="i-agent"></label>
-      <label>Chef secteur<input type="text" id="i-chef"></label>
+      <label>Chef secteur<select id="i-chef"></select></label>
       <label>Tracteur<input type="text" id="i-trac" placeholder="ex. ESH01" autocapitalize="characters"></label>
     </div>
     <datalist id="dl-prc"></datalist>
@@ -450,7 +450,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Date<input type="date" id="r-date"><button type="button" class="btn ghost" id="r-auj" hidden style="min-height:36px;padding:4px 10px;margin-top:6px">↺ Revenir à aujourd'hui</button></label>
       <label>Parcours<select id="rz-prc"></select></label>
       <label>Passage (n° du passage de récolte)<input type="number" id="rz-pas" min="1" max="99" step="1" inputmode="numeric"></label>
-      <label>Chef secteur<input type="text" id="rz-chef"></label>
+      <label>Chef secteur<select id="rz-chef"></select></label>
       <label>Effectif (page Information)<input type="text" id="rz-eff" readonly tabindex="-1" style="background:var(--bg);font-weight:800"></label>
       <label>Tonnage réalisé (kg, page Saisie)<input type="text" id="rz-kg" readonly tabindex="-1" style="background:var(--bg);font-weight:800"></label>
     </div>
@@ -513,7 +513,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <label>Début de récolte<input type="time" id="pv-hdeb"></label>
       <label>Fin de récolte<input type="time" id="pv-hfin"></label>
       <label>Nombre de récolteuses<input type="number" id="pv-nbrec" min="0" inputmode="numeric" placeholder="ex. 120"></label>
-      <label>Chef secteur<input type="text" id="pv-chef"></label>
+      <label>Chef secteur<select id="pv-chef"></select></label>
       <label>Sous parcours<input type="text" id="pv-sp" placeholder="ex. 1"></label>
     </div>
     <div class="lg">Parcelles à récolter <span class="ar">القطع المراد جنيها</span> <small id="pv-pcs-info"></small></div>
@@ -522,12 +522,11 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="g3" style="margin-top:12px"><label>Surface du tunnel récolté (ha)<input type="text" id="pv-stun" inputmode="decimal" placeholder="0,04"></label></div>
     <div class="g3" style="margin-top:14px">
       <label>Surface à récolter (ha)<input type="text" id="pv-ssp" inputmode="decimal" placeholder="somme des parcelles"></label>
-      <label>Parcelle de l'échantillon<input type="text" id="pv-par" list="dl-pvpar" autocapitalize="characters" placeholder="ex. D16"></label>
+      <label>Parcelle de l'échantillon<select id="pv-par"></select></label>
       <label>N° tunnel<input type="text" id="pv-tun" inputmode="numeric" placeholder="ex. 5"><small id="pv-tun-info" class="note" style="display:block;margin-top:4px;font-weight:700"></small></label>
       <label>Norme prévue (kg / personne) — calculée<input type="text" id="pv-norme" readonly tabindex="-1" placeholder="heures + kg du tunnel + nb récolteuses" style="background:var(--bg);font-weight:800"></label>
       <label>Norme réelle (kg / personne)<input type="text" id="pv-nreel" inputmode="decimal" placeholder="ex. 50" style="font-weight:800"></label>
     </div>
-    <datalist id="dl-pvpar"></datalist>
 
     <h3>Récolté dans le tunnel (kg) <span class="ar">المحصول في البيت</span></h3>
     <div class="crates" id="pv-kg"></div>
@@ -559,6 +558,10 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div id="p-cal"></div>
     <button class="btn" type="button" id="p-addcal">Ajouter un calibre</button>
 
+    <h3>Chefs secteur <span class="ar">رؤساء القطاع</span></h3>
+    <p class="note" style="margin-top:0">Liste utilisée partout (Information, Prévision, Réalisation, Parcours) : le chef secteur se choisit dans la liste, il ne s'écrit plus.</p>
+    <div id="p-chefs"></div>
+    <button class="btn" type="button" id="p-addchef">Ajouter un chef secteur</button>
     <h3>Parcours <span class="ar">المسارات</span></h3>
     <p class="note">Équipes et parcelles : séparez par des virgules (ex. 37, 38, 61). Dans la page Saisie, seules les parcelles du parcours choisi sont proposées.</p>
     <label class="imp" for="p-imp"><svg class="ico"><use href="#i-down"/></svg>Importer la fiche parcelle (Excel : colonnes Parcour, Parcelle, Variété, Surface)</label>
@@ -623,7 +626,15 @@ function cleanCfg(c){
   for(const [k,v] of Object.entries(sf).slice(0,400)){const x=+String(v).replace(",",".");if(k&&x>0)o.surfaces[String(k).trim().toUpperCase().slice(0,12)]=Math.round(x*1000)/1000}
   const pv=c&&c.prev||{},nb=(v,d,mx)=>{const x=+String(v??"").replace(",",".");return x>0&&x<=mx?Math.round(x*1000)/1000:d};
   o.prev={heures:nb(pv.heures,8,24),stun:nb(pv.stun,0.04,100),coef:nb(pv.coef,1,10)};
+  /* chefs secteur : liste fixe choisie dans Réglages ; sans liste enregistrée, la liste de départ + ceux déjà indiqués dans les parcours */
+  const ch=Array.isArray(c&&c.chefs)?c.chefs:[...CHEFS_DEFAUT,...o.parcours.map(p=>p.chef)];
+  o.chefs=[...new Set(ch.map(x=>String(x||"").trim().slice(0,40)).filter(Boolean))].slice(0,60);
   return o}
+const CHEFS_DEFAUT=["SABAH","HASSAN","ADIL","ASRI"];
+const chefOpts=(L,v)=>{const a=[...L];if(v&&!a.includes(v))a.push(v);return `<option value="">— Choisir —</option>`+a.map(x=>`<option value="${esc(x)}"${x===v?" selected":""}>${esc(x)}</option>`).join("")};
+/* un champ « chef secteur » est une liste : on remplit les choix puis on sélectionne la valeur */
+function majChefs(){const k=JSON.stringify(cfg.chefs);for(const id of ["i-chef","pv-chef","rz-chef"]){const e=$(id);if(e&&e.dataset.k!==k)setChef(id,e.value)}}
+function setChef(id,v){const e=$(id);v=String(v||"");e.innerHTML=chefOpts(cfg.chefs,v);e.value=v;e.dataset.k=JSON.stringify(cfg.chefs)}
 const surfDe=pa=>cfg.surfaces&&cfg.surfaces[String(pa).toUpperCase()]||0;
 let cfg=cleanCfg(store.get("recolte-cfg3",DEFAUT));
 const prcOf=code=>cfg.parcours.find(p=>p.code===code);
@@ -720,7 +731,7 @@ addEventListener("online",()=>{majOffline();flush()});setInterval(flush,20000);
 /* ========== 1. INFORMATION ========== */
 let iDirty=false,iEq=[],iDate=today();
 function fillInfo(f){
-  $("i-prc").value=f.parcours||"";$("i-agent").value=f.agent||"";$("i-chef").value=f.chef||"";$("i-trac").value=f.tracteur||"";$("i-nbeq").value=f.nbEquipes||"";
+  $("i-prc").value=f.parcours||"";$("i-agent").value=f.agent||"";setChef("i-chef",f.chef||"");$("i-trac").value=f.tracteur||"";$("i-nbeq").value=f.nbEquipes||"";
   iEq=(f.equipes||[]).map(e=>({...e}));drawEff()}
 function drawEff(){
   $("i-eff").innerHTML=iEq.map((e,i)=>`<tr><td><input data-ie="${i}" data-f="equipe" value="${esc(e.equipe)}" inputmode="numeric" placeholder="N°"></td>`+
@@ -749,7 +760,7 @@ function renderInfo(){
 }
 $("v-information").addEventListener("input",e=>{const t=e.target;
   if(t.dataset.ie!=null){iDirty=true;const x=iEq[+t.dataset.ie];if(t.dataset.f==="equipe")x.equipe=t.value.trim();else x[t.dataset.f]=n(t.value);majTotEff();return}
-  if(t.id==="i-prc"){const code=t.value.trim(),f=ficheOf(iDate,code);if(f){iDirty=false;fillInfo(f);$("i-save").textContent="Mettre à jour l'information du jour"}else if(prcOf(code)){const keep=iEq.some(e=>e.effectif);const c=fromCfg(code);$("i-agent").value=c.agent;$("i-chef").value=c.chef;$("i-trac").value=c.tracteur;if(!keep&&c.equipes.length){iEq=c.equipes;$("i-nbeq").value=c.nbEquipes;drawEff()}}return}
+  if(t.id==="i-prc"){const code=t.value.trim(),f=ficheOf(iDate,code);if(f){iDirty=false;fillInfo(f);$("i-save").textContent="Mettre à jour l'information du jour"}else if(prcOf(code)){const keep=iEq.some(e=>e.effectif);const c=fromCfg(code);$("i-agent").value=c.agent;setChef("i-chef",c.chef);$("i-trac").value=c.tracteur;if(!keep&&c.equipes.length){iEq=c.equipes;$("i-nbeq").value=c.nbEquipes;drawEff()}}return}
   iDirty=true});
 $("v-information").addEventListener("click",e=>{const t=e.target;if(t.dataset.rmi!=null){iEq.splice(+t.dataset.rmi,1);iDirty=true;drawEff()}});
 $("i-add").onclick=()=>{iEq.push({equipe:"",effectif:0});iDirty=true;drawEff();const ins=$("i-eff").querySelectorAll("input[data-f=equipe]");ins[ins.length-1].focus()};
@@ -1040,7 +1051,7 @@ function renderSel(){
   $("k-date").innerHTML=$("d-date").innerHTML;const kp=$("k-prc").value;
   $("k-prc").innerHTML=`<option value="">Tous</option>`+prcsOfDay(jour).map(p=>`<option value="${esc(p)}"${p===kp?" selected":""}>${esc(p)}</option>`).join("");
 }
-const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();renderBon();renderInd();if(location.hash==="#prevision")renderPrev();if(location.hash==="#realisation")renderReal()};
+const render=()=>{majChefs();renderSel();renderInfo();drawForm();renderCur();renderDash();renderBon();renderInd();if(location.hash==="#prevision")renderPrev();if(location.hash==="#realisation")renderReal()};
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
 $("bt-date").onchange=()=>{jour=$("bt-date").value;subscribe(jour);render()};$("bt-prc").onchange=()=>{renderSel();renderBon()};$("bt-voy").onchange=renderBon;
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
@@ -1064,21 +1075,26 @@ let draft=null;
 function drawParams(){
   draft=JSON.parse(JSON.stringify(cfg));
   $("p-droits").textContent=canAdmin?"Ces réglages s'appliquent à tous les utilisateurs de l'application.":"Lecture seule : seuls le propriétaire et les éditeurs de la page peuvent modifier les réglages.";
-  drawCal();drawPrc();
+  drawCal();drawChefs();drawPrc();
   $("p-pvh").value=String(draft.prev.heures).replace(".",",");$("p-pvc").value=String(draft.prev.coef).replace(".",",");
   document.querySelectorAll("#v-parametres input, #v-parametres button, #v-parametres select").forEach(x=>{x.disabled=!canAdmin});
 }
 function drawCal(){$("p-cal").innerHTML=draft.calibres.map((c,i)=>`<div class="calrow"><label>Nom du calibre<input data-c="${i}" data-f="label" value="${esc(c.label)}"></label><label>Kg par caisse<input type="number" step="0.1" min="0" data-c="${i}" data-f="kg" value="${c.kg}"></label><label>Calibre réel<select data-c="${i}" data-f="reel"><option value="">—</option>${REELS.map(r=>`<option value="${r.v}"${r.v===c.reel?" selected":""}>${r.l}</option>`).join("")}</select></label><button class="x" type="button" data-rmc="${i}">Retirer</button></div>`).join("")}
-function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g3"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Chef secteur<input data-p="${i}" data-f="chef" value="${esc(p.chef)}"></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label><label>Variété<input data-p="${i}" data-f="variete" value="${esc(p.variete||"")}" placeholder="ex. VENTURA"></label><label>Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
+function drawChefs(){$("p-chefs").innerHTML=draft.chefs.map((c,i)=>`<div class="row" style="align-items:center;gap:8px;margin:6px 0"><input data-ch="${i}" value="${esc(c)}" aria-label="Chef secteur ${i+1}" style="flex:1;margin:0"><button type="button" class="x" data-rmch="${i}">Retirer</button></div>`).join("")||`<p class="empty">Aucun chef secteur.</p>`}
+function drawPrc(){$("p-prc").innerHTML=draft.parcours.map((p,i)=>`<div class="prc"><div class="g3"><label>Code parcours<input data-p="${i}" data-f="code" value="${esc(p.code)}"></label><label>Agent de transfert<input data-p="${i}" data-f="agent" value="${esc(p.agent)}"></label><label>Chef secteur<select data-p="${i}" data-f="chef">${chefOpts(draft.chefs,p.chef)}</select></label><label>Tracteur<input data-p="${i}" data-f="tracteur" value="${esc(p.tracteur)}"></label><label>Variété<input data-p="${i}" data-f="variete" value="${esc(p.variete||"")}" placeholder="ex. VENTURA"></label><label>Équipes (numéros)<input data-p="${i}" data-f="equipes" value="${esc(p.equipes.join(", "))}"></label><label>Parcelles<input data-p="${i}" data-f="parcelles" value="${esc(p.parcelles.join(", "))}"></label></div>
   <p class="note" style="margin:6px 0">${(()=>{const s=p.parcelles.map(x=>(draft.surfaces||{})[String(x).toUpperCase()]||0),k=s.filter(Boolean).length;return p.parcelles.length?`Surface : <b>${(Math.round(s.reduce((a,b)=>a+b,0)*100)/100).toLocaleString("fr-FR")} ha</b> (${k}/${p.parcelles.length} parcelles avec surface — colonne « Surface » de la fiche parcelle)`:""})()}</p>
   <button class="x" type="button" data-rmp="${i}">Retirer ce parcours</button></div>`).join("")}
 $("v-parametres").addEventListener("input",e=>{const t=e.target;
+  if(t.dataset.ch!=null){draft.chefs[+t.dataset.ch]=t.value;return}
   if(t.dataset.c!=null){const c=draft.calibres[+t.dataset.c];if(t.dataset.f==="kg")c.kg=+t.value||0;else if(t.dataset.f==="reel")c.reel=t.value;else c.label=t.value}
   if(t.dataset.p!=null){const p=draft.parcours[+t.dataset.p],f=t.dataset.f;p[f]=f==="equipes"||f==="parcelles"?list(t.value):t.value}});
 $("v-parametres").addEventListener("click",e=>{const t=e.target;
   if(t.dataset.rmc!=null){draft.calibres.splice(+t.dataset.rmc,1);drawCal()}
-  if(t.dataset.rmp!=null){draft.parcours.splice(+t.dataset.rmp,1);drawPrc()}});
+  if(t.dataset.rmp!=null){draft.parcours.splice(+t.dataset.rmp,1);drawPrc()}
+  if(t.dataset.rmch!=null){draft.chefs.splice(+t.dataset.rmch,1);drawChefs();drawPrc()}});
 $("p-addcal").onclick=()=>{draft.calibres.push({id:"cal"+Date.now().toString(36),label:"Nouveau",kg:3,reel:""});drawCal()};
+$("p-chefs").addEventListener("change",e=>{if(e.target.dataset.ch!=null)drawPrc()});
+$("p-addchef").onclick=()=>{draft.chefs.push("");drawChefs();drawPrc();const l=$("p-chefs").querySelectorAll("input");l[l.length-1].focus()};
 $("p-addprc").onclick=()=>{draft.parcours.push({code:"P"+pad(draft.parcours.length+1),chef:"",agent:"",tracteur:"",equipes:[],parcelles:[]});drawPrc()};
 $("p-imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{if(typeof XLSX==="undefined")throw 0;const wb=XLSX.read(await f.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
@@ -1181,7 +1197,7 @@ $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v
 
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:cfg.prev.heures,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
   ssp:$("pv-ssp").value,nreel:$("pv-nreel").value,stun:$("pv-stun").value||cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
-function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();$("pv-chef").value=p.chef;$("pv-sp").value=p.sp;$("pv-par").value=p.parcelle;$("pv-tun").value=p.tunnel;
+function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();setChef("pv-chef",p.chef);$("pv-sp").value=p.sp;setPvPar(p.parcelle);$("pv-tun").value=p.tunnel;
   $("pv-ssp").value=p.ssp||"";$("pv-stun").value=String(p.stun||cfg.prev.stun).replace(".",",");$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";tunAuto();if(p.stun)$("pv-stun").value=String(p.stun).replace(".",",");calcAff()}
 function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q2(p.norme):"";$("pv-tot").textContent=q3(c.P);
   $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
@@ -1197,14 +1213,17 @@ function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?
 }
 $("v-prevision").addEventListener("input",e=>{if(e.target.id==="pv-par"||e.target.id==="pv-tun")tunAuto();if(e.target.id!=="pv-date")calcAff()});
 /* surface du tunnel : remplie toute seule avec la parcelle de l'échantillon + le N° tunnel (fichier « Surface des parcelles par tunnel ») */
+/* parcelle de l'échantillon : seulement les parcelles du parcours choisi */
+function setPvPar(v,garde){const p=prcOf($("pv-prc").value),L=[...(p?p.parcelles:[])];v=String(v||"");if(v&&!L.includes(v)){if(garde)v="";else L.push(v)}
+  const e=$("pv-par");e.innerHTML=`<option value="">— Choisir —</option>`+L.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");e.value=v}
 function tunAuto(){const pa=$("pv-par").value.trim().toUpperCase(),t=$("pv-tun").value.trim(),nb=tunNb(pa),sf=tunSurf(pa,t),i=$("pv-tun-info");
   if(sf){$("pv-stun").value=String(sf).replace(".",",");i.textContent=`Surface du tunnel : ${String(sf).replace(".",",")} ha`;i.style.color="var(--ok)"}
   else if(nb&&t){i.textContent=`Tunnel inconnu : ${pa} a les tunnels 1 à ${nb}`;i.style.color="var(--err)"}
   else i.textContent=nb?`${pa} : tunnels 1 à ${nb}`:"",i.style.color=""}
 function pvDefauts(){const code=$("pv-prc").value,p=prcOf(code),f=ficheOf(pvDate,code)||ficheOf(today(),code);
-  $("dl-pvpar").innerHTML=(p?p.parcelles:[]).map(x=>`<option value="${esc(x)}">`).join("");
+  setPvPar($("pv-par").value,true);
   if(!$("pv-stun").value)$("pv-stun").value=String(cfg.prev.stun).replace(".",",");
-  if(!$("pv-chef").value)$("pv-chef").value=(f&&f.chef)||(p&&p.chef)||"";drawPcs()}
+  if(!$("pv-chef").value)setChef("pv-chef",(f&&f.chef)||(p&&p.chef)||"");drawPcs()}
 /* ========== RÉALISATION : prévu (Prévision) / réalisé (Saisie) / effectif présent (Information) ========== */
 const REALC=[["k1620","16-20"],["k1216","12-16"],["k20","+20"]]; /* calibres de la prévision ↔ « calibre réel » des Réglages */
 function realDe(code){const d=jour,l=allRows().filter(r=>r.date===d&&r.parcours===code),f=ficheOf(d,code);
@@ -1228,7 +1247,7 @@ function allRz(){const m=new Map(rzList.map(r=>[realId(r),r]));for(const r of pe
 const rzParcs=()=>{const p=prcOf($("rz-prc").value);return p?p.parcelles.map(x=>String(x).toUpperCase()):[]};
 function rzAuto(){const code=$("rz-prc").value,r=realDe(code),f=ficheOf(jour,code),p=prcOf(code);
   $("rz-eff").value=r.eff?String(r.eff):"—";$("rz-kg").value=r.kg?q0(r.kg):"0";
-  if(!$("rz-chef").value)$("rz-chef").value=(f&&f.chef)||(p&&p.chef)||"";
+  if(!$("rz-chef").value)setChef("rz-chef",(f&&f.chef)||(p&&p.chef)||"");
   if(!$("rz-pas").value)$("rz-pas").value=String(passageDefaut(code))}
 /* passage par défaut : celui de la dernière réalisation du parcours (avant ce jour), sinon 1 */
 function passageDefaut(code){let d="",v=1;for(const r of rzHist)if(r.parcours===code&&!r.supprime&&r.date<jour&&r.date>d&&r.passage){d=r.date;v=r.passage}return v}
@@ -1269,8 +1288,8 @@ addEventListener("pointerup",()=>{if(rzDrag){rzDrag=null;rzClicSuivant=true;setT
 addEventListener("pointercancel",()=>{rzDrag=null});
 let rzClicSuivant=false;
 $("rz-add").onclick=()=>{const v=rzParcs().find(x=>!rzSel.some(y=>y.pa===x));if(!v)return flash("Toutes les parcelles du parcours sont déjà ajoutées.","info");rzSel=[...rzSel,{pa:v,tun:""}];drawRz()};
-$("rz-prc").onchange=()=>{rzSel=[];$("rz-chef").value="";const r=allRz().find(x=>x.parcours===$("rz-prc").value);if(r)rzRemplir(r);else{rzAuto();drawRz()}};
-function rzRemplir(r){$("rz-prc").value=r.parcours;$("rz-chef").value=r.chef;$("rz-pas").value=r.passage?String(r.passage):"";rzSel=r.parcelles.map(x=>({...x}));rzAuto();drawRz()}
+$("rz-prc").onchange=()=>{rzSel=[];setChef("rz-chef","");const r=allRz().find(x=>x.parcours===$("rz-prc").value);if(r)rzRemplir(r);else{rzAuto();drawRz()}};
+function rzRemplir(r){$("rz-prc").value=r.parcours;setChef("rz-chef",r.chef);$("rz-pas").value=r.passage?String(r.passage):"";rzSel=r.parcelles.map(x=>({...x}));rzAuto();drawRz()}
 $("rz-save").onclick=()=>{if(!canWrite)return flash("Accès en lecture seule.","err");
   const code=$("rz-prc").value;if(!code)return flash("Choisissez le parcours.","err");if(monPrc&&code!==monPrc)return flash("Vous ne pouvez saisir que le parcours "+monPrc+".","err");
   const ps=rzSel.map(x=>({pa:x.pa,tun:tunTexte(tunListe(x.tun,tunNb(x.pa)))}));if(!ps.length)return flash("Ajoutez au moins une parcelle réalisée.","err");
@@ -1280,7 +1299,7 @@ $("rz-save").onclick=()=>{if(!canWrite)return flash("Accès en lecture seule.","
   const nt=ps.reduce((a,x)=>a+tunListe(x.tun,tunNb(x.pa)).length,0);flash(`Réalisation ${code} du ${fd(jour)} : ${ps.length} parcelle${ps.length>1?"s":""}, ${nt} tunnels, ${q0(o.kg)} kg.`,"ok")};
 function renderRzForm(){const codes=monPrc?[monPrc]:cfg.parcours.map(p=>p.code),cur=$("rz-prc").value;
   $("rz-prc").innerHTML=codes.map(c=>`<option value="${esc(c)}"${c===cur?" selected":""}>${esc(c)}</option>`).join("");if(!$("rz-prc").value&&codes.length)$("rz-prc").value=codes[0];
-  if(cur!==$("rz-prc").value||rzFormDay!==jour){rzFormDay=jour;rzSel=[];$("rz-chef").value="";$("rz-pas").value=""}
+  if(cur!==$("rz-prc").value||rzFormDay!==jour){rzFormDay=jour;rzSel=[];setChef("rz-chef","");$("rz-pas").value=""}
   if(!rzSel.length){const r=allRz().find(x=>x.parcours===$("rz-prc").value);if(r){rzRemplir(r);$("rz-save").disabled=!canWrite;return}}
   rzAuto();drawRz();$("rz-save").disabled=!canWrite;$("rz-add").disabled=$("rz-add").disabled||!canWrite}
 let rzFormDay="";
@@ -1424,8 +1443,8 @@ function renderPrev(){
 
 }
 $("pv-date").onchange=()=>{pvDate=$("pv-date").value||today();subPrev();renderPrev()};
-$("pv-prc").onchange=()=>{$("pv-chef").value="";pvSel=[];pvPct={};pvDefauts()};
-$("pv-new").onclick=()=>{remplirPrev(cleanPrev({date:pvDate,parcours:$("pv-prc").value}));$("pv-chef").value="";pvDefauts()};
+$("pv-prc").onchange=()=>{setChef("pv-chef","");pvSel=[];pvPct={};pvDefauts()};
+$("pv-new").onclick=()=>{remplirPrev(cleanPrev({date:pvDate,parcours:$("pv-prc").value}));setChef("pv-chef","");pvDefauts()};
 $("t-pv").addEventListener("click",async e=>{const m=e.target.closest("[data-pvm]"),d=e.target.closest("[data-pvd]");
   if(m){const p=allPrevs().find(x=>prevId(x)===m.dataset.pvm);if(p){remplirPrev(p);$("pv-date").scrollIntoView({behavior:"smooth",block:"center"})}}
   if(d&&canAdmin){const p=allPrevs().find(x=>prevId(x)===d.dataset.pvd);if(!p||!await ask(`Supprimer la prévision ${p.parcours}${p.sp?" sous parcours "+p.sp:""} du ${fd(p.date)} ?`))return;
