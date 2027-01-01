@@ -165,7 +165,7 @@ td.best{color:var(--ok);font-weight:800}
 tr.pend td{background:var(--warn2)}
 tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 .empty{color:var(--mute);font-size:15px;text-align:center;padding:22px 12px;font-weight:600}
-.efft td:first-child{width:40%}.efr td:first-child{width:auto}.cvb{display:inline-block;padding:0 6px;border-radius:5px;font-weight:700;margin:2px 0}.cv-v{background:#bbf7d0;color:#14532d}.cv-j{background:#fef08a;color:#713f12}.cv-r{background:#b91c1c;color:#fff}#t-cv td.cv-r,#t-cv td.cv-v,#t-cv td.cv-j{font-weight:800}.edbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;padding:10px 12px;border:2px solid #ca8a04;background:#fef9c3;border-radius:12px;font-weight:700;color:#713f12}.edbar .btn{margin:0}#cur-det .act{white-space:nowrap}#cur-det{font-size:15px}#cur-det th,#cur-det td{padding:6px 4px}#cur-det .act button{margin:0 2px;padding:4px 0;min-height:38px;min-width:38px;font-size:18px;line-height:1}#cur-det tr.edit td{background:#fef9c3}.efr{table-layout:fixed;width:100%}.efr input.rec-orange{background:#fef08a!important;border-color:#ca8a04!important;color:#713f12;font-weight:800}.efr input.rec-vert{background:#bbf7d0!important;border-color:#16a34a!important;color:#14532d;font-weight:800}.efr input.rec-rouge{background:#b91c1c!important;border-color:#7f1d1d!important;color:#fff;font-weight:800}.efr td,.efr th{padding:5px 2px!important}.efr td input{min-width:0;width:100%;padding:6px 0!important;text-align:center;font-size:17px;-moz-appearance:textfield}.efr td input::-webkit-inner-spin-button,.efr td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.efr th{font-size:11px;white-space:normal;line-height:1.15;text-align:center}.efr td:last-child,.efr th:last-child{width:34px}.efr .x{padding:6px 4px;min-width:30px}.efr tfoot small{font-size:10px;line-height:1.1;display:block}
+.efft td:first-child{width:40%}.efr td:first-child{width:auto}.cvb{display:inline-block;padding:0 6px;border-radius:5px;font-weight:700;margin:2px 0}.cv-v{background:#bbf7d0;color:#14532d}.cv-j{background:#fef08a;color:#713f12}.cv-r{background:#b91c1c;color:#fff}#t-cv td.cv-r,#t-cv td.cv-v,#t-cv td.cv-j{font-weight:800}.rnl{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:700;font-size:14px;margin-bottom:6px}.rnl i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}.rn{display:flex;align-items:flex-end;gap:14px;overflow-x:auto;padding:8px 2px 0;border-bottom:2px solid var(--line)}.rn>div{flex:1 0 74px;display:flex;flex-direction:column;align-items:center}.rn .bb{display:flex;gap:5px;align-items:flex-end;height:190px}.rn .bb div{width:30px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.rn .bb i{display:block;width:100%;border-radius:6px 6px 0 0;min-height:2px}.rn .bb em{font-style:normal;font-size:12.5px;font-weight:800;margin-bottom:3px;white-space:nowrap}.rn b{margin-top:6px;font-size:14px}.edbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;padding:10px 12px;border:2px solid #ca8a04;background:#fef9c3;border-radius:12px;font-weight:700;color:#713f12}.edbar .btn{margin:0}#cur-det .act{white-space:nowrap}#cur-det{font-size:15px}#cur-det th,#cur-det td{padding:6px 4px}#cur-det .act button{margin:0 2px;padding:4px 0;min-height:38px;min-width:38px;font-size:18px;line-height:1}#cur-det tr.edit td{background:#fef9c3}.efr{table-layout:fixed;width:100%}.efr input.rec-orange{background:#fef08a!important;border-color:#ca8a04!important;color:#713f12;font-weight:800}.efr input.rec-vert{background:#bbf7d0!important;border-color:#16a34a!important;color:#14532d;font-weight:800}.efr input.rec-rouge{background:#b91c1c!important;border-color:#7f1d1d!important;color:#fff;font-weight:800}.efr td,.efr th{padding:5px 2px!important}.efr td input{min-width:0;width:100%;padding:6px 0!important;text-align:center;font-size:17px;-moz-appearance:textfield}.efr td input::-webkit-inner-spin-button,.efr td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.efr th{font-size:11px;white-space:normal;line-height:1.15;text-align:center}.efr td:last-child,.efr th:last-child{width:34px}.efr .x{padding:6px 4px;min-width:30px}.efr tfoot small{font-size:10px;line-height:1.1;display:block}
 .efft td input{margin:0;min-height:46px;padding:7px 10px}
 .efft th,.efft td{padding:7px 6px}
 .efft td:last-child{width:1%;white-space:nowrap}
@@ -491,9 +491,13 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
   <div class="c"><h3 style="margin-top:0">Indicateurs par parcours <span class="ar">حسب المسار</span></h3><div class="scroll"><table id="t-prc"></table></div>
     <p class="note">Effectif = total des équipes saisi dans la page Information. Rendement = caisses (ou kg) ÷ effectif.</p></div>
   <div class="c"><h3 style="margin-top:0">Régularité des voyages (CV) <span class="ar">انتظام الرحلات</span></h3>
-    <p class="note" style="margin-top:0">Caisses envoyées par chaque équipe à chaque voyage. <b>CV = écart-type ÷ moyenne × 100</b>.
+    <p class="note" style="margin-top:0">Caisses envoyées par chaque équipe à chaque voyage. <b>CV</b> = écart entre les voyages ÷ moyenne × 100.
       <span class="cvb cv-v">moins de 20 % : régulier</span> <span class="cvb cv-j">20 à 40 % : à surveiller</span> <span class="cvb cv-r">plus de 40 % : caisses gardées au champ</span></p>
     <div class="scroll"><table id="t-cv"></table></div><p class="note" id="cv-note"></p></div>
+  <div class="c"><h3 style="margin-top:0">Rendement et norme par parcours <span class="ar">المردودية و النورم</span></h3>
+    <div class="rg-sw" role="group" aria-label="Unité du graphique"><button type="button" data-rn="c" aria-pressed="true">Caisses / personne</button><button type="button" data-rn="k" aria-pressed="false">Kg / personne</button></div>
+    <div class="rnl"><span><i style="background:var(--pri)"></i>Rendement</span><span><i style="background:#b91c1c"></i>Rendement sous la norme</span><span><i style="background:#f59e0b"></i>Norme</span></div>
+    <div class="rn" id="rn-g" role="img"></div><p class="note" id="rn-note"></p></div>
 </section>
 
 <!-- ===================== PRÉVISION JOURNALIÈRE ===================== -->
@@ -968,11 +972,23 @@ function renderCV(day){
     for(const [e,le] of group(lp,r=>r.equipe)){const xs=V.map(v=>agg(le.filter(r=>r.voyage===v)).total);const c=V.length>1?cvDe(xs):null;L.push({p,e,V,xs,c})}}
   L.sort((a,b)=>(b.c?b.c.cv:-1)-(a.c?a.c.cv:-1)||ncmp(a.p,b.p)||ncmp(a.e,b.e));
   const mV=Math.max(0,...L.map(x=>x.V.length)),r1c=v=>(Math.round(v*10)/10).toLocaleString("fr-FR");
-  $("t-cv").innerHTML=L.length?`<thead><tr><th>Parcours</th><th>Équipe</th><th>CV</th>${Array.from({length:mV},(_,i)=>`<th>V${i+1}</th>`).join("")}<th>Moyenne</th><th>Écart-type</th></tr></thead><tbody>`+
-    L.map(x=>`<tr><td>${esc(x.p)}</td><td><b>${esc(x.e)}</b></td><td class="${cvCls(x.c&&x.c.cv)}" style="font-weight:800">${x.c?Math.round(x.c.cv)+" %":"—"}</td>${Array.from({length:mV},(_,i)=>i<x.V.length?`<td${x.xs[i]===0?' class="cv-r"':""}>${x.xs[i]}</td>`:"<td></td>").join("")}<td>${x.c?r1c(x.c.m):"—"}</td><td>${x.c?r1c(x.c.sd):"—"}</td></tr>`).join("")+"</tbody>"
+  $("t-cv").innerHTML=L.length?`<thead><tr><th>Parcours</th><th>Équipe</th>${Array.from({length:mV},(_,i)=>`<th>V${i+1}</th>`).join("")}<th>Moyenne</th><th>CV</th></tr></thead><tbody>`+
+    L.map(x=>`<tr><td>${esc(x.p)}</td><td><b>${esc(x.e)}</b></td>${Array.from({length:mV},(_,i)=>i<x.V.length?`<td${x.xs[i]===0?' class="cv-r"':""}>${x.xs[i]}</td>`:"<td></td>").join("")}<td>${x.c?r1c(x.c.m):"—"}</td><td class="${cvCls(x.c&&x.c.cv)}" style="font-weight:800">${x.c?Math.round(x.c.cv)+" %":"—"}</td></tr>`).join("")+"</tbody>"
     :`<tbody><tr><td class="empty">Aucune saisie pour cette sélection.</td></tr></tbody>`;
   const nR=L.filter(x=>x.c&&x.c.cv>40).length;
   $("cv-note").textContent=!L.length?"":mV<2?"Le CV se calcule à partir de 2 voyages dans la journée.":`${nR} équipe${nR>1?"s":""} en rouge. Les équipes les moins régulières sont en haut. V1, V2… = voyages du parcours ; 0 en rouge = rien envoyé dans ce voyage.`}
+/* norme du jour d'un parcours : norme réelle de la prévision (sinon norme prévue), moyenne pondérée par le total prévu */
+function normeJour(d,code){const m=new Map(prevs.filter(p=>p.date===d).map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))if(p.date===d)m.set(prevId(p),cleanPrev(p));
+  const L=[...m.values()].filter(p=>!p.supprime&&p.parcours===code).map(p=>({v:p.nreel||p.norme||0,w:calcPrev(p).W})).filter(x=>x.v);if(!L.length)return 0;
+  const W=L.reduce((a,x)=>a+x.w,0);return W?L.reduce((a,x)=>a+x.v*x.w,0)/W:L.reduce((a,x)=>a+x.v,0)/L.length}
+let rnMode="c";
+function renderRN(lg){const K=rnMode==="k",u=K?"kg":"caisses",f1=v=>(Math.round(v*10)/10).toLocaleString("fr-FR");
+  const D=lg.map(x=>{const nk=normeJour(jour,x.p),kc=x.a.total?x.a.kg/x.a.total:0;const r=x.ef?(K?x.a.kg:x.a.total)/x.ef:null,nm=nk?(K?nk:(kc?nk/kc:null)):null;return {p:x.p,r,nm}});
+  const M=Math.max(0,...D.map(x=>Math.max(x.r||0,x.nm||0))),h=v=>M&&v?(v/M*100).toFixed(1)+"%":"0";
+  $("rn-g").setAttribute("aria-label",`Rendement et norme en ${u} par personne, par parcours`);
+  $("rn-g").innerHTML=D.length?D.map(x=>`<div title="${esc(x.p)} : rendement ${x.r!=null?f1(x.r):"—"} · norme ${x.nm!=null?f1(x.nm):"—"} ${u}/pers."><div class="bb"><div><em>${x.r!=null?f1(x.r):"—"}</em><i style="height:${h(x.r)};background:${x.r!=null&&x.nm!=null&&x.r<x.nm?"#b91c1c":"var(--pri)"}"></i></div><div><em>${x.nm!=null?f1(x.nm):"—"}</em><i style="height:${h(x.nm)};background:#f59e0b"></i></div></div><b>${esc(x.p)}</b></div>`).join(""):`<p class="empty" style="width:100%">Aucune donnée pour cette sélection.</p>`;
+  $("rn-note").textContent=D.length?`Rendement = ${u} ÷ récolteuses (page Information). Norme = norme réelle de la prévision du ${fd(jour)} (sinon norme prévue)${K?"":", convertie en caisses avec le poids moyen d'une caisse du jour"}. Barre rouge : rendement sous la norme.`:""}
+document.querySelectorAll("[data-rn]").forEach(b=>b.onclick=()=>{rnMode=b.dataset.rn;document.querySelectorAll("[data-rn]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderInd()});
 function renderInd(){
   const kp=$("k-prc").value,day=allRows().filter(r=>r.date===jour&&(!kp||r.parcours===kp)),l=day,t=agg(l);
   renderCV(day);
@@ -982,6 +998,7 @@ function renderInd(){
   $("d-fiche").innerHTML=fs.map(f=>`<span>Parcours <b>${esc(f.parcours)}</b> · Agent <b>${esc(f.agent)||"—"}</b> · Chef secteur <b>${esc(f.chef)||"—"}</b> · Tracteur <b>${esc(f.tracteur)||"—"}</b> · Équipes chargées <b>${f.nbEquipes||f.equipes.length}</b></span>`).join("");
   const P=[...new Set([...day.map(r=>r.parcours),...fs.map(f=>f.parcours)])].sort(ncmp);
   const lg=P.map(p=>{const a=agg(l.filter(r=>r.parcours===p)),f=ficheOf(jour,p),ef=f?f.equipes.reduce((s,e)=>s+e.effectif,0):0;return {p,a,ef}});
+  renderRN(lg);
   const efT=lg.reduce((s,x)=>s+x.ef,0),avecEf=lg.filter(x=>x.ef),cE=avecEf.reduce((s,x)=>s+x.a.total,0),kE=avecEf.reduce((s,x)=>s+x.a.kg,0);
   const cpf=efT?r1(cE/efT):null,kpf=efT?r1(kE/efT):null,tn=kg=>(kg/1000).toFixed(2)+" t";
   $("kpis").innerHTML=`<div class="kpi a"><small>Caisses</small><strong>${t.total}</strong></div><div class="kpi"><small>Tonnage</small><strong>${tn(t.kg)}</strong></div><div class="kpi"><small>Effectif</small><strong>${efT||"—"}</strong></div><div class="kpi"><small>Rdmt caisses / pers.</small><strong>${cpf??"—"}</strong></div><div class="kpi"><small>Rdmt kg / pers.</small><strong>${kpf??"—"}</strong></div>`;
@@ -1021,7 +1038,7 @@ const render=()=>{renderSel();renderInfo();drawForm();renderCur();renderDash();r
 $("d-date").onchange=()=>{jour=$("d-date").value;subscribe(jour);render()};
 $("bt-date").onchange=()=>{jour=$("bt-date").value;subscribe(jour);render()};$("bt-prc").onchange=()=>{renderSel();renderBon()};$("bt-voy").onchange=renderBon;
 $("d-prc").onchange=renderDash;$("d-voy").onchange=renderDash;
-$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);render()};
+$("k-date").onchange=()=>{jour=$("k-date").value;subscribe(jour);pvDate=jour;subPrev();render()};
 $("r-auj").onclick=()=>{$("r-date").value=today();$("r-date").onchange()};
 $("r-date").onchange=()=>{if(!$("r-date").value)return;jour=$("r-date").value;subscribe(jour);pvDate=jour;subPrev();subRz();render()};$("k-prc").onchange=renderInd;
 
@@ -1111,7 +1128,7 @@ let pvDate=today(),prevs=[],prevUnsub=null,prevDay="";
 function allPrevs(){const m=new Map(prevs.map(p=>[prevId(p),p]));for(const p of pendOf("previsions/"))m.set(prevId(p),{...cleanPrev(p),pend:true});
   return [...m.values()].filter(p=>p.date===pvDate&&!p.supprime&&(!monPrc||p.parcours===monPrc)).sort((a,b)=>ncmp(a.parcours,b.parcours)||ncmp(a.sp,b.sp))}
 function subPrev(){if(!db||prevDay===pvDate)return;if(prevUnsub)prevUnsub();prevDay=pvDate;prevs=[];
-  prevUnsub=db.collection("previsions").where("date","==",pvDate).onSnapshot(s=>{prevs=s.docs.map(d=>cleanPrev(d.data()));renderPrev();if(location.hash==="#realisation")renderReal();if(location.hash==="#base"||location.hash===""){drawForm();renderCur()}},()=>{})}
+  prevUnsub=db.collection("previsions").where("date","==",pvDate).onSnapshot(s=>{prevs=s.docs.map(d=>cleanPrev(d.data()));renderPrev();if(location.hash==="#realisation")renderReal();if(location.hash==="#indicateurs")renderInd();if(location.hash==="#base"||location.hash===""){drawForm();renderCur()}},()=>{})}
 /* récolté dans le tunnel : comme la page Saisie, boutons − et + (1 kg) ; on peut aussi taper les décimales (ex. 12,832) */
 $("pv-kg").innerHTML=PVK.map(([k,l])=>`<div class="crate"><div class="lab"><b>${l}<small>kg récoltés</small></b></div><button type="button" data-pvk="${k}" data-d="-1" aria-label="${l} moins un kg">−</button><input type="text" inputmode="decimal" id="pv-${k}" aria-label="${l} kg récoltés" placeholder="0"><button type="button" class="plus" data-pvk="${k}" data-d="1" aria-label="${l} plus un kg">+</button></div>`).join("")+
   `<div class="tot" style="grid-column:1/-1;margin-top:4px"><small>Total</small><span id="pv-tot">0</span><small>kg récoltés</small></div>`;
@@ -1484,7 +1501,7 @@ function route(){
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
   {const a=document.querySelector("#nav a[aria-current]"),N=$("nav");if(a&&N.scrollWidth>N.clientWidth){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<N.scrollLeft||r>N.scrollLeft+N.clientWidth)N.scrollLeft=l-(N.clientWidth-a.offsetWidth)/2}} /* menu défilable : garder la page ouverte visible */
   $("chargement").hidden=true;
-  if(ok==="parametres")drawParams();if(ok==="transfert")renderBon();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){if(jour!==today()){jour=today();subscribe(jour)}pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}if(ok==="base"){if(sDay!==today()){sDay=today();subscribe(sDay)}pvDate=sDay;subPrev();drawForm();renderCur()}
+  if(ok==="parametres")drawParams();if(ok==="indicateurs"){pvDate=jour;subPrev();renderInd()}if(ok==="transfert")renderBon();if(ok==="prevision"){subPrev();renderPrev()}if(ok==="realisation"){if(jour!==today()){jour=today();subscribe(jour)}pvDate=jour;subPrev();subRz();renderReal()}if(ok==="information"){iDirty=false;renderInfo()}if(ok==="base"){if(sDay!==today()){sDay=today();subscribe(sDay)}pvDate=sDay;subPrev();drawForm();renderCur()}
   scrollTo({top:0,behavior:"instant"});
 }
 addEventListener("hashchange",route);
