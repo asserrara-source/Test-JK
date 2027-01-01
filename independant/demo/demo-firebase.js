@@ -24,7 +24,7 @@
       "users/u_admin": { identifiant: "admin", nom: "Administrateur (démo)", role: "admin", cree: t },
       "users/u_yousef": { identifiant: "yousef", nom: "Yousef (agent de transfert P01)", role: "agent", parcours: "P01", cree: t },
       "users/u_said": { identifiant: "said", nom: "Saïd (agent de transfert P03)", role: "agent", parcours: "P03", cree: t },
-      "users/u_chef": { identifiant: "chef", nom: "Chef secteur (P01)", role: "chef", parcours: "P01", cree: t },
+      "users/u_chef": { identifiant: "chef", nom: "Chef secteur", role: "chef", cree: t },
       "config/ferme": ferme
     };
     db["jours/" + d] = { date: d };
@@ -163,7 +163,7 @@
         "<button type='button' data-i='admin' data-p='admin123'><b>admin</b> / admin123 — administrateur</button>" +
         "<button type='button' data-i='yousef' data-p='agent123'><b>yousef</b> / agent123 — agent de transfert P01</button>" +
         "<button type='button' data-i='said' data-p='agent123'><b>said</b> / agent123 — agent de transfert P03</button>" +
-        "<button type='button' data-i='chef' data-p='chef123'><b>chef</b> / chef123 — chef secteur P01</button>";
+        "<button type='button' data-i='chef' data-p='chef123'><b>chef</b> / chef123 — chef secteur (tous les parcours)</button>";
       f.parentNode.insertBefore(c, f);
       c.onclick = function (e) { var t = e.target.closest("[data-i]"); if (!t) return; document.getElementById("l-id").value = t.dataset.i; document.getElementById("l-pass").value = t.dataset.p; };
     }

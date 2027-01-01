@@ -6,7 +6,7 @@ const propre=i=>String(i||"").trim().toLowerCase();
 const idValide=i=>/^[a-z0-9][a-z0-9._-]{1,29}$/.test(i);
 const idVersEmail=i=>`${i}@${DOMAINE}`;
 const ROLES={admin:"administrateur",agent:"agent de transfert",chef:"chef secteur",lecteur:"lecture seule",desactive:"désactivé"};
-const AVEC_PRC=r=>r==="agent"||r==="chef"; /* comptes liés à un parcours */
+const AVEC_PRC=r=>r==="agent"; /* seul l'agent de transfert est lié à un parcours ; le chef secteur voit tous les parcours */
 const msgErr=e=>{const c=(e&&e.code)||"";return ({
   "auth/invalid-credential":"Identifiant ou mot de passe incorrect.","auth/invalid-login-credentials":"Identifiant ou mot de passe incorrect.",
   "auth/wrong-password":"Identifiant ou mot de passe incorrect.","auth/user-not-found":"Identifiant ou mot de passe incorrect.",

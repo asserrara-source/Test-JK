@@ -71,14 +71,14 @@ rep('</main>\n', '''<section id="v-compte" data-view hidden>
     <div class="hd2"><svg class="ico"><use href="#i-lock"/></svg><div><h2>Utilisateurs</h2><span class="ar">المستخدمون</span></div></div>
     <p class="note">Rôles : <b>administrateur</b> (toutes les pages) ·
       <b>agent de transfert</b> (Information, Saisie, Transfert — un seul parcours) ·
-      <b>chef secteur</b> (Information ; Saisie et Transfert en lecture seule).</p>
+      <b>chef secteur</b> (Information ; Saisie et Transfert en lecture seule — tous les parcours).</p>
     <h3>Créer un compte</h3>
     <div class="g3">
       <label>Identifiant <small>(sans espace, ex. yousef)</small><input id="u-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label>Nom complet<input id="u-nom" autocomplete="off"></label>
       <label>Mot de passe <small>(6 car. min.)</small><input id="u-pass" autocomplete="new-password"></label>
       <label>Rôle<select id="u-role"><option value="agent">Agent de transfert</option><option value="chef">Chef secteur</option><option value="admin">Administrateur</option></select></label>
-      <label>Parcours <small>(agent / chef secteur)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
+      <label>Parcours <small>(agent de transfert)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
     </div>
     <button class="go" type="button" id="u-add">Créer le compte</button>
     <h3>Comptes existants</h3>

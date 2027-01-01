@@ -625,7 +625,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <details><summary>Comptes</summary><ul>
       <li>Administrateur : toutes les pages.</li>
       <li>Agent de transfert : Information, Saisie et Transfert, seulement pour son parcours (un parcours par agent).</li>
-      <li>Chef secteur : remplit la page Information (équipes, récolteuses, chefs d'équipe…) ; Saisie et Transfert en lecture seule.</li></ul></details>
+      <li>Chef secteur : tous les parcours ; remplit la page Information (équipes, récolteuses, chefs d'équipe…) ; Saisie et Transfert en lecture seule.</li></ul></details>
     <details><summary>Historique</summary><ul>
       <li>Choisissez la période (du / au), puis appuyez sur une parcelle de la carte.</li>
       <li>Vert clair = parcelle récoltée dans la période ; orange = parcelle choisie.</li>
@@ -660,14 +660,14 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <div class="hd2"><svg class="ico"><use href="#i-lock"/></svg><div><h2>Utilisateurs</h2><span class="ar">المستخدمون</span></div></div>
     <p class="note">Rôles : <b>administrateur</b> (toutes les pages) ·
       <b>agent de transfert</b> (Information, Saisie, Transfert — un seul parcours) ·
-      <b>chef secteur</b> (Information ; Saisie et Transfert en lecture seule).</p>
+      <b>chef secteur</b> (Information ; Saisie et Transfert en lecture seule — tous les parcours).</p>
     <h3>Créer un compte</h3>
     <div class="g3">
       <label>Identifiant <small>(sans espace, ex. yousef)</small><input id="u-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label>Nom complet<input id="u-nom" autocomplete="off"></label>
       <label>Mot de passe <small>(6 car. min.)</small><input id="u-pass" autocomplete="new-password"></label>
       <label>Rôle<select id="u-role"><option value="agent">Agent de transfert</option><option value="chef">Chef secteur</option><option value="admin">Administrateur</option></select></label>
-      <label>Parcours <small>(agent / chef secteur)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
+      <label>Parcours <small>(agent de transfert)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
     </div>
     <button class="go" type="button" id="u-add">Créer le compte</button>
     <h3>Comptes existants</h3>
@@ -1758,7 +1758,7 @@ const propre=i=>String(i||"").trim().toLowerCase();
 const idValide=i=>/^[a-z0-9][a-z0-9._-]{1,29}$/.test(i);
 const idVersEmail=i=>`${i}@${DOMAINE}`;
 const ROLES={admin:"administrateur",agent:"agent de transfert",chef:"chef secteur",lecteur:"lecture seule",desactive:"désactivé"};
-const AVEC_PRC=r=>r==="agent"||r==="chef"; /* comptes liés à un parcours */
+const AVEC_PRC=r=>r==="agent"; /* seul l'agent de transfert est lié à un parcours ; le chef secteur voit tous les parcours */
 const msgErr=e=>{const c=(e&&e.code)||"";return ({
   "auth/invalid-credential":"Identifiant ou mot de passe incorrect.","auth/invalid-login-credentials":"Identifiant ou mot de passe incorrect.",
   "auth/wrong-password":"Identifiant ou mot de passe incorrect.","auth/user-not-found":"Identifiant ou mot de passe incorrect.",

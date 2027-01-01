@@ -13,7 +13,7 @@ service cloud.firestore {
     function admin() { return role() == 'admin'; }
     // agent lié à un parcours (champ "parcours" de sa fiche users) : il n'écrit que sur ce parcours
     function sonPrc() { return get(profil()).data.get('parcours', ''); }
-    function prcOk(d) { return admin() || sonPrc() == '' || d.parcours == sonPrc(); }
+    function prcOk(d) { return admin() || role() == 'chef' || sonPrc() == '' || d.parcours == sonPrc(); } // chef secteur : tous les parcours
     function init() { return /databases/$(base)/documents/meta/init; }
 
     // Premier lancement : le tout premier compte devient administrateur, une seule fois.
