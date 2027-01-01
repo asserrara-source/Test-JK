@@ -510,12 +510,12 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     <p class="note">Récoltez un tunnel échantillon, pesez par calibre : la prévision du sous parcours se calcule toute seule.</p>
     <div class="g3">
       <label>Date<input type="date" id="pv-date"></label>
-      <label>Parcours<select id="pv-prc"></select></label>
+      <label>Parcours<select id="pv-choix" aria-label="Parcours et sous parcours"></select><select id="pv-prc" hidden tabindex="-1" aria-hidden="true"></select></label>
       <label>Début de récolte<input type="time" id="pv-hdeb"></label>
       <label>Fin de récolte<input type="time" id="pv-hfin"></label>
       <label>Nombre de récolteuses<input type="number" id="pv-nbrec" min="0" inputmode="numeric" placeholder="ex. 120"></label>
       <label>Chef secteur<select id="pv-chef"></select></label>
-      <label>Sous parcours<input type="text" id="pv-sp" placeholder="ex. 1"></label>
+      <input type="hidden" id="pv-sp">
     </div>
     <div class="lg">Parcelles à récolter <span class="ar">القطع المراد جنيها</span> <small id="pv-pcs-info"></small></div>
     <div class="crates" id="pv-pct"></div>
@@ -1274,7 +1274,7 @@ $("pv-pcs-add").onclick=()=>{const v=pvParcs().find(x=>!pvSel.includes(x));if(!v
 
 function lirePrev(){const o={date:$("pv-date").value||pvDate,parcours:$("pv-prc").value,hdeb:$("pv-hdeb").value,hfin:$("pv-hfin").value,nbrec:$("pv-nbrec").value,heures:cfg.prev.heures,parcelles:pvSel,pcts:pvPct,chef:$("pv-chef").value,sp:$("pv-sp").value,parcelle:$("pv-par").value,tunnel:$("pv-tun").value,
   ssp:$("pv-ssp").value,nreel:$("pv-nreel").value,stun:$("pv-stun").value||cfg.prev.stun,coef:cfg.prev.coef};for(const [k] of PVK)o[k]=$("pv-"+k).value;for(const [k] of PV50)o[k]=$("pv-"+k).value;const r=cleanPrev(o);r.norme=normeDe(r);return r}
-function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();setChef("pv-chef",p.chef);$("pv-sp").value=p.sp;setPvPar(p.parcelle);$("pv-tun").value=p.tunnel;
+function remplirPrev(p){$("pv-date").value=p.date;$("pv-prc").value=p.parcours;$("pv-hdeb").value=p.hdeb||"";$("pv-hfin").value=p.hfin||"";$("pv-nbrec").value=p.nbrec||"";pvSel=[...(p.parcelles||[])];pvPct={...(p.pcts||{})};drawPcs();setChef("pv-chef",p.chef);$("pv-sp").value=p.sp;syncChoix();setPvPar(p.parcelle);$("pv-tun").value=p.tunnel;
   $("pv-ssp").value=p.ssp||"";$("pv-stun").value=String(p.stun||cfg.prev.stun).replace(".",",");$("pv-nreel").value=p.nreel?String(p.nreel).replace(".",","):"";for(const [k] of PVK)$("pv-"+k).value=p[k]||"";for(const [k] of PV50)$("pv-"+k).value=p[k]||"";tunAuto();if(p.stun)$("pv-stun").value=String(p.stun).replace(".",",");calcAff()}
 function calcAff(){const p=lirePrev(),c=calcPrev(p);$("pv-norme").value=p.norme?q2(p.norme):"";$("pv-tot").textContent=q3(c.P);
   $("pv-regl").innerHTML=`Réglages : <b>${q1(cfg.prev.heures)} h</b> de travail · coefficient <b>${q2(cfg.prev.coef)}</b>`+(canAdmin?` (<a href="#parametres">modifier</a>)`:"");
@@ -1497,12 +1497,18 @@ function drawMat(L,C){
   $("t-mat").innerHTML=`<thead><tr><th class="g">Parcours</th>${MATC.map(([,l])=>`<th>${l}</th>`).join("")}</tr></thead><tbody>`+
     L.map((p,i)=>`<tr><td class="g"><b>${esc(p.parcours)}</b>${p.sp?` <small>SP ${esc(p.sp)}</small>`:""}</td>${MATC.map(([k,,f])=>`<td>${k==="eff"||k==="caraf"?"<b>"+f(M[i][k])+"</b>":f(M[i][k])}</td>`).join("")}</tr>`).join("")+
     `</tbody><tfoot><tr><td class="g">Total</td>${MATC.map(([k,,f])=>`<td>${f(T[k])}</td>`).join("")}</tr></tfoot>`}
+/* parcours de la prévision : un seul choix « parcours + sous parcours » (P01 A, P01 B, P02 A, P02 B, P03…) */
+const SOUSP={P01:["A","B"],P02:["A","B"]};
+function syncChoix(codes){codes=codes||(monPrc?[monPrc]:cfg.parcours.map(p=>p.code));const c=$("pv-prc").value,sp=$("pv-sp").value;
+  const O=codes.flatMap(k=>SOUSP[k]?SOUSP[k].map(x=>[k+"|"+x,k+" "+x]):[[k+"|",k]]);
+  if(!O.some(o=>o[0]===c+"|"+sp)){if(SOUSP[c]&&!sp)$("pv-sp").value=SOUSP[c][0];else if(c)O.push([c+"|"+sp,c+(sp?" "+sp:"")])}
+  $("pv-choix").innerHTML=O.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");$("pv-choix").value=c+"|"+$("pv-sp").value}
 function renderPrev(){
   $("pv-date").value=pvDate;
   const codes=monPrc?[monPrc]:cfg.parcours.map(p=>p.code),cur=$("pv-prc").value;
   $("pv-prc").innerHTML=codes.map(c=>`<option value="${esc(c)}"${c===cur?" selected":""}>${esc(c)}</option>`).join("");
   if(!$("pv-prc").value&&codes.length)$("pv-prc").value=codes[0];
-  pvDefauts();calcAff();
+  syncChoix(codes);pvDefauts();calcAff();
   $("pv-save").disabled=!canWrite;
   const L=allPrevs(),C=L.map(calcPrev),T=C.reduce((a,c)=>{a.W+=c.W;a.cais+=c.cais;a.pal+=c.pal;a.eff+=c.eff;a.eq+=c.eq;for(const [k] of PVK)a.prev[k]=(a.prev[k]||0)+c.prev[k];return a},{W:0,cais:0,pal:0,eff:0,eq:0,prev:{}}),NR=L.reduce((a,p)=>a+p.nbrec,0);
   $("pv-title").textContent=`Résultats de la prévision du ${fd(pvDate)}`+(monPrc?` — ${monPrc}`:"");
@@ -1521,6 +1527,7 @@ function renderPrev(){
 }
 $("pv-date").onchange=()=>{pvDate=$("pv-date").value||today();subPrev();renderPrev()};
 $("pv-prc").onchange=()=>{setChef("pv-chef","");pvSel=[];pvPct={};pvDefauts()};
+$("pv-choix").onchange=()=>{const [c,sp]=$("pv-choix").value.split("|"),chg=c!==$("pv-prc").value;$("pv-prc").value=c;$("pv-sp").value=sp||"";if(chg)$("pv-prc").onchange();else calcAff()};
 $("pv-new").onclick=()=>{remplirPrev(cleanPrev({date:pvDate,parcours:$("pv-prc").value}));setChef("pv-chef","");pvDefauts()};
 $("t-pv").addEventListener("click",async e=>{const m=e.target.closest("[data-pvm]"),d=e.target.closest("[data-pvd]");
   if(m){const p=allPrevs().find(x=>prevId(x)===m.dataset.pvm);if(p){remplirPrev(p);$("pv-date").scrollIntoView({behavior:"smooth",block:"center"})}}
