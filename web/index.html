@@ -281,6 +281,28 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 .calrow{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;align-items:end;padding-bottom:10px;border-bottom:1px solid var(--line2);margin-bottom:10px}
 @media(max-width:600px){#nav a{font-size:9.5px;letter-spacing:-.4px;padding-left:0;padding-right:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media(max-width:560px){.calrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto}.calrow>label:first-child{grid-column:1/-1}}
+
+/* ---------- thème de la page Résultats ---------- */
+#v-resultat{counter-reset:rs}
+#v-resultat .rs-top{background:linear-gradient(135deg,#7f1d1d 0%,#be123c 55%,#fb7185 100%);color:#fff;border:0;box-shadow:0 10px 24px rgba(190,18,60,.25)}
+#v-resultat .rs-top h2,#v-resultat .rs-top label{color:#fff}#v-resultat .rs-top .ar{color:#ffe4e6}
+#v-resultat .rs-top .hd2 .ico{color:#fff;background:rgba(255,255,255,.18);border-radius:12px;padding:6px;width:40px;height:40px}
+#v-resultat .rs-top select{border-color:rgba(255,255,255,.6)}
+#v-resultat .rs-top .btn.pri{background:#fff;color:#be123c}
+#v-resultat .rs-top .btn:not(.pri){background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.7)}
+#v-resultat #d-title{display:inline-block;margin:18px 0 0;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:16px}
+#v-resultat .rs{border:0;border-top:6px solid var(--ac);padding-top:0;overflow:hidden}
+#v-resultat .rs>h3:first-child{margin:0 -16px 14px;padding:13px 16px;background:var(--acl);color:var(--acd);font-size:18px;font-weight:900;align-items:center}
+#v-resultat .rs>h3:first-child::before{counter-increment:rs;content:counter(rs);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;font-size:15px;flex:none}
+#v-resultat .rs>h3 .ar{color:var(--acd);opacity:.75}
+#v-resultat .rs th{background:var(--acl);color:var(--acd);border-bottom-color:var(--ac)}
+#v-resultat .rs tfoot td{background:var(--acl);color:var(--acd)}
+#v-resultat .rs-a{--ac:#16a34a;--acl:#dcfce7;--acd:#14532d}
+#v-resultat .rs-b{--ac:#2563eb;--acl:#dbeafe;--acd:#1e3a8a}
+#v-resultat .rs-c{--ac:#9333ea;--acl:#f3e8ff;--acd:#581c87}
+#v-resultat .rs-a .rg-sw button[aria-pressed=true]{background:#16a34a;border-color:#16a34a;color:#fff}
+#v-resultat .rs-a .rg i{background:linear-gradient(90deg,#22c55e,#15803d)}#v-resultat .rs-a .rg div:hover{background:#f0fdf4}
+#v-resultat .rs-top .btn{border:2px solid transparent}#v-resultat .rs-top .btn.pri{border-color:#fff}
 </style>
 </head>
 <body>
@@ -422,7 +444,7 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 
 <!-- ===================== 3. RÉSULTATS ===================== -->
 <section id="v-resultat" data-view hidden>
-  <div class="c">
+  <div class="c rs-top">
     <div class="hd2"><svg class="ico"><use href="#i-chart"/></svg><div><h2>Résultats</h2><span class="ar">النتائج</span></div></div>
     <div class="g3">
       <label>Date<select id="d-date"></select></label>
@@ -435,11 +457,11 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
     </div>
     <h3 id="d-title" style="margin-top:20px">Résultat</h3>
   </div>
-  <div class="c"><h3 style="margin-top:0">Rendement des équipes <span class="ar">مردودية الفرق</span></h3>
+  <div class="c rs rs-a"><h3>Rendement des équipes <span class="ar">مردودية الفرق</span></h3>
     <div class="rg-sw" role="group" aria-label="Rendement affiché"><button type="button" data-rg="c" aria-pressed="true">Caisses / personne</button><button type="button" data-rg="k" aria-pressed="false">Kg / personne</button></div>
     <div class="rg" id="rdt-g" role="img"></div><p class="note" id="rdt-gn"></p><div class="scroll"><table id="t-rdt"></table></div></div>
-  <div class="c"><h3 style="margin-top:0">Quantité et heures des voyages <span class="ar">الرحلات</span></h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
-  <div class="c"><h3 style="margin-top:0">Régularité des voyages (CV) <span class="ar">انتظام الرحلات</span></h3>
+  <div class="c rs rs-b"><h3>Quantité et heures des voyages <span class="ar">الرحلات</span></h3><div class="scroll"><table id="t-voy"></table></div><p class="note" id="voy-note"></p></div>
+  <div class="c rs rs-c"><h3>Régularité des voyages (CV) <span class="ar">انتظام الرحلات</span></h3>
     <div class="scroll"><table id="t-cv"></table></div><p class="note" id="cv-note"></p></div>
 </section>
 
