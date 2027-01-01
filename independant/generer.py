@@ -69,17 +69,16 @@ rep('</main>\n', '''<section id="v-compte" data-view hidden>
 
   <div class="c" id="c-admin" hidden>
     <div class="hd2"><svg class="ico"><use href="#i-lock"/></svg><div><h2>Utilisateurs</h2><span class="ar">المستخدمون</span></div></div>
-    <p class="note">Rôles : <b>administrateur</b> (tout, y compris Réglages, Utilisateurs et « Rouvrir » un voyage) ·
-      <b>agent de saisie</b> (Information, Saisie, Voyage terminé, Résultats de son parcours, Indicateurs de toute la ferme) · <b>lecture seule</b> (Résultats, Indicateurs).
-      Un agent lié à un parcours ne saisit et ne voit dans Résultats que ce parcours.
-      « Désactivé » bloque immédiatement l'accès. Mot de passe oublié : désactivez le compte et créez-en un nouveau.</p>
+    <p class="note">Rôles : <b>administrateur</b> (toutes les pages) ·
+      <b>agent de transfert</b> (Information, Saisie, Transfert — un seul parcours) ·
+      <b>chef secteur</b> (Information ; Saisie et Transfert en lecture seule).</p>
     <h3>Créer un compte</h3>
     <div class="g3">
       <label>Identifiant <small>(sans espace, ex. yousef)</small><input id="u-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label>Nom complet<input id="u-nom" autocomplete="off"></label>
       <label>Mot de passe <small>(6 car. min.)</small><input id="u-pass" autocomplete="new-password"></label>
-      <label>Rôle<select id="u-role"><option value="agent">Agent de saisie</option><option value="lecteur">Lecture seule</option><option value="admin">Administrateur</option></select></label>
-      <label>Parcours <small>(agent de saisie)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
+      <label>Rôle<select id="u-role"><option value="agent">Agent de transfert</option><option value="chef">Chef secteur</option><option value="admin">Administrateur</option></select></label>
+      <label>Parcours <small>(agent / chef secteur)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
     </div>
     <button class="go" type="button" id="u-add">Créer le compte</button>
     <h3>Comptes existants</h3>
@@ -139,9 +138,9 @@ rep('''async function chargerNoms(ids){if(!usr||!usr.profiles)return;const m=[..
 
 # ---------- messages qui parlaient de claude.ai ----------
 rep('''catch(err){if(err&&err.code==="invalid_argument"){flash("Envoi refusé : vous n'avez pas le droit d'écrire. Demandez l'accès « Contributeur ».","err");canWrite=false}break}''',
-    '''catch(err){if(err&&(err.code==="invalid_argument"||err.code==="permission-denied")){flash("Envoi refusé : votre compte n'a pas le droit d'écrire. Demandez à l'administrateur le rôle « agent de saisie ».","err");canWrite=false}break}''')
-rep('''return fail("Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");''',
-    '''return fail("Accès en lecture seule : demandez à l'administrateur le rôle « agent de saisie ».","err");''')
+    '''catch(err){if(err&&(err.code==="invalid_argument"||err.code==="permission-denied")){flash("Envoi refusé : votre compte n'a pas le droit d'écrire ici.","err");canWrite=false}break}''')
+rep('''"Accès en lecture seule : demandez au responsable l'accès « Contributeur ».","err");''',
+    '''"Accès en lecture seule : demandez à l'administrateur le rôle « agent de transfert ».","err");''')
 rep('''"Lecture seule : seuls le propriétaire et les éditeurs de la page peuvent modifier les réglages."''',
     '''"Lecture seule : seul l'administrateur peut modifier les réglages."''')
 

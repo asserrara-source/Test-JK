@@ -1,12 +1,14 @@
 rules_version = '2';
 // Règles de sécurité de l'application Récolte (à coller dans Firebase > Firestore > Règles).
-// Rôles (champ "role" du document users/<uid>) : admin, agent, lecteur, desactive.
+// Rôles (champ "role" du document users/<uid>) : admin, agent (agent de transfert), chef (chef secteur), lecteur, desactive.
 service cloud.firestore {
   match /databases/{base}/documents {
     function connecte() { return request.auth != null; }
     function profil() { return /databases/$(base)/documents/users/$(request.auth.uid); }
     function role() { return connecte() && exists(profil()) ? get(profil()).data.role : 'aucun'; }
-    function actif() { return role() in ['admin', 'agent', 'lecteur']; }
+    function actif() { return role() in ['admin', 'agent', 'chef', 'lecteur']; }
+    // chef secteur : il remplit la page Information (fiches) ; Saisie et Transfert en lecture seule
+    function info() { return role() in ['admin', 'agent', 'chef']; }
     function agent() { return role() in ['admin', 'agent']; }
     function admin() { return role() == 'admin'; }
     // agent lié à un parcours (champ "parcours" de sa fiche users) : il n'écrit que sur ce parcours
@@ -41,7 +43,7 @@ service cloud.firestore {
 
     match /fiches/{doc} {
       allow read: if actif();
-      allow create, update: if agent() && prcOk(request.resource.data);
+      allow create, update: if info() && prcOk(request.resource.data);
       allow delete: if admin();
     }
 
@@ -54,22 +56,22 @@ service cloud.firestore {
       allow delete: if agent() && prcOk(resource.data) && (admin() || !clos(resource.data));
     }
 
-    // Prévision journalière : l'agent saisit celle de son parcours ; « supprimer » = marquer supprime:true
+    // Prévision journalière : page de l'administrateur ; « supprimer » = marquer supprime:true
     match /previsions/{doc} {
       allow read: if actif();
-      allow create, update: if agent() && prcOk(request.resource.data);
+      allow create, update: if admin();
       allow delete: if admin();
     }
 
     match /realisations/{doc} {
       allow read: if actif();
-      allow create, update: if agent() && prcOk(request.resource.data);
+      allow create, update: if admin();
       allow delete: if admin();
     }
 
     match /jours/{doc} {
       allow read: if actif();
-      allow write: if agent();
+      allow write: if info();
     }
 
     // « Voyage terminé » : l'agent le crée ; seul l'administrateur peut le modifier ou le rouvrir (supprimer).

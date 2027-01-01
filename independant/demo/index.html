@@ -622,6 +622,10 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
       <li>Copier l'image : l'image est copiée, collez-la dans WhatsApp ou un e-mail. Si la copie n'est pas possible sur cet appareil, l'image est partagée ou téléchargée.</li>
       <li>Carte : tout le passage en cours de chaque parcours. Vert foncé = récolté ce jour, vert clair = récolté les jours d'avant dans le même passage. La date et JV (jours vides) sont écrits dessus. Quand un nouveau passage commence, la carte du parcours repart de zéro.</li>
       <li>Le tunnel n° 1 est à droite de chaque parcelle : la numérotation va de droite à gauche (même sens que A, B, C, D).</li></ul></details>
+    <details><summary>Comptes</summary><ul>
+      <li>Administrateur : toutes les pages.</li>
+      <li>Agent de transfert : Information, Saisie et Transfert, seulement pour son parcours (un parcours par agent).</li>
+      <li>Chef secteur : remplit la page Information (équipes, récolteuses, chefs d'équipe…) ; Saisie et Transfert en lecture seule.</li></ul></details>
     <details><summary>Historique</summary><ul>
       <li>Choisissez la période (du / au), puis appuyez sur une parcelle de la carte.</li>
       <li>Vert clair = parcelle récoltée dans la période ; orange = parcelle choisie.</li>
@@ -654,17 +658,16 @@ th.g,td.g{text-align:left;position:sticky;left:0;background:var(--card);z-index:
 
   <div class="c" id="c-admin" hidden>
     <div class="hd2"><svg class="ico"><use href="#i-lock"/></svg><div><h2>Utilisateurs</h2><span class="ar">المستخدمون</span></div></div>
-    <p class="note">Rôles : <b>administrateur</b> (tout, y compris Réglages, Utilisateurs et « Rouvrir » un voyage) ·
-      <b>agent de saisie</b> (Information, Saisie, Voyage terminé, Résultats de son parcours, Indicateurs de toute la ferme) · <b>lecture seule</b> (Résultats, Indicateurs).
-      Un agent lié à un parcours ne saisit et ne voit dans Résultats que ce parcours.
-      « Désactivé » bloque immédiatement l'accès. Mot de passe oublié : désactivez le compte et créez-en un nouveau.</p>
+    <p class="note">Rôles : <b>administrateur</b> (toutes les pages) ·
+      <b>agent de transfert</b> (Information, Saisie, Transfert — un seul parcours) ·
+      <b>chef secteur</b> (Information ; Saisie et Transfert en lecture seule).</p>
     <h3>Créer un compte</h3>
     <div class="g3">
       <label>Identifiant <small>(sans espace, ex. yousef)</small><input id="u-id" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <label>Nom complet<input id="u-nom" autocomplete="off"></label>
       <label>Mot de passe <small>(6 car. min.)</small><input id="u-pass" autocomplete="new-password"></label>
-      <label>Rôle<select id="u-role"><option value="agent">Agent de saisie</option><option value="lecteur">Lecture seule</option><option value="admin">Administrateur</option></select></label>
-      <label>Parcours <small>(agent de saisie)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
+      <label>Rôle<select id="u-role"><option value="agent">Agent de transfert</option><option value="chef">Chef secteur</option><option value="admin">Administrateur</option></select></label>
+      <label>Parcours <small>(agent / chef secteur)</small><select id="u-prc"><option value="">Tous les parcours</option></select></label>
     </div>
     <button class="go" type="button" id="u-add">Créer le compte</button>
     <h3>Comptes existants</h3>
@@ -780,6 +783,13 @@ const cleanFiche=f=>({date:String(f.date||""),parcours:String(f.parcours||"").tr
 
 /* ---------- état ---------- */
 let db=null,dl=null,canWrite=false,canAdmin=false,usr=null,meId="",monPrc="",moi=null,annuaire=[]; /* monPrc : parcours de l'agent connecté ("" = tous) */
+/* rôle du compte : admin (tout) · agent = agent de transfert (Information, Saisie, Transfert) · chef = chef secteur (Information ; Saisie et Transfert en lecture) */
+let monRole="";
+const TOUTES=["information","base","transfert","prevision","resultat","realisation","historique","indicateurs","parametres","compte"];
+const PAGES={admin:TOUTES,agent:["information","base","transfert","compte"],chef:["information","base","transfert","compte"],lecteur:["resultat","indicateurs","compte"]};
+const pagesOk=()=>PAGES[monRole]||TOUTES;
+const saisieOk=()=>canWrite&&monRole!=="chef"; /* le chef secteur voit la saisie mais ne la modifie pas */
+function majNav(){const P=pagesOk();document.querySelectorAll("#nav a").forEach(a=>{a.hidden=!P.includes(a.dataset.v)})}
 /* noms des personnes connectées (comptes Claude) : on ne stocke que l'identifiant, le nom est relu à l'affichage */
 const noms=new Map();
 function chargerNoms(){} /* les noms viennent de la collection users (voir plus bas) */
@@ -856,7 +866,7 @@ async function flush(){
     try{await timeout(db.doc(o.path).set(o.data),15000);
       const d=o.data.date;if(d&&!days.includes(d)){await timeout(db.doc("jours/"+d).set({date:d}),15000);days.push(d)}
       outbox=outbox.filter(x=>x!==o);store.set("recolte-outbox3",outbox)}
-    catch(err){if(err&&(err.code==="invalid_argument"||err.code==="permission-denied")){flash("Envoi refusé : votre compte n'a pas le droit d'écrire. Demandez à l'administrateur le rôle « agent de saisie ».","err");canWrite=false}break}
+    catch(err){if(err&&(err.code==="invalid_argument"||err.code==="permission-denied")){flash("Envoi refusé : votre compte n'a pas le droit d'écrire ici.","err");canWrite=false}break}
   }}finally{flushing=false;majOffline();render()}
 }
 addEventListener("online",()=>{majOffline();flush()});setInterval(flush,20000);
@@ -932,7 +942,7 @@ function drawForm(){
   const cl=closOf(d,prc,voy),nb=new Set(curRows().map(r=>r.equipe)).size,nt=(ficheOf(d,prc)||{equipes:[]}).equipes.length;
   if(cl&&cl.par)chargerNoms([cl.par]);
   $("vy-fin").innerHTML=!prc?"":cl?`<span class="ok"><svg class="ico"><use href="#i-check"/></svg>Voyage ${voy} terminé${cl.heure?" à "+esc(cl.heure):""}${cl.par?" par "+esc(nomDe(cl.par)):""}${cl.pend?" ⏳":""} — choisissez le voyage ${voy+1}.</span>${canAdmin&&!cl.pend?`<button type="button" class="x" id="vy-rouvrir">Rouvrir (administrateur)</button>`:""}`
-    :`<button type="button" class="go2" id="vy-term" ${canWrite?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note" style="margin:0">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
+    :`<button type="button" class="go2" id="vy-term" ${saisieOk()?"":"disabled"}>Voyage ${voy} terminé ✓</button><span class="note" style="margin:0">${nb}${nt?"/"+nt:""} équipe${nb>1?"s":""} saisie${nb>1?"s":""}</span>`;
   const h=hrsOf(curRows());
   $("f-hrs").innerHTML=`<div><small>Entrée</small><b>${h.deb==null?"—":fromMin(h.deb)}</b></div><div><small>Sortie</small><b>${h.fin==null?"—":fromMin(h.fin)}</b></div><div><small>Durée</small><b>${h.deb==null?"—":dur(h.fin-h.deb)}</b></div>`;
   /* équipes */
@@ -949,7 +959,7 @@ function drawForm(){
   if(!pa&&parc.length)pa=parc[0];
   $("pa").innerHTML=parc.map(x=>`<button type="button" class="pill wood" data-pa="${esc(x)}" aria-pressed="${x===pa}">${esc(x)}</button>`).join("")+(fixe?"":`<input id="pa-new" placeholder="${parc.length?"Autre…":"ex. A03"}" aria-label="Autre parcelle" value="${parc.includes(pa)?"":esc(pa)}">`);
   const edA=editR&&canAdmin&&editR.date===d&&editR.parcours===prc&&editR.voyage===voy;
-  $("go").disabled=!canWrite||(!edA&&!!(prc&&(closOf(d,prc,voy)||!vOuvert(d,prc,voy))));
+  $("go").disabled=!saisieOk()||(!edA&&!!(prc&&(closOf(d,prc,voy)||!vOuvert(d,prc,voy))));
 }
 function drawCrates(){
   const keep=qty();
@@ -995,11 +1005,11 @@ $("vy-fin").onclick=async e=>{
     if(!await ask(`Rouvrir le voyage ${voy} (${prc}) pour corriger une saisie ?`,{yes:"Rouvrir"}))return;
     try{await timeout(db.doc(c.path).delete(),15000);flash(`Voyage ${voy} rouvert.`,"ok")}catch(_){flash("Réouverture impossible pour le moment.","err")}}};
 $("f").onsubmit=e=>{e.preventDefault();enregistrer(false)};
-$("cur-det").addEventListener("click",async e=>{const b=e.target.closest("[data-edit]");if(!b)return;if(closOf(baseDay(),prc,voy)&&!canAdmin)return flash(`Le voyage ${voy} est terminé : seul l'administrateur peut modifier ses saisies.`,"err");if(!editR&&!await garde())return;const r=curRows().find(x=>x.id===b.dataset.edit);if(r){commencerEdit(r);renderCur()}});
+$("cur-det").addEventListener("click",async e=>{const b=e.target.closest("[data-edit]");if(!b||!saisieOk())return;if(closOf(baseDay(),prc,voy)&&!canAdmin)return flash(`Le voyage ${voy} est terminé : seul l'administrateur peut modifier ses saisies.`,"err");if(!editR&&!await garde())return;const r=curRows().find(x=>x.id===b.dataset.edit);if(r){commencerEdit(r);renderCur()}});
 $("ed-annul").onclick=()=>{finEdit();viderSaisie();drawForm();renderCur();flash("Modification annulée.","ok")};
 async function enregistrer(direct){
   const fail=(t,k)=>{flash(t,k);return false};
-  if(!canWrite)return fail("Accès en lecture seule : demandez à l'administrateur le rôle « agent de saisie ».","err");
+  if(!saisieOk())return fail(monRole==="chef"?"Chef secteur : la saisie est en lecture seule.":"Accès en lecture seule : demandez à l'administrateur le rôle « agent de transfert ».","err");
   const d=baseDay(),f=ficheOf(d,prc);
   if(!prc)return fail("Choisissez le parcours.","err");
   const edA=editR&&canAdmin&&editR.date===d&&editR.parcours===prc&&editR.voyage===voy; /* l'administrateur peut corriger un voyage terminé */
@@ -1031,7 +1041,7 @@ function renderCur(){
   const l=sortR(curRows()).reverse(),t=agg(l);
   if(editR&&!l.some(r=>r.id===editR.id)){editR=null;$("ed-bar").hidden=true;goLabel(false)}
   { /* détail : une ligne par enregistrement, dans l'ordre de saisie */
-    const L=[...l].reverse(),cl=closOf(baseDay(),prc,voy),C=cfg.calibres.filter(c=>t.q[c.id]),ok=canWrite&&(!cl||canAdmin); /* voyage terminé : seul l'administrateur garde Modifier / Supprimer */
+    const L=[...l].reverse(),cl=closOf(baseDay(),prc,voy),C=cfg.calibres.filter(c=>t.q[c.id]),ok=saisieOk()&&(!cl||canAdmin); /* voyage terminé : seul l'administrateur garde Modifier / Supprimer */
     $("det-title").textContent=`Saisies du voyage en cours — ${prc} · voyage ${voy}`;
     $("cur-det").innerHTML=L.length?`<thead><tr><th>N°</th>${ok?"<th></th>":""}<th>Équipe</th><th>Parcelle</th>${C.map(c=>`<th>${esc(c.label)}</th>`).join("")}<th>Total</th><th>Kg</th><th>Heure</th></tr></thead><tbody>`+
       L.map((r,i)=>`<tr${editR&&editR.id===r.id?' class="edit"':""}><td>${i+1}</td>${ok?`<td class="act"><button type="button" class="btn" data-edit="${esc(r.id)}" title="Modifier" aria-label="Modifier la ligne ${i+1}">✎</button><button type="button" class="x" data-del="${esc(r.id)}" title="Supprimer" aria-label="Supprimer la ligne ${i+1}">✕</button></td>`:""}<td><b>${esc(r.equipe)}</b></td><td>${esc(r.parcelle)}</td>${C.map(c=>`<td>${r.q[c.id]||""}</td>`).join("")}<td class="t">${r.total}</td><td>${Math.round(r.kg)}</td><td>${esc(r.heure||"")}${r.pend?" ⏳":""}</td></tr>`).join("")+
@@ -1196,6 +1206,7 @@ $("r-date").onchange=()=>{if(!$("r-date").value)return;jour=$("r-date").value;su
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-del]");if(!b)return;
   const r=allRows().find(x=>x.id===b.dataset.del);if(!r)return;
+  if(!saisieOk())return flash("Suppression impossible : saisie en lecture seule.","err");
   if(closOf(r.date,r.parcours,r.voyage)&&!canAdmin)return flash(`Le voyage ${r.voyage} est terminé : seul l'administrateur peut supprimer ou modifier ses saisies.`,"err");
   if(!await ask(`Supprimer la saisie équipe ${r.equipe}, ${r.parcours} voyage ${r.voyage} (${r.total} caisses) ?`))return;
   const path="saisies/"+r.id;
@@ -1708,7 +1719,9 @@ $("x-tout").onclick=()=>exportXlsx(true);
 /* ---------- navigation ---------- */
 function route(){
   const v=(location.hash||"").slice(1);
-  const ok=["information","base","transfert","prevision","resultat","realisation","historique","indicateurs","parametres","compte"].includes(v)?v:(allFiches().some(f=>f.date===today())?"base":"information");
+  const P=pagesOk(),def=allFiches().some(f=>f.date===today())?"base":"information";
+  const ok=["information","base","transfert","prevision","resultat","realisation","historique","indicateurs","parametres","compte"].includes(v)&&P.includes(v)?v:(P.includes(def)?def:P[0]);
+  majNav();if(v&&v!==ok&&location.hash)history.replaceState(null,"","#"+ok);
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.id!=="v-"+ok);
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok));
   {const a=document.querySelector("#nav a[aria-current]"),N=$("nav");if(a&&N.scrollWidth>N.clientWidth){const l=a.offsetLeft,r=l+a.offsetWidth;if(l<N.scrollLeft||r>N.scrollLeft+N.clientWidth)N.scrollLeft=l-(N.clientWidth-a.offsetWidth)/2}} /* menu défilable : garder la page ouverte visible */
@@ -1741,7 +1754,8 @@ const DOMAINE="recolte.example.com";
 const propre=i=>String(i||"").trim().toLowerCase();
 const idValide=i=>/^[a-z0-9][a-z0-9._-]{1,29}$/.test(i);
 const idVersEmail=i=>`${i}@${DOMAINE}`;
-const ROLES={admin:"administrateur",agent:"agent de saisie",lecteur:"lecture seule",desactive:"désactivé"};
+const ROLES={admin:"administrateur",agent:"agent de transfert",chef:"chef secteur",lecteur:"lecture seule",desactive:"désactivé"};
+const AVEC_PRC=r=>r==="agent"||r==="chef"; /* comptes liés à un parcours */
 const msgErr=e=>{const c=(e&&e.code)||"";return ({
   "auth/invalid-credential":"Identifiant ou mot de passe incorrect.","auth/invalid-login-credentials":"Identifiant ou mot de passe incorrect.",
   "auth/wrong-password":"Identifiant ou mot de passe incorrect.","auth/user-not-found":"Identifiant ou mot de passe incorrect.",
@@ -1829,13 +1843,14 @@ async function ouvrir(u){
     lerr(p&&p.role==="desactive"?"Ce compte est désactivé. Voyez l'administrateur.":"Ce compte n'est pas autorisé.");montrer("l-form");await auth.signOut();return}
   store.set("recolte-profil-"+u.uid,p);
   moi={uid:u.uid,...p};meId=u.uid;
-  canAdmin=p.role==="admin";canWrite=p.role==="admin"||p.role==="agent";
-  monPrc=p.role==="agent"&&p.parcours?String(p.parcours):""; /* agent lié à un parcours : il ne saisit et ne voit que celui-ci */
+  canAdmin=p.role==="admin";canWrite=p.role==="admin"||p.role==="agent"||p.role==="chef";monRole=p.role;
+  monPrc=AVEC_PRC(p.role)&&p.parcours?String(p.parcours):""; /* agent lié à un parcours : il ne saisit et ne voit que celui-ci */
   noms.set(meId,p.nom||p.identifiant||"");
   $("qui").textContent=`${p.nom||p.identifiant} · ${ROLES[p.role]}${monPrc?" · parcours "+monPrc:""}`;
   $("login").hidden=true;$("chargement").hidden=true;
   if(demarre)return;demarre=true;db=fdb;
   if(!canWrite)flash("Accès en lecture seule : vous pouvez consulter les résultats.","info");
+  if(p.role==="chef")flash("Chef secteur : vous remplissez la page Information. Saisie et Transfert sont en lecture seule.","info");
   fdb.collection("users").onSnapshot(s=>{
       annuaire=s.docs.map(d=>({uid:d.id,...d.data()}));annuaire.forEach(x=>noms.set(x.uid,x.nom||x.identifiant||""));
       const m=annuaire.find(x=>x.uid===meId);if(m&&(m.role!==moi.role||String(m.parcours||"")!==String(moi.parcours||""))&&!s.metadata.hasPendingWrites){location.reload();return} /* rôle ou parcours changé par l'administrateur (confirmé par le serveur) */
@@ -1863,8 +1878,8 @@ function drawCompte(){
   {const v=$("u-prc").value;$("u-prc").innerHTML=optP(v)}
   const l=[...annuaire].sort((a,b)=>(a.role==="desactive")-(b.role==="desactive")||String(a.nom||"").localeCompare(String(b.nom||""),"fr"));
   $("u-list").innerHTML=l.map(x=>`<div class="urow"><div><b class="role-${esc(x.role)}">${esc(x.nom||"")}</b><small>identifiant : ${esc(x.identifiant||"")}${x.cree?" · créé le "+new Date(x.cree).toLocaleDateString("fr-FR"):""}${x.uid===meId?" · (vous)":""}</small></div>
-    <select data-urole="${esc(x.uid)}" aria-label="Rôle de ${esc(x.nom||"")}" ${x.uid===meId?"disabled":""}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===x.role?"selected":""}>${v}</option>`).join("")}</select>
-    ${x.role==="agent"?`<select data-uprc="${esc(x.uid)}" aria-label="Parcours de ${esc(x.nom||"")}">${optP(String(x.parcours||""))}</select>`:"<span></span>"}</div>`).join("")||`<p class="empty">Aucun compte.</p>`;
+    <select data-urole="${esc(x.uid)}" aria-label="Rôle de ${esc(x.nom||"")}" ${x.uid===meId?"disabled":""}>${Object.entries(ROLES).filter(([k])=>k!=="lecteur"||x.role==="lecteur").map(([k,v])=>`<option value="${k}" ${k===x.role?"selected":""}>${v}</option>`).join("")}</select>
+    ${AVEC_PRC(x.role)?`<select data-uprc="${esc(x.uid)}" aria-label="Parcours de ${esc(x.nom||"")}">${optP(String(x.parcours||""))}</select>`:"<span></span>"}</div>`).join("")||`<p class="empty">Aucun compte.</p>`;
 }
 $("u-list").addEventListener("change",async e=>{
   const tp=e.target.closest("[data-uprc]");
@@ -1873,12 +1888,14 @@ $("u-list").addEventListener("change",async e=>{
     catch(err){tp.value=String(x.parcours||"");flash(msgErr(err),"err")}
     return}
   const t=e.target.closest("[data-urole]");if(!t)return;const x=annuaire.find(a=>a.uid===t.dataset.urole);if(!x)return;
+  if(t.value==="agent"&&!x.parcours){t.value=x.role;return flash("Agent de transfert : choisissez d'abord son parcours (passez-le en chef secteur, choisissez le parcours, puis agent de transfert).","err")}
   if(!await ask(`Passer ${x.nom} en « ${ROLES[t.value]} » ?`)){t.value=x.role;return}
   try{await timeout(fdb.doc("users/"+x.uid).update({role:t.value}),15000);flash(`${x.nom} : ${ROLES[t.value]}.`,"ok")}
   catch(err){t.value=x.role;flash(msgErr(err),"err")}});
 $("u-add").onclick=async()=>{
   if(!canAdmin)return;
-  const i=propre($("u-id").value),nom=$("u-nom").value.trim().slice(0,60),p=$("u-pass").value,role=$("u-role").value,parcours=role==="agent"?$("u-prc").value:"";
+  const i=propre($("u-id").value),nom=$("u-nom").value.trim().slice(0,60),p=$("u-pass").value,role=$("u-role").value,parcours=AVEC_PRC(role)?$("u-prc").value:"";
+  if(role==="agent"&&!parcours)return flash("Agent de transfert : choisissez son parcours (un seul parcours par agent).","err");
   if(!idValide(i))return flash("Identifiant : 2 à 30 caractères (lettres minuscules, chiffres, point, tiret), sans espace.","err");
   if(!nom)return flash("Entrez le nom complet.","err");
   if(p.length<6)return flash("Mot de passe trop court (6 caractères minimum).","err");

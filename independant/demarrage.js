@@ -5,7 +5,8 @@ const DOMAINE="recolte.example.com";
 const propre=i=>String(i||"").trim().toLowerCase();
 const idValide=i=>/^[a-z0-9][a-z0-9._-]{1,29}$/.test(i);
 const idVersEmail=i=>`${i}@${DOMAINE}`;
-const ROLES={admin:"administrateur",agent:"agent de saisie",lecteur:"lecture seule",desactive:"désactivé"};
+const ROLES={admin:"administrateur",agent:"agent de transfert",chef:"chef secteur",lecteur:"lecture seule",desactive:"désactivé"};
+const AVEC_PRC=r=>r==="agent"||r==="chef"; /* comptes liés à un parcours */
 const msgErr=e=>{const c=(e&&e.code)||"";return ({
   "auth/invalid-credential":"Identifiant ou mot de passe incorrect.","auth/invalid-login-credentials":"Identifiant ou mot de passe incorrect.",
   "auth/wrong-password":"Identifiant ou mot de passe incorrect.","auth/user-not-found":"Identifiant ou mot de passe incorrect.",
@@ -93,13 +94,14 @@ async function ouvrir(u){
     lerr(p&&p.role==="desactive"?"Ce compte est désactivé. Voyez l'administrateur.":"Ce compte n'est pas autorisé.");montrer("l-form");await auth.signOut();return}
   store.set("recolte-profil-"+u.uid,p);
   moi={uid:u.uid,...p};meId=u.uid;
-  canAdmin=p.role==="admin";canWrite=p.role==="admin"||p.role==="agent";
-  monPrc=p.role==="agent"&&p.parcours?String(p.parcours):""; /* agent lié à un parcours : il ne saisit et ne voit que celui-ci */
+  canAdmin=p.role==="admin";canWrite=p.role==="admin"||p.role==="agent"||p.role==="chef";monRole=p.role;
+  monPrc=AVEC_PRC(p.role)&&p.parcours?String(p.parcours):""; /* agent lié à un parcours : il ne saisit et ne voit que celui-ci */
   noms.set(meId,p.nom||p.identifiant||"");
   $("qui").textContent=`${p.nom||p.identifiant} · ${ROLES[p.role]}${monPrc?" · parcours "+monPrc:""}`;
   $("login").hidden=true;$("chargement").hidden=true;
   if(demarre)return;demarre=true;db=fdb;
   if(!canWrite)flash("Accès en lecture seule : vous pouvez consulter les résultats.","info");
+  if(p.role==="chef")flash("Chef secteur : vous remplissez la page Information. Saisie et Transfert sont en lecture seule.","info");
   fdb.collection("users").onSnapshot(s=>{
       annuaire=s.docs.map(d=>({uid:d.id,...d.data()}));annuaire.forEach(x=>noms.set(x.uid,x.nom||x.identifiant||""));
       const m=annuaire.find(x=>x.uid===meId);if(m&&(m.role!==moi.role||String(m.parcours||"")!==String(moi.parcours||""))&&!s.metadata.hasPendingWrites){location.reload();return} /* rôle ou parcours changé par l'administrateur (confirmé par le serveur) */
@@ -127,8 +129,8 @@ function drawCompte(){
   {const v=$("u-prc").value;$("u-prc").innerHTML=optP(v)}
   const l=[...annuaire].sort((a,b)=>(a.role==="desactive")-(b.role==="desactive")||String(a.nom||"").localeCompare(String(b.nom||""),"fr"));
   $("u-list").innerHTML=l.map(x=>`<div class="urow"><div><b class="role-${esc(x.role)}">${esc(x.nom||"")}</b><small>identifiant : ${esc(x.identifiant||"")}${x.cree?" · créé le "+new Date(x.cree).toLocaleDateString("fr-FR"):""}${x.uid===meId?" · (vous)":""}</small></div>
-    <select data-urole="${esc(x.uid)}" aria-label="Rôle de ${esc(x.nom||"")}" ${x.uid===meId?"disabled":""}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===x.role?"selected":""}>${v}</option>`).join("")}</select>
-    ${x.role==="agent"?`<select data-uprc="${esc(x.uid)}" aria-label="Parcours de ${esc(x.nom||"")}">${optP(String(x.parcours||""))}</select>`:"<span></span>"}</div>`).join("")||`<p class="empty">Aucun compte.</p>`;
+    <select data-urole="${esc(x.uid)}" aria-label="Rôle de ${esc(x.nom||"")}" ${x.uid===meId?"disabled":""}>${Object.entries(ROLES).filter(([k])=>k!=="lecteur"||x.role==="lecteur").map(([k,v])=>`<option value="${k}" ${k===x.role?"selected":""}>${v}</option>`).join("")}</select>
+    ${AVEC_PRC(x.role)?`<select data-uprc="${esc(x.uid)}" aria-label="Parcours de ${esc(x.nom||"")}">${optP(String(x.parcours||""))}</select>`:"<span></span>"}</div>`).join("")||`<p class="empty">Aucun compte.</p>`;
 }
 $("u-list").addEventListener("change",async e=>{
   const tp=e.target.closest("[data-uprc]");
@@ -137,12 +139,14 @@ $("u-list").addEventListener("change",async e=>{
     catch(err){tp.value=String(x.parcours||"");flash(msgErr(err),"err")}
     return}
   const t=e.target.closest("[data-urole]");if(!t)return;const x=annuaire.find(a=>a.uid===t.dataset.urole);if(!x)return;
+  if(t.value==="agent"&&!x.parcours){t.value=x.role;return flash("Agent de transfert : choisissez d'abord son parcours (passez-le en chef secteur, choisissez le parcours, puis agent de transfert).","err")}
   if(!await ask(`Passer ${x.nom} en « ${ROLES[t.value]} » ?`)){t.value=x.role;return}
   try{await timeout(fdb.doc("users/"+x.uid).update({role:t.value}),15000);flash(`${x.nom} : ${ROLES[t.value]}.`,"ok")}
   catch(err){t.value=x.role;flash(msgErr(err),"err")}});
 $("u-add").onclick=async()=>{
   if(!canAdmin)return;
-  const i=propre($("u-id").value),nom=$("u-nom").value.trim().slice(0,60),p=$("u-pass").value,role=$("u-role").value,parcours=role==="agent"?$("u-prc").value:"";
+  const i=propre($("u-id").value),nom=$("u-nom").value.trim().slice(0,60),p=$("u-pass").value,role=$("u-role").value,parcours=AVEC_PRC(role)?$("u-prc").value:"";
+  if(role==="agent"&&!parcours)return flash("Agent de transfert : choisissez son parcours (un seul parcours par agent).","err");
   if(!idValide(i))return flash("Identifiant : 2 à 30 caractères (lettres minuscules, chiffres, point, tiret), sans espace.","err");
   if(!nom)return flash("Entrez le nom complet.","err");
   if(p.length<6)return flash("Mot de passe trop court (6 caractères minimum).","err");

@@ -22,9 +22,9 @@
     var db = {
       "meta/init": { admin: "u_admin", date: t },
       "users/u_admin": { identifiant: "admin", nom: "Administrateur (démo)", role: "admin", cree: t },
-      "users/u_yousef": { identifiant: "yousef", nom: "Yousef (agent P01)", role: "agent", parcours: "P01", cree: t },
-      "users/u_said": { identifiant: "said", nom: "Saïd (agent P03)", role: "agent", parcours: "P03", cree: t },
-      "users/u_chef": { identifiant: "chef", nom: "Chef secteur (lecture)", role: "lecteur", cree: t },
+      "users/u_yousef": { identifiant: "yousef", nom: "Yousef (agent de transfert P01)", role: "agent", parcours: "P01", cree: t },
+      "users/u_said": { identifiant: "said", nom: "Saïd (agent de transfert P03)", role: "agent", parcours: "P03", cree: t },
+      "users/u_chef": { identifiant: "chef", nom: "Chef secteur (P01)", role: "chef", parcours: "P01", cree: t },
       "config/ferme": ferme
     };
     db["jours/" + d] = { date: d };
@@ -56,11 +56,13 @@
   function roleDe(uid) { var u = uid && base()["users/" + uid]; return u ? u.role : "aucun"; }
   /* imitation des règles de sécurité (firestore.rules) */
   function autorise(uid, op, path) {
-    var r = roleDe(uid), col = path.split("/")[0], actif = ["admin", "agent", "lecteur"].indexOf(r) >= 0, agent = r === "admin" || r === "agent";
+    var r = roleDe(uid), col = path.split("/")[0], actif = ["admin", "agent", "chef", "lecteur"].indexOf(r) >= 0, agent = r === "admin" || r === "agent";
     if (op === "read") return col === "meta" || actif || path === "users/" + uid;
     if (col === "users" || col === "config") return r === "admin";
     if (col === "clotures") return op === "delete" || op === "update" ? r === "admin" : agent;
     if (col === "fiches" && op === "delete") return r === "admin";
+    if (col === "fiches" || col === "jours") return agent || r === "chef"; /* le chef secteur remplit la page Information */
+    if (col === "previsions" || col === "realisations") return r === "admin";
     return agent;
   }
 
@@ -159,9 +161,9 @@
       var c = document.createElement("div"); c.id = "demo-comptes";
       c.innerHTML = "<b>Comptes d'essai</b> (touchez pour remplir) :" +
         "<button type='button' data-i='admin' data-p='admin123'><b>admin</b> / admin123 — administrateur</button>" +
-        "<button type='button' data-i='yousef' data-p='agent123'><b>yousef</b> / agent123 — agent du parcours P01</button>" +
-        "<button type='button' data-i='said' data-p='agent123'><b>said</b> / agent123 — agent du parcours P03</button>" +
-        "<button type='button' data-i='chef' data-p='chef123'><b>chef</b> / chef123 — lecture seule</button>";
+        "<button type='button' data-i='yousef' data-p='agent123'><b>yousef</b> / agent123 — agent de transfert P01</button>" +
+        "<button type='button' data-i='said' data-p='agent123'><b>said</b> / agent123 — agent de transfert P03</button>" +
+        "<button type='button' data-i='chef' data-p='chef123'><b>chef</b> / chef123 — chef secteur P01</button>";
       f.parentNode.insertBefore(c, f);
       c.onclick = function (e) { var t = e.target.closest("[data-i]"); if (!t) return; document.getElementById("l-id").value = t.dataset.i; document.getElementById("l-pass").value = t.dataset.p; };
     }
